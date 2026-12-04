@@ -167,13 +167,16 @@ make test
 | [为什么](docs/why.zh-CN.md) | 问题是什么，守护进程到底应该有多重 |
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
 | [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
+| [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
 | [构建](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
 | [测试](docs/testing.zh-CN.md) | 覆盖了什么，没覆盖什么 |
 | [ABI 笔记](docs/abi-notes.md) | arm64 Darwin 上值得写下来的坑 |
 | [贡献指南](CONTRIBUTING.zh-CN.md) | 构建、约定、测试、什么会被拒绝 |
+| [支持](SUPPORT.zh-CN.md) | 去哪儿问、要带什么、什么不管 |
 | [安全策略](SECURITY.zh-CN.md) | 私密报告、支持版本、威胁模型 |
+| [行为准则](CODE_OF_CONDUCT.zh-CN.md) | 很短，而且会执行 |
 
 English: [README.md](README.md) · [docs/index.html](docs/index.html)
 

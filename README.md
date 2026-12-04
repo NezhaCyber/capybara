@@ -171,13 +171,16 @@ step needed to read it, served straight out of the repository.
 | [Why](docs/why.md) | the problem, and what we think the daemon should weigh |
 | [Install](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, releases |
 | [Platforms](docs/platforms.md) | macOS only, and what Linux or Windows would cost |
+| [Compatibility](docs/compatibility.md) | what has been run, what is expected, what is untested |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |
 | [Building](docs/building.md) | toolchain, signing, kernel image, CI runners |
 | [Testing](docs/testing.md) | what the suite covers, what it does not |
 | [ABI notes](docs/abi-notes.md) | the arm64 Darwin traps worth writing down |
 | [Contributing](CONTRIBUTING.md) | build, conventions, tests, what gets turned down |
+| [Support](SUPPORT.md) | where to ask, what to include, what is out of scope |
 | [Security](SECURITY.md) | private reporting, supported versions, the threat model |
+| [Code of conduct](CODE_OF_CONDUCT.md) | short, and enforced |
 
 中文文档：[README.zh-CN.md](README.zh-CN.md) · [docs/zh/index.html](docs/zh/index.html)
 

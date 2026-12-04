@@ -59,6 +59,11 @@ PAGE_SET = [
         "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
     },
     {
+        "key": "compatibility",
+        "en": ("docs/compatibility.md", "compatibility.html", "Compatibility"),
+        "zh": ("docs/compatibility.zh-CN.md", "zh/compatibility.html", "兼容性"),
+    },
+    {
         "key": "architecture",
         "en": ("docs/architecture.md", "architecture.html", "Architecture"),
         "zh": ("docs/architecture.zh-CN.md", "zh/architecture.html", "架构"),
@@ -87,6 +92,11 @@ PAGE_SET = [
         "key": "security",
         "en": ("SECURITY.md", "security.html", "Security"),
         "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全"),
+    },
+    {
+        "key": "support",
+        "en": ("SUPPORT.md", "support.html", "Support"),
+        "zh": ("SUPPORT.zh-CN.md", "zh/support.html", "支持"),
     },
     {
         "key": "abi-notes",

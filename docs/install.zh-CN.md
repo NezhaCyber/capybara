@@ -4,7 +4,7 @@ capybara 是一个 macOS 宿主守护进程。只有一个受支持的目标 —
 macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew、发布包、自己编译。
 
 三种方式都不会安装访客机。虚拟机需要一份 arm64 Linux 内核镜像，那是另外一个
-文件，得你自己提供；见[构建](building.html#kernel-image)。
+文件，得你自己提供；见[构建](building.md#kernel-image)。
 
 ## 环境要求
 
@@ -97,7 +97,7 @@ xattr -d com.apple.quarantine /usr/local/bin/capybara
 
 | 包管理器 | 为什么不行 |
 | --- | --- |
-| `apt`、`dnf`、`pacman` | Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见[平台支持](platforms.html) |
+| `apt`、`dnf`、`pacman` | Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见[平台支持](platforms.zh-CN.md) |
 | Chocolatey、winget、scoop | 同理，Windows 上没有 |
 | MacPorts、Nix | 可行，都会像 Homebrew formula 一样从源码编译；目前还没有 |
 

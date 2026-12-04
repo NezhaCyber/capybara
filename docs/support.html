@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/support.html">简体中文</a></div>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="contributing.html">Contributing</a>
+        <a href="security.html">Security</a>
+        <a href="support.html" class="active">Support</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="support">Support</h1>
+<p>Where to ask, and what to include. Read this before opening anything.</p>
+<h2 id="pick-the-right-door">Pick the right door</h2>
+<table><thead><tr><th>You want</th><th>Go here</th></tr></thead><tbody><tr><td>to know if something is broken</td><td><a href="https://github.com/NezhaCyber/capybara/discussions">Discussions</a></td></tr><tr><td>to report a reproducible bug</td><td><a href="../issues/new?template=bug_report.yml">new issue</a></td></tr><tr><td>to propose a change</td><td><a href="../issues/new?template=feature_request.yml">new issue</a></td></tr><tr><td>to report a vulnerability</td><td><a href="security.html">private advisory</a> — never a public issue</td></tr><tr><td>to contribute code</td><td><a href="contributing.html">CONTRIBUTING.md</a></td></tr></tbody></table>
+<p>Discussions has to be enabled on the repository for that link to work. If it is not, use an issue and it will be moved.</p>
+<h2 id="before-you-ask">Before you ask</h2>
+<p>Three commands answer most questions:</p>
+<pre><code class="language-sh">capybara version
+capybara selftest
+tail -40 ~/.capybara/capybara.log</code></pre>
+<p><code>selftest</code> exercises the proxy without a guest, so a failure there is a different bug from a failure that only appears after the VM boots. Say which one you have.</p>
+<h2 id="what-to-include">What to include</h2>
+<ul><li><code>capybara version</code></li><li><code>sw_vers -productVersion</code> and <code>uname -m</code></li><li>how you installed it: Homebrew, release tarball, or source</li><li>the exact command and the output, pasted</li><li><code>~/.capybara/capybara.log</code> if the daemon was involved</li></ul>
+<h2 id="what-support-looks-like">What support looks like</h2>
+<p>This is a small project with no support contract. Realistically:</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>issue triage</td><td>when someone is free, usually within a week</td></tr><tr><td>questions</td><td>best effort; another user may answer first</td></tr><tr><td>security</td><td>see <a href="security.html">SECURITY.md</a> for the timelines</td></tr><tr><td>commercial support</td><td>none exists</td></tr></tbody></table>
+<p>If nobody answers, it is usually one of: the report did not include enough to reproduce, the question is answered in the docs, or the topic is out of scope (Linux, Windows, Termux — see <a href="platforms.html">Platforms</a>).</p>
+<h2 id="supported-versions">Supported versions</h2>
+<p>Only the latest release gets fixes and answers. If you are on something older, reproduce on the current version before filing.</p>
+<h2 id="what-is-not-supported-here">What is not supported here</h2>
+<ul><li>Docker or containerd bugs — those belong upstream, though tell us if capybara</li></ul>
+<p>makes them reachable</p>
+<ul><li>the Linux kernel or initramfs you supply</li><li>macOS itself, Virtualization.framework, or third-party tools</li><li>Linux, Windows and Termux hosts — <a href="platforms.html">Platforms</a> explains why</li></ul>
+<p>and what it would take</p>
+<h2 id="中文">中文</h2>
+<p><a href="zh/support.html">SUPPORT.zh-CN.md</a></p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
