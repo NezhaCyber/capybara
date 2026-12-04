@@ -192,6 +192,14 @@ _main:
     sub     w21, w21, #1
     cbnz    w21, 1b
 2:
+    // hand the docker context back before leaving, so other docker work on
+    // this machine keeps working
+    bl      _capy_context_release
+    cbnz    w0, 4f
+    mov     w0, #MSG_CONTEXT_BACK
+    bl      _capy_msg
+    bl      _cb_note
+4:
     mov     w0, #MSG_STOPPED
     bl      _capy_msg
     bl      _cb_note
@@ -644,7 +652,7 @@ L_verb_stat:    .asciz "STAT"
 L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.4\n"
+L_version:      .asciz "capybara 0.1.5\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
 

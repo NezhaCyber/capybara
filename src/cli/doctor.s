@@ -125,6 +125,33 @@ _capy_context_setup:
 9:  ldp     x29, x30, [sp], #32
     ret
 
+// int capy_context_release(void)
+// Hands the docker context back on stop. Leaving it pointed at a socket that no
+// longer has a daemon behind it breaks `docker compose` for everything else on
+// the machine, which is a worse outcome than not having tried capybara.
+.globl  _capy_context_release
+.p2align 2
+_capy_context_release:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+
+    adrp    x0, L_p_docker@PAGE
+    add     x0, x0, L_p_docker@PAGEOFF
+    bl      _system
+    cbnz    w0, .Lrel_no
+
+    adrp    x0, L_cmd_release@PAGE
+    add     x0, x0, L_cmd_release@PAGEOFF
+    bl      _system
+    cbnz    w0, .Lrel_no
+
+    mov     w0, #0
+    b       9f
+.Lrel_no:
+    mov     w0, #-1
+9:  ldp     x29, x30, [sp], #32
+    ret
+
 // ---------------------------------------------------------------------------
 // The probes. $HOME is expanded by the shell that runs them, so the paths do
 // not have to be built here.
@@ -178,6 +205,7 @@ L_p_daemon:  .asciz "test -S \"$HOME/.capybara/control.sock\""
 L_f_daemon:  .asciz "capybara start"
 
 L_cmd_create: .asciz "docker context create capybara --docker \"host=unix://$HOME/.capybara/docker.sock\" >/dev/null 2>&1"
+L_cmd_release: .asciz "docker context use default >/dev/null 2>&1"
 L_cmd_use:   .asciz "docker context use capybara >/dev/null 2>&1"
 
 // The only check that matters to a user with a compose file: does the docker
