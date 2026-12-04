@@ -93,7 +93,6 @@ _main:
     mov     w0, #2
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lno_verb:
     adrp    x0, L_usage@PAGE
     add     x0, x0, L_usage@PAGEOFF
@@ -115,7 +114,6 @@ _main:
     mov     w0, #0
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lcmd_status:
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
@@ -141,7 +139,6 @@ _main:
     mov     w0, #1
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lcmd_stop:
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
@@ -165,12 +162,10 @@ _main:
     mov     w0, #0
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lcmd_selftest:
     bl      _capy_selftest
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lcmd_daemon:
     bl      _capy_config_from_argv
     bl      _capy_signals_install
@@ -179,7 +174,6 @@ _main:
     mov     w0, #0
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lcmd_start:
     bl      _capy_pid_check
     cbnz    w0, .Lstart_running
@@ -269,13 +263,11 @@ _main:
     mov     w0, #1
     b       .Lexit
 
-// ---------------------------------------------------------------------------
 .Lexit:
     ldp     x19, x20, [sp, #16]
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kernel_sane(const char *path /x0/)
 // 1 when the file starts like something a Linux boot loader can use:
 // gzip compressed, an EFI stub, or an arm64 Image (magic "ARM\x64" at 0x38).
@@ -342,7 +334,6 @@ _capy_kernel_sane:
     ldp     x29, x30, [sp], #128
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_config_from_argv(void)
 // Pulls --cpus, --memory, --kernel and --initrd out of argv and stores them in
 // the globals the VMM module reads. Missing values keep the compiled defaults
@@ -437,7 +428,6 @@ _capy_config_from_argv:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_join_dir(char *dst /x0/, const char *suffix /x1/)
 // dst = $HOME/.capybara + suffix, clamped to CAPY_HOME_MAX.
 .globl  _capy_join_dir
@@ -469,7 +459,6 @@ _capy_join_dir:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_v_help:       .asciz "help"

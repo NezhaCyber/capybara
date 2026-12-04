@@ -12,7 +12,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // void *cb_memset(void *dst /x0/, int byte /w1/, size_t n /x2/)
 // Returns dst.
 .globl  _cb_memset
@@ -43,7 +42,6 @@ _cb_memset:
     b.ne    3b
 4:  ret
 
-// ---------------------------------------------------------------------------
 // void *cb_memcpy(void *dst /x0/, const void *src /x1/, size_t n /x2/)
 // Returns dst. Overlap is not handled -- callers do not overlap.
 .globl  _cb_memcpy
@@ -77,7 +75,6 @@ _cb_memcpy:
     b.ne    3b
 4:  ret
 
-// ---------------------------------------------------------------------------
 // size_t cb_strlen(const char *s /x0/)
 .globl  _cb_strlen
 .p2align 2
@@ -89,7 +86,6 @@ _cb_strlen:
     sub     x0, x0, #1
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_strcmp(const char *a /x0/, const char *b /x1/)
 // Same contract as strcmp: negative, zero or positive.
 .globl  _cb_strcmp
@@ -105,7 +101,6 @@ _cb_strcmp:
 2:  mov     w0, w4
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_streq(const char *a /x0/, const char *b /x1/)
 // 1 when equal, 0 otherwise. Avoids the sign juggling at call sites.
 .globl  _cb_streq
@@ -121,7 +116,6 @@ _cb_streq:
 2:  mov     w0, #0
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_strncmp_n(const char *a /x0/, const char *b /x1/, size_t n /x2/)
 // Compares at most n bytes, stops at either terminator.
 .globl  _cb_strncmp_n
@@ -140,7 +134,6 @@ _cb_strncmp_n:
 2:  mov     w0, w5
     ret
 
-// ---------------------------------------------------------------------------
 // size_t cb_strlcpy(char *dst /x0/, const char *src /x1/, size_t cap /x2/)
 // Always NUL terminates when cap > 0. Returns the length copied.
 .globl  _cb_strlcpy
@@ -163,7 +156,6 @@ _cb_strlcpy:
 3:  mov     x0, #0
     ret
 
-// ---------------------------------------------------------------------------
 // size_t cb_utoa(uint64_t v /x0/, char *buf /x1/)
 // Writes the decimal form plus a NUL into buf and returns the digit count.
 // buf must have room for 21 bytes.
@@ -195,7 +187,6 @@ _cb_utoa:
     sub     x0, x0, #1
     ret
 
-// ---------------------------------------------------------------------------
 // uint64_t cb_atou(const char *s /x0/)
 // Decimal only. Stops at the first non-digit, so "2375abc" and "2375" agree.
 // No sign, no overflow detection -- these strings come from argv and the pid

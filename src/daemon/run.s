@@ -12,7 +12,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_daemon_run(void)
 // Brings up both listeners, the kqueue, the proxy and the VM, then pumps events
 // until _capy_stop is raised or the loop breaks. Cleans up on the way out.
@@ -170,7 +169,6 @@ _capy_daemon_run:
     ldp     x29, x30, [sp], #80
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_run_ready:    .asciz "daemon up"
@@ -178,7 +176,6 @@ L_run_stopped:  .asciz "daemon stopped"
 L_run_fail:     .asciz "cannot create listening sockets"
 L_run_novm:     .asciz "VM start skipped (--no-vm)"
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 4
 .globl  _capy_evbuf

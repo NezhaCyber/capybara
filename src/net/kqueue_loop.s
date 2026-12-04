@@ -17,7 +17,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_kq_create(void)
 // Returns the kqueue fd, or -1 with errno set.
 .globl  _capy_kq_create
@@ -29,7 +28,6 @@ _capy_kq_create:
     ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kq_arm(int kq /w0/, int fd /w1/, int16_t filter /w2/,
 //                 uint16_t flags /w3/, void *udata /x4/)
 //
@@ -73,7 +71,6 @@ _capy_kq_arm:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kq_disarm(int kq /w0/, int fd /w1/, int16_t filter /w2/)
 // Removes one event. ENOENT from a double delete is normal during teardown and
 // is squashed by the caller, not here.
@@ -105,7 +102,6 @@ _capy_kq_disarm:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kq_wake(int kq /w0/)
 // Triggers the EVFILT_USER ident 1 event. Safe from any thread; this is the
 // only way the VZ dispatch queue tells the loop that something changed.
@@ -138,7 +134,6 @@ _capy_kq_wake:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kq_arm_user(int kq /w0/)
 // Installs the wakeup channel. Call once after create.
 .globl  _capy_kq_arm_user
@@ -154,7 +149,6 @@ _capy_kq_arm_user:
     ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_kq_wait(int kq /w0/, struct kevent *evs /x1/, int max /w2/,
 //                  int timeout_ms /w3/)
 // Thin kevent wrapper. Returns the event count, 0 on timeout, -1 on error.

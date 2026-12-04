@@ -40,7 +40,6 @@ check_grep() {            # check_grep <pattern> <desc> <file>
 
 [ -x "$BIN" ] || { echo "no binary at $BIN, run make first"; exit 1; }
 
-# ---------------------------------------------------------------------------
 HOME=$(mktemp -d /tmp/capy-test.XXXXXX) || exit 1
 export HOME
 trap 'rm -rf "$HOME"' EXIT INT TERM
@@ -116,6 +115,5 @@ echo "# log"
 check_grep 'daemon up' "daemon logged its startup" "$HOME/.capybara/capybara.log"
 check_grep 'VM start skipped' "log records --no-vm" "$HOME/.capybara/capybara.log"
 
-# ---------------------------------------------------------------------------
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

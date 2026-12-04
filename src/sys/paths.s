@@ -15,7 +15,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // void capy_paths_init(void)
 // Expands the directory from $HOME and assembles every path we use.
 // Exits non-zero if $HOME is missing or too long.
@@ -177,7 +176,6 @@ _capy_join_log:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // const char *capy_home_dir(void) and friends. Trivial accessors so callers do
 // not each repeat the adrp/add pair.
 .globl  _capy_home_dir
@@ -210,7 +208,6 @@ _capy_log_path:
     add     x0, x0, _capy_log_file@PAGEOFF
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_env_home:         .asciz "HOME"
@@ -223,7 +220,6 @@ L_what_mkdir:       .asciz "cannot create"
 L_err_no_home:      .asciz "HOME is not set"
 L_err_long_home:    .asciz "HOME is too long"
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 4
 .globl  _capy_dir

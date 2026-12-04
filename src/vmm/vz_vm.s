@@ -48,7 +48,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_vz_supported(void)
 // +[VZVirtualMachine isSupported]. 0 when the framework is missing, the CPU is
 // not Apple Silicon, or the process lacks what it needs to virtualise.
@@ -72,7 +71,6 @@ _capy_vz_supported:
 8:  ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_exceptions_install(void)
 // Virtualization.framework raises NSException for inputs it will not even
 // return an NSError for, and an uncaught raise ends the process on a trap with
@@ -89,7 +87,6 @@ _capy_exceptions_install:
     ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_on_uncaught(id exception /x0/)
 // No allocation, no ObjC beyond reading -reason, then out.
 .globl  _capy_on_uncaught
@@ -119,7 +116,6 @@ _capy_on_uncaught:
     bl      _exit
     brk     #0
 
-// ---------------------------------------------------------------------------
 // void capy_blocks_init(void)
 // Fills in the static block literals. Idempotent; the VMM calls it before it
 // touches any device.
@@ -194,7 +190,6 @@ _capy_blocks_init:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_vz_start(void)
 // Builds the configuration and starts the guest. Returns 0 when the machine
 // object accepted the configuration, -1 otherwise; the outcome of the boot
@@ -219,7 +214,7 @@ _capy_vz_start:
     bl      _capy_vz_supported
     cbz     w0, .Lvz_unsupported
 
-    // configuration -----------------------------------------------------
+    // configuration
     adrp    x0, L_cls_cfg@PAGE
     add     x0, x0, L_cls_cfg@PAGEOFF
     bl      _capy_alloc_init
@@ -243,7 +238,7 @@ _capy_vz_start:
     add     x1, x1, L_sel_mem@PAGEOFF
     bl      _capy_call_u64
 
-    // boot loader -------------------------------------------------------
+    // boot loader
     adrp    x0, _capy_kernel_path@PAGE
     add     x0, x0, _capy_kernel_path@PAGEOFF
     bl      _capy_nsurl_file
@@ -292,7 +287,7 @@ _capy_vz_start:
     mov     x2, x20
     bl      _capy_call1
 
-    // entropy -----------------------------------------------------------
+    // entropy
     adrp    x0, L_cls_entropy@PAGE
     add     x0, x0, L_cls_entropy@PAGEOFF
     bl      _capy_alloc_init
@@ -304,7 +299,7 @@ _capy_vz_start:
     add     x1, x1, L_sel_setentropy@PAGEOFF
     bl      _capy_call1
 
-    // console on stdout -------------------------------------------------
+    // console on stdout
     adrp    x0, L_cls_serial@PAGE
     add     x0, x0, L_cls_serial@PAGEOFF
     bl      _capy_alloc_init
@@ -344,7 +339,7 @@ _capy_vz_start:
     add     x1, x1, L_sel_setserial@PAGEOFF
     bl      _capy_call1
 
-    // virtiofs ----------------------------------------------------------
+    // virtiofs
     adrp    x0, _capy_dir@PAGE
     add     x0, x0, _capy_dir@PAGEOFF
     bl      _capy_nsurl_file
@@ -397,7 +392,7 @@ _capy_vz_start:
     add     x1, x1, L_sel_setdirs@PAGEOFF
     bl      _capy_call1
 
-    // vsock -------------------------------------------------------------
+    // vsock
     adrp    x0, L_cls_sockcfg@PAGE
     add     x0, x0, L_cls_sockcfg@PAGEOFF
     bl      _capy_alloc_init
@@ -409,7 +404,7 @@ _capy_vz_start:
     add     x1, x1, L_sel_setsockets@PAGEOFF
     bl      _capy_call1
 
-    // validate ----------------------------------------------------------
+    // validate
     str     xzr, [sp, #80]
     mov     x0, x19
     adrp    x1, L_sel_validate@PAGE
@@ -418,7 +413,7 @@ _capy_vz_start:
     bl      _capy_call1
     cbz     w0, .Lvz_invalid
 
-    // machine -----------------------------------------------------------
+    // machine
     adrp    x0, L_queue_label@PAGE
     add     x0, x0, L_queue_label@PAGEOFF
     mov     x1, #0                      // no attributes: serial queue
@@ -457,7 +452,7 @@ _capy_vz_start:
     add     x9, x9, _capy_vsock_dev@PAGEOFF
     str     x0, [x9]
 
-    // start -------------------------------------------------------------
+    // start
     adrp    x0, _capy_vm@PAGE
     add     x0, x0, _capy_vm@PAGEOFF
     ldr     x0, [x0]
@@ -514,7 +509,6 @@ _capy_vz_start:
     ldp     x29, x30, [sp], #160
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_vz_stop(void)
 // Best effort. Asks the machine to stop and gives it two seconds; a guest that
 // ignores the request does not hold up the daemon's exit.
@@ -562,7 +556,6 @@ _capy_vz_stop:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_vz_connect_vsock(int slot /w0/)
 // Starts an asynchronous connection to the guest's relay port. The completion
 // block fills in the other half of the proxy slot and wakes the loop.
@@ -606,7 +599,6 @@ _capy_vz_connect_vsock:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_on_vm_start(void *block /x0/, id err /x1/)
 // Runs on the VM queue. Only publishes state and pokes the loop.
 .globl  _capy_on_vm_start
@@ -659,7 +651,6 @@ _capy_on_vm_start:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_on_vsock_connect(void *block /x0/, id conn /x1/, id err /x2/)
 // The slot is derived from the block address: the pool is a fixed-stride array
 // so (block - base) / 32 is the index that started this connection.
@@ -742,7 +733,6 @@ _capy_on_vsock_connect:
     ldp     x29, x30, [sp], #80
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_cls_vm:         .asciz "VZVirtualMachine"
@@ -799,7 +789,6 @@ L_err_boot:        .asciz "guest failed to boot"
 L_err_connect:     .asciz "vsock connection to the guest failed"
 L_vm_running:      .asciz "guest is running"
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 4
 .globl  _capy_vm

@@ -51,7 +51,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_proxy_init(int kq /w0/, int control_fd /w1/, int docker_fd /w2/)
 .globl  _capy_proxy_init
 .p2align 2
@@ -156,7 +155,6 @@ _capy_proxy_init:
     ldp     x29, x30, [sp], #80
     ret
 
-// ---------------------------------------------------------------------------
 // struct conn *capy_conn_at(int idx /w0/)
 .globl  _capy_conn_at
 .p2align 2
@@ -168,7 +166,6 @@ _capy_conn_at:
     add     x0, x10, x9
     ret
 
-// ---------------------------------------------------------------------------
 // struct ring *capy_ring_at(int idx /w0/, int dir /w1/)
 .globl  _capy_ring_at
 .p2align 2
@@ -183,7 +180,6 @@ _capy_ring_at:
 2:  add     x0, x10, x9
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_conn_fd(int idx /w0/, int side /w1/)
 // side 0 = client socket, 1 = guest channel.
 .globl  _capy_conn_fd
@@ -198,7 +194,6 @@ _capy_conn_fd:
     ldr     w0, [x10, x11]
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_proxy_alloc(void)
 // First unused slot, or -1. Bumps the generation so stale events die.
 .globl  _capy_proxy_alloc
@@ -224,7 +219,6 @@ _capy_proxy_alloc:
 3:  mov     w0, #-1
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_proxy_accept_docker(void)
 .globl  _capy_proxy_accept_docker
 .p2align 2
@@ -302,7 +296,6 @@ _capy_proxy_accept_docker:
     bl      _close
     b       1b
 
-// ---------------------------------------------------------------------------
 // void capy_proxy_activate(int idx /w0/)
 // Called once the guest channel exists. Arms the guest read and pushes
 // anything the client queued while we waited.
@@ -346,7 +339,6 @@ _capy_proxy_activate:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_fill(int idx /w0/, int dir /w1/)
 // Read from the source fd into the ring until short, EAGAIN or ring full.
 // Runs in CS_CONNECTING too -- that is how the first request gets buffered.
@@ -444,7 +436,6 @@ _capy_fill:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_flush(int idx /w0/, int dir /w1/)
 // Drain the ring into the destination fd. EAGAIN arms the write event and
 // returns; that edge brings us back when the socket is writable again.
@@ -534,7 +525,6 @@ _capy_flush:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_pump_dir(int idx /w0/, int dir /w1/)
 .globl  _capy_pump_dir
 .p2align 2
@@ -584,7 +574,6 @@ _capy_pump_dir:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_reap(int idx /w0/)
 // Both directions closed and both rings empty: nothing left to carry.
 .globl  _capy_reap
@@ -626,7 +615,6 @@ _capy_reap:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_proxy_close(struct conn *c /x0/)
 // Idempotent: closes whatever is open, drops every event, frees the slot.
 .globl  _capy_proxy_close
@@ -692,7 +680,6 @@ _capy_proxy_close:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // Event bookkeeping. w0 = idx, w1 = dir, w9 = flag bit on entry.
 .p2align 2
 _capy_read_off:
@@ -910,7 +897,6 @@ _capy_set_flag:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_proxy_dispatch(uint64 udata /x0/, int16 filter /w1/,
 //                         uint32 fflags /w2/, int64 data /x3/)
 .globl  _capy_proxy_dispatch
@@ -996,7 +982,6 @@ _capy_proxy_dispatch:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_proxy_on_wake(void)
 // Runs on the kqueue thread. The VZ completion block has already stored the
 // guest fd; this is the single place that promotes a slot to CS_ACTIVE, which
@@ -1033,7 +1018,6 @@ _capy_proxy_on_wake:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // uint64 capy_proxy_totals(int which /w0/)
 // which 0 = client to guest, 1 = guest to client.
 .globl  _capy_proxy_totals
@@ -1057,7 +1041,6 @@ _capy_proxy_totals:
 2:  mov     x0, x11
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_proxy_active(void)
 .globl  _capy_proxy_active
 .p2align 2
@@ -1079,7 +1062,6 @@ _capy_proxy_active:
 2:  mov     w0, w11
     ret
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 3
 .globl  _capy_kq

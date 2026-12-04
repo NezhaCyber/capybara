@@ -95,7 +95,6 @@ _start:
     bl      mounts_init
     bl      relay_loop
 
-// ---------------------------------------------------------------------------
 // mounts_init -- /proc, /sys, /dev and the host share.
 mounts_init:
     stp     x29, x30, [sp, #-16]!
@@ -144,7 +143,6 @@ do_mount:
     ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // relay_loop -- one listening vsock socket, one child per connection.
 relay_loop:
     stp     x29, x30, [sp, #-16]!
@@ -227,7 +225,6 @@ relay_loop:
     add     sp, sp, #32
     b       .accept_loop
 
-// ---------------------------------------------------------------------------
 // serve(conn_fd x0) -- connect to the container engine and copy both ways.
 // The two directions run as separate processes so neither read can block the
 // other.
@@ -304,7 +301,6 @@ serve:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // copy(src x0, dst x1) -- blocking read/write until EOF or error.
 copy:
     stp     x29, x30, [sp, #-64]!
@@ -345,7 +341,6 @@ copy:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // A PID 1 that returns is a kernel panic. Park here instead of exiting.
 .Lsleep_forever:
     sub     sp, sp, #32
@@ -358,7 +353,6 @@ copy:
     add     sp, sp, #32
     b       .Lsleep_forever
 
-// ---------------------------------------------------------------------------
 .section .rodata
 s_proc:         .asciz "proc"
 s_proc_dir:     .asciz "/proc"

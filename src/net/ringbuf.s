@@ -28,7 +28,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // void cb_ring_init(struct ring *r /x0/, void *buf /x1/, uint32_t cap /w2/)
 // cap must be a power of two. The caller owns the buffer.
 .globl  _cb_ring_init
@@ -41,7 +40,6 @@ _cb_ring_init:
     stp     wzr, wzr, [x0, #RG_HEAD]
     ret
 
-// ---------------------------------------------------------------------------
 // uint32_t cb_ring_readable(struct ring *r /x0/)
 // Bytes sitting in the ring waiting to be drained.
 .globl  _cb_ring_readable
@@ -51,7 +49,6 @@ _cb_ring_readable:
     sub     w0, w3, w2
     ret
 
-// ---------------------------------------------------------------------------
 // uint32_t cb_ring_writable(struct ring *r /x0/)
 // Free space, i.e. capacity minus the bytes in flight.
 .globl  _cb_ring_writable
@@ -63,7 +60,6 @@ _cb_ring_writable:
     sub     w0, w0, w3
     ret
 
-// ---------------------------------------------------------------------------
 // void *cb_ring_tail_span(struct ring *r /x0/, uint32_t *len /x1/)
 // Address of the next free byte and how many bytes are contiguous there.
 // Returns NULL when the ring is full.
@@ -91,7 +87,6 @@ _cb_ring_tail_span:
     mov     x0, #0
     ret
 
-// ---------------------------------------------------------------------------
 // void *cb_ring_head_span(struct ring *r /x0/, uint32_t *len /x1/)
 // Address of the oldest queued byte and how many bytes are contiguous there.
 // Returns NULL when the ring is empty.
@@ -118,7 +113,6 @@ _cb_ring_head_span:
     mov     x0, #0
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_ring_advance_tail(struct ring *r /x0/, uint32_t n /w1/)
 .globl  _cb_ring_advance_tail
 .p2align 2
@@ -128,7 +122,6 @@ _cb_ring_advance_tail:
     str     w2, [x0, #RG_TAIL]
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_ring_advance_head(struct ring *r /x0/, uint32_t n /w1/)
 .globl  _cb_ring_advance_head
 .p2align 2
@@ -138,7 +131,6 @@ _cb_ring_advance_head:
     str     w2, [x0, #RG_HEAD]
     ret
 
-// ---------------------------------------------------------------------------
 // uint32_t cb_ring_put(struct ring *r /x0/, const void *src /x1/, uint32_t n /w2/)
 // Copy as much as fits, possibly wrapping once. Returns the byte count.
 .globl  _cb_ring_put
@@ -186,7 +178,6 @@ _cb_ring_put:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // uint32_t cb_ring_get(struct ring *r /x0/, void *dst /x1/, uint32_t n /w2/)
 // Mirror of put. Returns the byte count actually moved.
 .globl  _cb_ring_get
@@ -233,7 +224,6 @@ _cb_ring_get:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_ring_reset(struct ring *r /x0/)
 .globl  _cb_ring_reset
 .p2align 2

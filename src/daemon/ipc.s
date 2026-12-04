@@ -12,7 +12,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // void capy_ipc_on_accept(void)
 // Drains the accept queue and services each command. Runs on the kqueue thread.
 .globl  _capy_ipc_on_accept
@@ -97,7 +96,6 @@ _capy_ipc_on_accept:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_ipc_dispatch(int fd /w0/, const char *cmd /x1/)
 .globl  _capy_ipc_dispatch
 .p2align 2
@@ -231,7 +229,6 @@ _capy_ipc_dispatch:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // void ipc_send(int fd /w0/, const char *s /x1/)
 .p2align 2
 _ipc_send:
@@ -252,7 +249,6 @@ _ipc_send:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void ipc_kv(int fd /w0/, const char *key /x1/, uint64_t v /x2/)
 // "key=value\n", written straight to the socket.
 .p2align 2
@@ -289,7 +285,6 @@ _ipc_kv:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // void ipc_pid(int fd /w0/)
 // "pid=<n>\n" for the daemon that is answering.
 .p2align 2
@@ -310,7 +305,6 @@ _ipc_pid:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void ipc_state(int fd /w0/, const char *key /x1/)
 // Maps the lifecycle word to a word the user can read.
 .p2align 2
@@ -359,7 +353,6 @@ _ipc_state:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_ping:     .asciz "PING"

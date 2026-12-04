@@ -19,7 +19,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int cb_fcntl(int fd /w0/, int cmd /w1/, int arg /w2/)
 .globl  _cb_fcntl
 .p2align 2
@@ -36,7 +35,6 @@ _cb_fcntl:
     add     sp, sp, #32
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_open(const char *path /x0/, int flags /w1/, int mode /w2/)
 .globl  _cb_open
 .p2align 2
@@ -53,7 +51,6 @@ _cb_open:
     add     sp, sp, #32
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_setsockopt_int(int fd /w0/, int level /w1/, int name /w2/, int value /w3/)
 // setsockopt is not variadic, but it wants the option value by address, so it
 // still needs a slot. The value lives above the frame record.

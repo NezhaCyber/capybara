@@ -9,7 +9,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_ctl_probe(void)
 // 1 when something is accepting on the control socket. Used by `start` to wait
 // for its own daemon and by `status` to tell "not running" from "broken".
@@ -58,7 +57,6 @@ _capy_ctl_probe:
     ldp     x29, x30, [sp], #176
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_ctl(const char *verb /x0/)
 // Sends verb + "\n" to the control socket and echoes the reply. Returns 1 on
 // success, 0 when the daemon is not there.
@@ -137,7 +135,6 @@ _capy_ctl:
     ldp     x29, x30, [sp], #192
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_wait_ready(int tries /w0/)
 // Polls the control socket every 50 ms. The daemon binds it before booting the
 // VM, so this is normally one or two iterations.
@@ -164,7 +161,6 @@ _capy_wait_ready:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // Builds a sockaddr_un for path at [sp+32] area handed in by the caller.
 //
 // size_t capy_fill_addr(const char *path /x0/, struct sockaddr_un *out /x1/)
@@ -212,7 +208,6 @@ _capy_fill_addr:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_nl:   .asciz "\n"

@@ -208,7 +208,6 @@ _capy_selftest:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // void st_nonblock(void)
 // Sets O_NONBLOCK on _st_fds[which]. w1 carries the index.
 .p2align 2
@@ -232,8 +231,6 @@ _st_nonblock:
     ldp     x29, x30, [sp], #32
     ret
 
-
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_st_a:         .asciz "ping!\n"

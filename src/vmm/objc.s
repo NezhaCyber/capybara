@@ -15,21 +15,18 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // id capy_cls(const char *name /x0/)
 .globl  _capy_cls
 .p2align 2
 _capy_cls:
     b       _objc_getClass
 
-// ---------------------------------------------------------------------------
 // SEL capy_sel(const char *name /x0/)
 .globl  _capy_sel
 .p2align 2
 _capy_sel:
     b       _sel_registerName
 
-// ---------------------------------------------------------------------------
 // id capy_msg(const char *cls /x0/, const char *sel /x1/)
 // Class method with no arguments.
 .globl  _capy_cls_msg0
@@ -54,7 +51,6 @@ _capy_cls_msg0:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_nsstring(const char *utf8 /x0/)
 // +[NSString stringWithUTF8String:]. NULL input is not passed through; the
 // caller checks first, because a NULL here aborts inside the class cluster.
@@ -88,7 +84,6 @@ _capy_nsstring:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_nsurl_file(const char *path /x0/)
 // +[NSURL fileURLWithPath:]. Used for the kernel image, the initramfs and the
 // shared directory.
@@ -123,7 +118,6 @@ _capy_nsurl_file:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_nsarray1(id obj /x0/)
 // +[NSArray arrayWithObject:]. The device lists on the configuration are all
 // one entry each, so there is no need for a general variadic builder.
@@ -157,7 +151,6 @@ _capy_nsarray1:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_alloc_init(const char *cls /x0/)
 // [[cls alloc] init]. Both classes we build this way (the configuration and the
 // entropy device) have a plain init.
@@ -194,7 +187,6 @@ _capy_alloc_init:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_alloc_init1(const char *cls /x0/, const char *sel /x1/, id arg /x2/)
 // [[cls alloc] initWith<...>:arg]. Covers VZLinuxBootLoader and
 // VZVirtioFileSystemDeviceConfiguration, whose designated initialisers both
@@ -237,7 +229,6 @@ _capy_alloc_init1:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // uint64_t capy_call_u64(id recv /x0/, const char *sel /x1/, uint64_t v /x2/)
 // Setter or getter with one 64-bit argument. Property setters returning void
 // leave garbage in x0, which callers ignore.
@@ -261,7 +252,6 @@ _capy_call_u64:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_call1(id recv /x0/, const char *sel /x1/, id arg /x2/)
 .globl  _capy_call1
 .p2align 2
@@ -283,7 +273,6 @@ _capy_call1:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // id capy_call0(id recv /x0/, const char *sel /x1/)
 .globl  _capy_call0
 .p2align 2
@@ -303,7 +292,6 @@ _capy_call0:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_call2(id recv /x0/, const char *sel /x1/, id a /x2/, id b /x3/)
 .globl  _capy_call2
 .p2align 2
@@ -329,7 +317,6 @@ _capy_call2:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_bool_msg(id recv /x0/, const char *sel /x1/)
 // BOOL return in w0.
 .globl  _capy_bool_msg
@@ -350,14 +337,12 @@ _capy_bool_msg:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_retain(id obj /x0/)
 .globl  _capy_retain
 .p2align 2
 _capy_retain:
     b       _objc_retain
 
-// ---------------------------------------------------------------------------
 // const char *capy_nserr_desc(id err /x0/)
 // -[NSError localizedDescription] as a C string, or NULL. The std::string-free
 // path: -[NSString UTF8String] hands back a pointer owned by the string, valid
@@ -383,7 +368,6 @@ _capy_nserr_desc:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_nsstring:       .asciz "NSString"

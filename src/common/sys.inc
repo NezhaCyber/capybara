@@ -12,7 +12,6 @@
 // Every value here has been checked against the 26.0 SDK headers; if you bump
 // the SDK and one of them drifts, structs.s is where the assert lives.
 
-// ---------------------------------------------------------------------------
 // kevent: filters
 .equ EVFILT_READ,        -1
 .equ EVFILT_WRITE,       -2
@@ -52,7 +51,6 @@
 .equ TS_NSEC,           8
 .equ TS_SIZE,           16
 
-// ---------------------------------------------------------------------------
 // socket
 .equ AF_UNIX,           1
 .equ SOCK_STREAM,       1
@@ -92,7 +90,6 @@
 // waitpid
 .equ WNOHANG,           1
 
-// ---------------------------------------------------------------------------
 // errno values we branch on. Darwin numbering, not Linux.
 .equ EPERM,             1
 .equ ENOENT,            2

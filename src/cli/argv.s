@@ -10,7 +10,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // void capy_argv_set(int argc /w0/, char **argv /x1/)
 .globl  _capy_argv_set
 .p2align 2
@@ -23,7 +22,6 @@ _capy_argv_set:
     str     x1, [x9]
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_argc(void)
 .globl  _capy_argc_of
 .p2align 2
@@ -33,7 +31,6 @@ _capy_argc_of:
     ldr     w0, [x9]
     ret
 
-// ---------------------------------------------------------------------------
 // char *capy_arg_at(int i /w0/)
 // NULL when out of range.
 .globl  _capy_arg_at
@@ -53,7 +50,6 @@ _capy_arg_at:
 9:  mov     x0, #0
     ret
 
-// ---------------------------------------------------------------------------
 // char *capy_flag_value(const char *name /x0/)
 // Scans argv[2..] for name and returns the following argument. The last
 // occurrence wins, matching how people expect repeated flags to behave.
@@ -107,7 +103,6 @@ _capy_flag_value:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_flag_present(const char *name /x0/)
 .globl  _capy_flag_present
 .p2align 2
@@ -143,7 +138,6 @@ _capy_flag_present:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 3
 _capy_argc:     .space 4

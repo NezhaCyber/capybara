@@ -40,8 +40,7 @@ $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
 
-# --- guest -----------------------------------------------------------------
-# Objects always assemble; the link needs lld.
+# Objects always assemble; linking the guest is what needs ld.lld.
 guest-obj: $(GUEST_OBJ)
 
 $(BUILD)/guest/%.o: guest/%.s
@@ -60,7 +59,6 @@ $(GUEST_BIN): $(GUEST_OBJ)
 	@true
 endif
 
-# --- test ------------------------------------------------------------------
 sign: $(BIN)
 	codesign --force --sign - --entitlements capybara.entitlements $(BIN)
 	codesign --display --entitlements - $(BIN) 2>&1 | tail -6

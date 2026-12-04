@@ -15,7 +15,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int capy_pid_read(void)
 // Pid from the pid file, or 0 when there is no file or it is unreadable.
 .globl  _capy_pid_read
@@ -59,7 +58,6 @@ _capy_pid_read:
     ldp     x29, x30, [sp], #80
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_pid_check(void)
 // 1 when the recorded process exists, 0 otherwise. A pid file left behind by a
 // crash is removed here instead of confusing the next start.
@@ -95,7 +93,6 @@ _capy_pid_check:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_pid_write(void)
 .globl  _capy_pid_write
 .p2align 2
@@ -142,7 +139,6 @@ _capy_pid_write:
     ldp     x29, x30, [sp], #112
     ret
 
-// ---------------------------------------------------------------------------
 // void capy_pid_remove(void)
 .globl  _capy_pid_remove
 .p2align 2
@@ -152,7 +148,6 @@ _capy_pid_remove:
     mov     x0, x9
     b       _unlink
 
-// ---------------------------------------------------------------------------
 // void capy_on_sigterm(int sig /w0/)
 // The only thing the handler is allowed to do: raise the flag the loop polls
 // and let kevent come back with EINTR.
@@ -165,7 +160,6 @@ _capy_on_sigterm:
     str     w10, [x9]
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_daemonize(void)
 // Forks. In the parent this returns the child's pid straight away, so the CLI
 // can report it and then wait for the control socket. In the child it returns
@@ -229,7 +223,6 @@ _capy_daemonize:
     bl      _cb_die
     b       .Ldz_fail
 
-// ---------------------------------------------------------------------------
 // void capy_signals_install(void)
 // SIGPIPE ignored: write(2) reports EPIPE and the proxy closes the connection
 // on its own terms. SIGTERM and SIGHUP share one handler.
@@ -256,7 +249,6 @@ _capy_signals_install:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // int capy_listen_unix(const char *path /x0/)
 // Non-blocking AF_UNIX listener at path, replacing a stale socket file.
 .globl  _capy_listen_unix
@@ -356,7 +348,6 @@ _capy_listen_unix:
     ldp     x29, x30, [sp], #176
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_dev_null:     .asciz "/dev/null"

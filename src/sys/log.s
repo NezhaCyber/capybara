@@ -11,7 +11,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
 // int cb_write_all(int fd /w0/, const void *buf /x1/, size_t len /x2/)
 // Returns 0 on success, or the errno from the failing write.
 // Handles short writes and EINTR; a zero-length write is a no-op success.
@@ -51,7 +50,6 @@ _cb_write_all:
     ldp     x29, x30, [sp], #48
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_puts(int fd /w0/, const char *s /x1/)
 // strlen + write_all in one call.
 .globl  _cb_puts
@@ -74,7 +72,6 @@ _cb_puts:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // int cb_errno(void)
 // ___error returns a pointer into the thread-local errno slot, not the value,
 // so this is a load, not a tail branch.
@@ -88,7 +85,6 @@ _cb_errno:
     ldp     x29, x30, [sp], #16
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_log_errno(const char *what /x0/, const char *path /x1/)
 // Prints "capybara: <what> <path>: <errno number>\n" to stderr.
 // Numeric errno only -- strerror costs a locale lookup and the codes we emit
@@ -146,7 +142,6 @@ _cb_log_errno:
     ldp     x29, x30, [sp], #144
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_die(const char *msg /x0/)
 // Last words before exit(1). No cleanup, no atexit handlers.
 .globl  _cb_die
@@ -175,7 +170,6 @@ _cb_die:
     bl      _exit
     brk     #0
 
-// ---------------------------------------------------------------------------
 // void cb_note(const char *msg /x0/)
 // Informal progress line, stderr without the failure framing.
 .globl  _cb_note
@@ -202,7 +196,6 @@ _cb_note:
     ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // void cb_out(const char *s /x0/)
 // stdout, for CLI results the user actually asks for.
 .globl  _cb_out
@@ -212,7 +205,6 @@ _cb_out:
     mov     w0, #STDOUT_FILENO
     b       _cb_puts
 
-// ---------------------------------------------------------------------------
 // void cb_out_n(const char *s /x0/, size_t len /x1/)
 .globl  _cb_out_n
 .p2align 2
@@ -233,7 +225,6 @@ L_colon:
 L_nl:
     .asciz "\n"
 
-// ---------------------------------------------------------------------------
 // void cb_puts_err(const char *s /x0/)
 // Raw stderr write, no prefix and no newline. Used for usage text, which
 // already carries its own line breaks.
@@ -244,7 +235,6 @@ _cb_puts_err:
     mov     w0, #STDERR_FILENO
     b       _cb_puts
 
-// ---------------------------------------------------------------------------
 // void cb_line(const char *s /x0/)
 // s plus a newline on stderr. For continuation lines of an error.
 .globl  _cb_line
