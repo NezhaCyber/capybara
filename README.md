@@ -13,6 +13,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
   <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
 </p>
 
 <p>
@@ -225,4 +226,4 @@ public issue.
 
 ## 📄 License
 
-Not chosen yet. Until it is, treat this as all rights reserved.
+MIT — see [LICENSE](LICENSE).

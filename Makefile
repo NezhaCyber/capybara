@@ -130,6 +130,6 @@ version:
 dist: $(BIN)
 	@mkdir -p $(DIST)/$(DIST_NAME)/bin
 	@cp $(BIN) $(DIST)/$(DIST_NAME)/bin/capybara
-	@cp capybara.entitlements README.md $(DIST)/$(DIST_NAME)/
+	@cp capybara.entitlements README.md LICENSE $(DIST)/$(DIST_NAME)/
 	@tar -czf $(DIST)/$(DIST_NAME).tar.gz -C $(DIST) $(DIST_NAME)
 	@cd $(DIST) && shasum -a 256 $(DIST_NAME).tar.gz > SHA256SUMS && cat SHA256SUMS

@@ -22,8 +22,7 @@ class Capybara < Formula
   homepage "https://github.com/NezhaCyber/capybara"
   url "https://github.com/NezhaCyber/capybara/archive/refs/tags/v0.1.0.tar.gz"
   sha256 "REPLACE_WITH_SOURCE_ARCHIVE_SHA256"
-  # No licence chosen yet. Add `license "..."` with an SPDX identifier before
-  # sending this to homebrew-core; a personal tap does not require it.
+  license "MIT"
   head "https://github.com/NezhaCyber/capybara.git", branch: "main"
 
   depends_on :macos

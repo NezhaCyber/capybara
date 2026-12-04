@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
   <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
 </p>
 
 <p>
@@ -217,4 +218,4 @@ bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公
 
 ## 📄 许可证
 
-尚未选定。在选定之前，视为保留所有权利。
+MIT —— 见 [LICENSE](LICENSE)。
