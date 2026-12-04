@@ -67,6 +67,19 @@ _main:
     cbnz    w0, .Lcmd_ps
 
     mov     x0, x19
+    adrp    x1, L_v_stat@PAGE
+    add     x1, x1, L_v_stat@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_stat
+
+    // also accept the flag spelling, because that is what people type first
+    mov     x0, x19
+    adrp    x1, L_v_stat_flag@PAGE
+    add     x1, x1, L_v_stat_flag@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_stat
+
+    mov     x0, x19
     adrp    x1, L_v_version@PAGE
     add     x1, x1, L_v_version@PAGEOFF
     bl      _cb_streq
@@ -134,6 +147,15 @@ _main:
     cbz     w0, .Lnot_running
     adrp    x0, L_verb_ps@PAGE
     add     x0, x0, L_verb_ps@PAGEOFF
+    bl      _capy_ctl
+    mov     w0, #0
+    b       .Lexit
+
+.Lcmd_stat:
+    bl      _capy_ctl_probe
+    cbz     w0, .Lnot_running
+    adrp    x0, L_verb_stat@PAGE
+    add     x0, x0, L_verb_stat@PAGEOFF
     bl      _capy_ctl
     mov     w0, #0
     b       .Lexit
@@ -476,6 +498,8 @@ L_v_start:      .asciz "start"
 L_v_stop:       .asciz "stop"
 L_v_status:     .asciz "status"
 L_v_ps:         .asciz "ps"
+L_v_stat:       .asciz "stat"
+L_v_stat_flag:  .asciz "--stat"
 L_v_version:    .asciz "version"
 L_v_selftest:   .asciz "selftest"
 L_v_bench:      .asciz "bench"
@@ -493,6 +517,7 @@ L_sfx_initrd:   .asciz "/initramfs.cpio.gz"
 
 L_verb_status:  .asciz "STATUS"
 L_verb_ps:      .asciz "PS"
+L_verb_stat:    .asciz "STAT"
 L_verb_stop:    .asciz "STOP"
 
 L_version:      .asciz "capybara 0.1.0\n"
@@ -508,4 +533,4 @@ L_msg_nokernel: .asciz "capybara: no kernel image at "
 L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
 
 L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"

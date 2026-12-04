@@ -59,7 +59,7 @@
 <p>Apple M2、macOS 26.7.2、arm64 上的一次运行：</p>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>117 KiB</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,067 KiB</td></tr><tr><td>守护进程运行时常驻集</td><td>1 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>102 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>7.3 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>680–824 MiB/s</td></tr></tbody></table>
 <h2 id="测试">测试</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>35 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>42 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table>
 <p><code>make test</code> 会跑这两套。单元层链接的是真实目标文件，所以 <code>memcpy</code> 写错了会在那里失败， 而不是变成"守护进程莫名其妙不响应"。</p>
 <h2 id="吞吐这个数字测的是什么">吞吐这个数字测的是什么</h2>
 <p><code>capybara bench</code> 往 socketpair 写一块数据，跑真实的 <code>capy_fill</code> 和 <code>capy_flush</code> 穿过环形缓冲区，再从另一边读回来。它测的是：</p>

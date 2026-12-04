@@ -23,7 +23,7 @@ One run on an Apple M2, macOS 26.7.2, arm64:
 | | |
 | --- | --- |
 | unit checks | 36, no failures |
-| integration checks | 35, no failures |
+| integration checks | 42, no failures |
 | proxy self-test | 3 checks |
 
 `make test` runs both suites. The unit layer links against the real objects, so

@@ -19,6 +19,7 @@ prefix.
 | `PING` | `pong` |
 | `STATUS` | `state=`, `pid=`, `cpus=`, `mem=`, `active=`, `rx=`, `tx=` |
 | `PS` | `name=`, `state=`, `cpus=`, `mem=` |
+| `STAT` | `STATUS` plus `uptime_s=`, `rss_kb=`, `rss_peak_kb=`, `slots=`, `kernel=`, `initrd=` |
 | `STOP` | `ok`, then shutdown |
 | anything else | `error unknown command` |
 
@@ -41,6 +42,31 @@ attempted.
 
 `rx` and `tx` are cumulative bytes across all connections since the daemon
 started, counted at delivery time (`tx` is what left the host toward the guest).
+
+`STAT` is the report `capybara stat` prints. `rss_kb` and `rss_peak_kb` come
+from `task_info(TASK_BASIC_INFO_64)` and `getrusage` inside the daemon, so they
+are the daemon's own numbers and not a guess made from outside:
+
+```
+$ capybara stat
+state=running
+pid=40231
+uptime_s=5307
+cpus=4
+mem=4096
+rss_kb=1072
+rss_peak_kb=1088
+slots=16
+active=2
+rx=118420
+tx=942113
+kernel=/Users/you/.capybara/vmlinuz
+initrd=/Users/you/.capybara/initramfs.cpio.gz
+```
+
+There is deliberately no per-container section: without a guest userspace there
+is no container to enumerate, and a zero there would read as "no containers
+running" instead of "cannot know".
 
 ### Client behaviour
 

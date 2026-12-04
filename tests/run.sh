@@ -103,6 +103,17 @@ check_grep '^mem=4096' "status reports the default memory size" /tmp/capy-test-o
 "$BIN" ps >/tmp/capy-test-out 2>&1
 check_grep '^name=capybara' "ps lists the machine" /tmp/capy-test-out
 
+"$BIN" stat >/tmp/capy-test-out 2>&1
+check_grep '^rss_kb=' "stat reports resident memory" /tmp/capy-test-out
+check_grep '^rss_peak_kb=' "stat reports peak memory" /tmp/capy-test-out
+check_grep '^uptime_s=' "stat reports uptime" /tmp/capy-test-out
+check_grep '^slots=16' "stat reports the connection table size" /tmp/capy-test-out
+check_grep '^kernel=' "stat reports the kernel path" /tmp/capy-test-out
+
+"$BIN" --stat >/tmp/capy-test-out 2>&1
+check_grep '^rss_kb=' "--stat is the same report" /tmp/capy-test-out
+check_status 0 "the daemon survives a stat" "$BIN" status
+
 check_status 0 "stop exits 0" "$BIN" stop
 sleep 1
 

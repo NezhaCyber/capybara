@@ -21,7 +21,7 @@ git clone https://github.com/NezhaCyber/capybara
 cd capybara
 make            # build/capybara，未签名
 make sign       # 用虚拟化授权做临时签名
-make test       # 36 项单元检查，然后 35 项集成检查
+make test       # 36 项单元检查，然后 42 项集成检查
 ```
 
 环境：Apple Silicon 上的 macOS，Xcode 命令行工具。没有别的 —— 不需要包管理器，不需要

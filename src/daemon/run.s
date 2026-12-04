@@ -26,6 +26,7 @@ _capy_daemon_run:
     str     x22, [sp, #40]
 
     bl      _capy_signals_install
+    bl      _capy_mark_started
 
     // control plane first
     adrp    x9, _capy_control_sock@PAGE

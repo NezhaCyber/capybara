@@ -153,12 +153,12 @@ tools/          站点生成器、终端录制与图片渲染
 make test
 ```
 
-71 项检查，两层：
+78 项检查，两层：
 
 | 层次 | 数量 | 覆盖什么 |
 | --- | --- | --- |
 | `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
-| `tests/run.sh` | 35 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
+| `tests/run.sh` | 42 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
 
 `make qa` 会把两套测试和实测数据一起跑一遍：117 KiB 二进制、空闲 1 MiB 常驻、
 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在
@@ -167,7 +167,7 @@ make test
 测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径，
 [docs/testing.zh-CN.md](docs/testing.zh-CN.md) 里对此说得很直白。
 
-![测试套件：36 项单元检查，35 项集成检查](docs/images/test-suite.png)
+![测试套件：36 项单元检查，42 项集成检查](docs/images/test-suite.png)
 
 ## 📚 文档
 

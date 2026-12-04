@@ -19,7 +19,7 @@ make test        # sh tests/run.sh
 | Data plane | `capybara selftest` — both directions, byte accounting |
 | Control plane down | status / ps / stop exit 1 when there is no daemon |
 | Kernel guard | a non-kernel file is refused with the expected message |
-| Daemon lifecycle | start, second start is a no-op, both sockets, pid file, status keys, ps, stop, cleanup, status after stop |
+| Daemon lifecycle | start, second start is a no-op, both sockets, pid file, status keys, ps, stat keys, `--stat`, stop, cleanup, status after stop |
 | Log | startup line present, `--no-vm` recorded |
 
 ## The data plane test

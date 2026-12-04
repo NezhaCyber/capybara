@@ -58,7 +58,7 @@
 <p><code>$HOME/.capybara/control.sock</code>, <code>AF_UNIX</code>, <code>SOCK_STREAM</code>, mode from <code>umask</code>.</p>
 <p>One command per connection. The client connects, writes one newline-terminated line and reads until EOF. The daemon closes after replying, so EOF is the end of the reply — there is no length prefix and nothing to parse beyond lines.</p>
 <p>Commands are uppercase and at most 63 bytes. Anything longer is truncated and therefore matches no verb, which fails safe: no command is recognised by a prefix.</p>
-<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then shutdown</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
+<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then shutdown</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
 <p>Example:</p>
 <pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
 state=running
@@ -70,6 +70,22 @@ rx=118420
 tx=942113</code></pre>
 <p><code>state</code> is one of <code>idle</code>, <code>starting</code>, <code>running</code>, <code>stopping</code>, <code>stopped</code>, <code>failed</code>. With <code>--no-vm</code> the daemon stays at <code>idle</code> because no guest was attempted.</p>
 <p><code>rx</code> and <code>tx</code> are cumulative bytes across all connections since the daemon started, counted at delivery time (<code>tx</code> is what left the host toward the guest).</p>
+<p><code>STAT</code> is the report <code>capybara stat</code> prints. <code>rss_kb</code> and <code>rss_peak_kb</code> come from <code>task_info(TASK_BASIC_INFO_64)</code> and <code>getrusage</code> inside the daemon, so they are the daemon's own numbers and not a guess made from outside:</p>
+<pre><code>$ capybara stat
+state=running
+pid=40231
+uptime_s=5307
+cpus=4
+mem=4096
+rss_kb=1072
+rss_peak_kb=1088
+slots=16
+active=2
+rx=118420
+tx=942113
+kernel=/Users/you/.capybara/vmlinuz
+initrd=/Users/you/.capybara/initramfs.cpio.gz</code></pre>
+<p>There is deliberately no per-container section: without a guest userspace there is no container to enumerate, and a zero there would read as "no containers running" instead of "cannot know".</p>
 <h3 id="client-behaviour">Client behaviour</h3>
 <p>The CLI treats "cannot connect" as "not running", not as an error to retry. <code>start</code> is the exception: after forking it polls the control socket every 50 ms for up to two seconds so that "started" means "answering".</p>
 <h3 id="daemon-behaviour">Daemon behaviour</h3>
