@@ -71,11 +71,13 @@
 <p>guest half runs at all.</p>
 <ol><li><strong>guest rootfs with an engine</strong> — a minimal Linux userspace with containerd</li></ol>
 <p>or dockerd, reachable over the vsock relay.</p>
+<ol><li><strong>a network device</strong> — the VM configuration has serial, virtiofs and vsock</li></ol>
+<p>today and no NIC. Without one the guest cannot resolve or reach a registry, so <code>docker pull</code> would still fail with a working engine inside.</p>
 <ol><li><strong>provisioning</strong> — <code>capybara start</code> fetches or builds the image, creates the</li></ol>
 <p>disk, boots, waits for the engine, and sets the Docker context. This is what makes it "just works" rather than "bring your own kernel".</p>
 <ol><li><strong>then the conveniences</strong> — mounts, ports, profiles, <code>delete</code>, <code>list</code>,</li></ol>
 <p><code>ssh</code>, Kubernetes.</p>
-<p>Steps 1 and 2 are what turn a working VMM into a working container host. Steps 3 and 4 are what make it competitive with Colima rather than merely functional.</p>
+<p>Steps 1 to 3 are what turn a working VMM into a working container host. Steps 4 and 5 are what make it competitive with Colima rather than merely functional.</p>
 <h2 id="where-capybara-could-win">Where capybara could win</h2>
 <p>Not on features — Colima has years of them. On the shape of the host process:</p>
 <table><thead><tr><th></th><th>Colima</th><th>capybara</th></tr></thead><tbody><tr><td>host binary</td><td>Go + Lima, tens of megabytes</td><td>120 KiB, static</td></tr><tr><td>host memory when idle</td><td>a Go runtime with a heap</td><td>~1 MiB resident</td></tr><tr><td>allocation in the data path</td><td>Go runtime</td><td>none after startup</td></tr><tr><td>restart cost</td><td>VM + daemon</td><td>trivial</td></tr></tbody></table>

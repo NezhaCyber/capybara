@@ -49,6 +49,7 @@ matter. "Should not" is not "tested" — that is why this row says untested.
 | EFI-stub kernels (`MZ`) | **fails** | `VZErrorDomain Code=1`, "the virtual machine failed to start"; the boot loader will not take a PE image |
 | gzip-compressed kernels | untested | accepted by the kernel check, never booted here |
 | initramfs with `/init` | untested | the kernel panics with `Requested init /init failed` because there is none |
+| guest networking | **absent** | the VM has serial, virtiofs and vsock only; there is no network device, so no registry is reachable |
 
 The host side boots a kernel: `capybara start --foreground` with a raw arm64
 `Image` reaches the serial console and panics only because there is no `/init`.

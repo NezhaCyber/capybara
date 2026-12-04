@@ -60,14 +60,17 @@ In order, because each step needs the one before it:
    guest half runs at all.
 2. **guest rootfs with an engine** — a minimal Linux userspace with containerd
    or dockerd, reachable over the vsock relay.
-3. **provisioning** — `capybara start` fetches or builds the image, creates the
+3. **a network device** — the VM configuration has serial, virtiofs and vsock
+   today and no NIC. Without one the guest cannot resolve or reach a registry,
+   so `docker pull` would still fail with a working engine inside.
+4. **provisioning** — `capybara start` fetches or builds the image, creates the
    disk, boots, waits for the engine, and sets the Docker context. This is what
    makes it "just works" rather than "bring your own kernel".
-4. **then the conveniences** — mounts, ports, profiles, `delete`, `list`,
+5. **then the conveniences** — mounts, ports, profiles, `delete`, `list`,
    `ssh`, Kubernetes.
 
-Steps 1 and 2 are what turn a working VMM into a working container host. Steps 3
-and 4 are what make it competitive with Colima rather than merely functional.
+Steps 1 to 3 are what turn a working VMM into a working container host. Steps 4
+and 5 are what make it competitive with Colima rather than merely functional.
 
 ## Where capybara could win
 
