@@ -59,7 +59,7 @@
 <h1>capybara</h1>
 <p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
 没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
-从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 120 KiB 的 AArch64。</p>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 130 KiB 的 AArch64。</p>
 <p>
   <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
   <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
@@ -89,7 +89,7 @@
 <blockquote><p>守护进程，比它要跑的东西还重。</p></blockquote>
 <p>macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾 回收器，外加每个容器一个管理进程。一天两次还行；本地跑模型、跑长期项目就不是 一天两次了 —— 镜像、镜像层、构建缓存越攒越多，负责管道的那部分内存跟着一起涨。 最能说明问题的是：大家给的标准答案是"重启一下虚拟机"。</p>
 <p>守护进程更小，容器还是那些容器：</p>
-<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 116 KiB、无状态</li></ul>
+<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 127 KiB、无状态</li></ul>
 <p>不声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。那些仍然是 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 <code>docker</code> 命令都要经过的 那段套接字路径。</p>
 <p><a href="why.html">docs/why.zh-CN.md</a></p>
 <h2 id="快在哪里">⚡ 快在哪里</h2>
@@ -97,6 +97,7 @@
 <p>完整说明：<a href="architecture.html">docs/architecture.zh-CN.md</a>。</p>
 <h2 id="安装">📦 安装</h2>
 <pre><code class="language-sh">brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap      # 第三方 tap，Homebrew 要求先信任
 brew install capybara</code></pre>
 <p>或者一行搞定，它会自动 tap：</p>
 <pre><code class="language-sh">brew install NezhaCyber/tap/capybara</code></pre>
@@ -115,7 +116,7 @@ capybara: guest is running
 
 capybara guest init: starting
 capybara guest init: mounts done</code></pre>
-<p>最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 <code>AF_VSOCK</code>，因为测试用的 内核把 vsock 编成了模块 —— 这是接下来要修的，不是设计上的限制。</p>
+<p>最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 <code>socket(AF_VSOCK)</code> 失败这一步： 那个内核要么没有 vsock，要么把它做成了这个 initramfs 加载不了的模块。内核镜像里没有嵌入 构建配置，所以究竟是哪一种，目前还没有确认。</p>
 <p><code>--kernel</code> 和 <code>--initrd</code> 仍然保留，用于指定自己的镜像。</p>
 <p>还没有内核镜像？<code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。 测试套件就是用它来跑控制面的：</p>
 <pre><code class="language-sh">capybara start --no-vm
@@ -143,7 +144,7 @@ tools/          站点生成器、终端录制与图片渲染</code></pre>
 <pre><code>make test</code></pre>
 <p>84 项检查，两层：</p>
 <table><thead><tr><th>层次</th><th>数量</th><th>覆盖什么</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>基础函数，直接链接真实目标文件：0–100 每种长度的 <code>memcpy</code>、<code>strlcpy</code> 截断、<code>utoa</code> 与 <code>snprintf</code> 对拍、环形缓冲区的回绕与区间截断</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 <code>capybara selftest</code> 用 socketpair 驱动代理</td></tr></tbody></table>
-<p><code>make qa</code> 会把两套测试和实测数据一起跑一遍：117 KiB 二进制、空闲 1 MiB 常驻、 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
+<p><code>make qa</code> 会把两套测试和实测数据一起跑一遍：127 KiB 二进制、空闲 1 MiB 常驻、 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
 <p>测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径， <a href="testing.html">docs/testing.zh-CN.md</a> 里对此说得很直白。</p>
 <p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，42 项集成检查"></p>
 <h2 id="文档">📚 文档</h2>

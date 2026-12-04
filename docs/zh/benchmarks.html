@@ -59,7 +59,7 @@
 <p>这一页的每个数字都是跑出来的，不是设计文档里写的。复现：</p>
 <pre><code>make qa</code></pre>
 <p>Apple M2、macOS 26.7.2、arm64 上的一次运行：</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>117 KiB</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,067 KiB</td></tr><tr><td>守护进程运行时常驻集</td><td>1 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>102 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>7.3 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>680–824 MiB/s</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>127 KiB</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,067 KiB</td></tr><tr><td>守护进程运行时常驻集</td><td>1 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>102 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>7.3 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>680–824 MiB/s</td></tr></tbody></table>
 <h2 id="测试">测试</h2>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>48 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table>
 <p><code>make test</code> 会跑这两套。单元层链接的是真实目标文件，所以 <code>memcpy</code> 写错了会在那里失败， 而不是变成"守护进程莫名其妙不响应"。</p>
@@ -74,7 +74,7 @@
 <p>用到才实际占用。</p>
 <ul><li><strong>空闲常驻 1 MiB</strong> —— 这是 <code>--no-vm</code> 下的数字，既没有访客机，也没有 Foundation</li></ul>
 <p>的分配。真正跑虚拟机时，再加上你用 <code>--memory</code> 配的那块内存。</p>
-<ul><li>签名前二进制是 98 KiB；临时签名加了 19 KiB 的代码目录和分页哈希。</li></ul>
+<ul><li>签名前二进制是 109 KiB；临时签名加了 18 KiB 的代码目录和分页哈希。</li></ul>
 <h2 id="没有测什么">没有测什么</h2>
 <p>访客机启动、容器启动、镜像拉取，这些都没有跑分。它们需要一个还不存在的访客机用户态 （见<a href="compatibility.html">兼容性</a>）。现在给这些数字编一个出来，那就等于造假。</p>
 <h2 id="在你自己的机器上复现">在你自己的机器上复现</h2>

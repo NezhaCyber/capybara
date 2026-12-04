@@ -37,7 +37,7 @@ The parts that are finished are the ones Colima does not expose:
 | the socket proxy | kqueue, fixed rings, no allocation after startup |
 | the daemon | fork, pid file, control socket, one thread, two sockets |
 | the CLI | start/stop/status/ps/stat/selftest/bench, bilingual |
-| the build | one `make`, 19 assembly files, 120 KiB, no runtime |
+| the build | one `make`, 20 assembly files, 127 KiB, no runtime |
 
 ## Where the distance is
 
@@ -78,7 +78,7 @@ Not on features — Colima has years of them. On the shape of the host process:
 
 | | Colima | capybara |
 | --- | --- | --- |
-| host binary | Go + Lima, tens of megabytes | 120 KiB, static |
+| host binary | Go + Lima, tens of megabytes | 127 KiB, static |
 | host memory when idle | a Go runtime with a heap | ~1 MiB resident |
 | allocation in the data path | Go runtime | none after startup |
 | restart cost | VM + daemon | trivial |

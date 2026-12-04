@@ -63,9 +63,13 @@
 <p>Intel Macs are not supported: Virtualization.framework needs Apple Silicon. Check with <code>uname -m</code>; it must print <code>arm64</code>.</p>
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap
 brew install capybara</code></pre>
-<p>or, tapping and installing in one command:</p>
-<pre><code>brew install NezhaCyber/tap/capybara</code></pre>
+<p><code>brew trust</code> is not optional: Homebrew refuses to load a formula from a third-party tap until it is trusted, and answers with</p>
+<pre><code>Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap</code></pre>
+<p>Tapping and installing in one command works the same way, and asks for trust at the same point:</p>
+<pre><code>brew trust NezhaCyber/tap
+brew install NezhaCyber/tap/capybara</code></pre>
 <p><strong><code>brew install capybara</code> alone does not work.</strong> The formula lives in <code>NezhaCyber/homebrew-tap</code>, not in homebrew-core, so Homebrew has no idea the name exists until the tap is added. It will answer <code>No available formula with the name "capybara"</code> and suggest <code>payara</code>, which is a different thing entirely.</p>
 <p>The formula builds from source on your machine and signs the result locally. That is not laziness — it is the only path that avoids Gatekeeper entirely, because a binary compiled locally was never downloaded and so was never quarantined.</p>
 <h2 id="release-tarball">Release tarball</h2>

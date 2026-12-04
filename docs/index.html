@@ -59,7 +59,7 @@
 <h1>capybara</h1>
 <p><b>Imagine the Docker daemon, but in assembly.</b><br>
 No Go runtime. No garbage collector. No wrapper binary.<br>
-Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
+Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
 <p>
   <img src="https://img.shields.io/badge/host-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Host platform">
   <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
@@ -91,7 +91,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 <p>Smaller daemon, same containers:</p>
 <ul><li><strong>no runtime to warm up</strong> — no GC pause, no heap that only grows</li><li><strong>no wrapper layers</strong> — one process, one kqueue, one connection table</li><li><strong>nothing allocated after startup</strong> — two fixed rings per connection, from a</li></ul>
 <p>1 MiB static pool</p>
-<ul><li><strong>restart is free</strong> — 116 KiB and no state</li></ul>
+<ul><li><strong>restart is free</strong> — 127 KiB and no state</li></ul>
 <p>Not claimed: this does not make <code>dockerd</code> unpack layers faster and it does not make the guest kernel faster. Those are still the bottlenecks. What gets cheap is everything around them — boot, control plane, and the socket path that every <code>docker</code> call crosses.</p>
 <p><a href="why.html">docs/why.md</a></p>
 <h2 id="where-the-speed-comes-from">⚡ Where the speed comes from</h2>
@@ -99,6 +99,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 <p>Full write-up: <a href="architecture.html">docs/architecture.md</a>.</p>
 <h2 id="install">📦 Install</h2>
 <pre><code class="language-sh">brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap      # Homebrew asks for this on third-party taps
 brew install capybara</code></pre>
 <p>Or in one line, which taps it for you:</p>
 <pre><code class="language-sh">brew install NezhaCyber/tap/capybara</code></pre>
@@ -117,7 +118,7 @@ capybara: guest is running
 
 capybara guest init: starting
 capybara guest init: mounts done</code></pre>
-<p>That last pair is this project's init running as PID 1 inside the VM. It stops at <code>AF_VSOCK</code> because the test kernel carries vsock as a module — the next thing to fix, not a design limit.</p>
+<p>That last pair is this project's init running as PID 1 inside the VM. It stops because <code>socket(AF_VSOCK)</code> fails on the test kernel — vsock is either absent from that kernel or present as a module this initramfs cannot load. The kernel image embeds no build config, so which one it is has not been established yet.</p>
 <p><code>--kernel</code> and <code>--initrd</code> still exist for pointing at your own images.</p>
 <p>No kernel image yet? <code>--no-vm</code> brings the daemon and both sockets up without a guest, which is how the test suite exercises the control plane:</p>
 <pre><code class="language-sh">capybara start --no-vm
@@ -145,7 +146,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <pre><code>make test</code></pre>
 <p>84 checks, two layers:</p>
 <table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table>
-<p><code>make qa</code> runs both suites plus the measurements: 117 KiB binary, 1 MiB resident when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
+<p><code>make qa</code> runs both suites plus the measurements: 127 KiB binary, 1 MiB resident when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
 <p>Nothing in the suite needs a VM. The guest path is the one thing this tree cannot prove on its own, and <a href="testing.html">docs/testing.md</a> says so plainly.</p>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 35 integration checks"></p>
 <h2 id="documentation">📚 Documentation</h2>

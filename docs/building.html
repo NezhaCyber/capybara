@@ -81,7 +81,7 @@ make install    # /usr/local/bin/capybara</code></pre>
 <pre><code>The process doesn't have the "com.apple.security.virtualization" entitlement.</code></pre>
 <p>which is a surprisingly late place for that check to live, and the reason it is documented here rather than left to be discovered.</p>
 <p>Re-signing is required after every rebuild: linking rewrites the binary and drops the signature.</p>
-<p>The linked binary is 98 KiB; the ad-hoc signature adds 18 KiB of code directory and per-page hashes, for 116 KiB on disk.</p>
+<p>The linked binary is 109 KiB; the ad-hoc signature adds 18 KiB of code directory and per-page hashes, for 127 KiB on disk.</p>
 <h2 id="kernel-image">Kernel image</h2>
 <p><code>start</code> wants an arm64 Linux kernel at <code>$HOME/.capybara/vmlinuz</code> or wherever <code>--kernel</code> points. The first 64 bytes are checked before forking:</p>
 <table><thead><tr><th>Magic</th><th>Accept</th></tr></thead><tbody><tr><td><code>1f 8b</code></td><td>gzip compressed kernel</td></tr><tr><td><code>MZ</code></td><td>EFI stub kernel</td></tr><tr><td><code>41 52 4d 64</code> at offset 0x38</td><td>arm64 <code>Image</code> header</td></tr></tbody></table>

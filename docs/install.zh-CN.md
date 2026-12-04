@@ -22,12 +22,20 @@ macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew�
 
 ```
 brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap
 brew install capybara
 ```
 
-或者一行完成 tap 与安装：
+`brew trust` 不是可选项：第三方 tap 没被信任之前，Homebrew 会拒绝加载 formula，报的是
 
 ```
+Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap
+```
+
+一行完成 tap 与安装也一样，信任这一步同样绕不过去：
+
+```
+brew trust NezhaCyber/tap
 brew install NezhaCyber/tap/capybara
 ```
 

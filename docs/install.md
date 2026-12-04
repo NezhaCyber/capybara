@@ -23,12 +23,22 @@ Check with `uname -m`; it must print `arm64`.
 
 ```
 brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap
 brew install capybara
 ```
 
-or, tapping and installing in one command:
+`brew trust` is not optional: Homebrew refuses to load a formula from a
+third-party tap until it is trusted, and answers with
 
 ```
+Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap
+```
+
+Tapping and installing in one command works the same way, and asks for trust at
+the same point:
+
+```
+brew trust NezhaCyber/tap
 brew install NezhaCyber/tap/capybara
 ```
 

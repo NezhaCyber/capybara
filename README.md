@@ -4,7 +4,7 @@
 
 <p><b>Imagine the Docker daemon, but in assembly.</b><br>
 No Go runtime. No garbage collector. No wrapper binary.<br>
-Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
+Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
 
 <p>
   <img src="https://img.shields.io/badge/host-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Host platform">
@@ -64,7 +64,7 @@ Smaller daemon, same containers:
 * **no wrapper layers** — one process, one kqueue, one connection table
 * **nothing allocated after startup** — two fixed rings per connection, from a
   1 MiB static pool
-* **restart is free** — 116 KiB and no state
+* **restart is free** — 127 KiB and no state
 
 Not claimed: this does not make `dockerd` unpack layers faster and it does not
 make the guest kernel faster. Those are still the bottlenecks. What gets cheap
@@ -90,6 +90,7 @@ Full write-up: [docs/architecture.md](docs/architecture.md).
 
 ```sh
 brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap      # Homebrew asks for this on third-party taps
 brew install capybara
 ```
 
@@ -137,8 +138,9 @@ capybara guest init: mounts done
 ```
 
 That last pair is this project's init running as PID 1 inside the VM. It stops
-at `AF_VSOCK` because the test kernel carries vsock as a module — the next thing
-to fix, not a design limit.
+because `socket(AF_VSOCK)` fails on the test kernel — vsock is either absent from
+that kernel or present as a module this initramfs cannot load. The kernel image
+embeds no build config, so which one it is has not been established yet.
 
 `--kernel` and `--initrd` still exist for pointing at your own images.
 
@@ -198,7 +200,7 @@ make test
 | `tests/unit.c` | 36 | the primitives, linked against the real objects: `memcpy` at every length 0–100, `strlcpy` truncation, `utoa` against `snprintf`, ring wraparound and span clamping |
 | `tests/run.sh` | 48 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
 
-`make qa` runs both suites plus the measurements: 117 KiB binary, 1 MiB resident
+`make qa` runs both suites plus the measurements: 127 KiB binary, 1 MiB resident
 when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and
 what they do not mean are in [docs/benchmarks.md](docs/benchmarks.md).
 

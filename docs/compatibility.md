@@ -49,7 +49,7 @@ matter. "Should not" is not "tested" — that is why this row says untested.
 | EFI-stub kernels (`MZ`) | **fails** | `VZErrorDomain Code=1`, "the virtual machine failed to start"; the boot loader will not take a PE image |
 | gzip-compressed kernels | untested | accepted by the kernel check, never booted here |
 | initramfs with `/init` | **tested** | `make initramfs` builds one; the guest init runs as PID 1 and mounts `/proc`, `/sys`, `/dev` |
-| AF_VSOCK in the kernel | **fails on the test kernel** | `socket(AF_VSOCK)` returns an error on the Debian netboot kernel, which carries vsock as a module and has no `/lib/modules` here |
+| AF_VSOCK in the kernel | **fails on the test kernel** | `socket(AF_VSOCK)` returns an error on the Debian netboot kernel. The cause is not established: the image embeds no build config, so vsock may be absent, or present as a module this initramfs cannot load |
 | guest networking | **absent** | the VM has serial, virtiofs and vsock only; there is no network device, so no registry is reachable |
 
 The host side boots a kernel: `capybara start --foreground` with a raw arm64

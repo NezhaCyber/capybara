@@ -63,9 +63,13 @@
 <p>不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 <code>uname -m</code> 确认，输出必须是 <code>arm64</code>。</p>
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap
 brew install capybara</code></pre>
-<p>或者一行完成 tap 与安装：</p>
-<pre><code>brew install NezhaCyber/tap/capybara</code></pre>
+<p><code>brew trust</code> 不是可选项：第三方 tap 没被信任之前，Homebrew 会拒绝加载 formula，报的是</p>
+<pre><code>Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap</code></pre>
+<p>一行完成 tap 与安装也一样，信任这一步同样绕不过去：</p>
+<pre><code>brew trust NezhaCyber/tap
+brew install NezhaCyber/tap/capybara</code></pre>
 <p><strong>只敲 <code>brew install capybara</code> 是不行的。</strong> formula 放在 <code>NezhaCyber/homebrew-tap</code>，不在 homebrew-core 里，所以没 tap 之前 Homebrew 根本 不知道这个名字存在，只会回一句 <code>No available formula with the name "capybara"</code> 并建议你装 <code>payara</code> —— 那是完全不同的东西。</p>
 <p>formula 会在你的机器上从源码编译并本地签名。这不是偷懒 —— 这是唯一完全绕开 Gatekeeper 的路径，因为本地编译出来的二进制从来没有被下载过，也就从来没有被 打上隔离属性。</p>
 <h2 id="发布包">发布包</h2>

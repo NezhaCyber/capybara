@@ -37,10 +37,9 @@ class Capybara < Formula
 
   def caveats
     <<~EOS
-      capybara needs an arm64 Linux kernel image to boot a guest:
+      Start it. The guest image is fetched from the release on first run:
 
-        mkdir -p ~/.capybara
-        cp /path/to/Image ~/.capybara/vmlinuz
+        capybara start
 
       Then point the Docker CLI at the proxy:
 

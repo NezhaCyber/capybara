@@ -11,7 +11,7 @@ One run on an Apple M2, macOS 26.7.2, arm64:
 
 | | |
 | --- | --- |
-| binary, signed | 117 KiB |
+| binary, signed | 127 KiB |
 | static memory reserved (`.bss`) | 1,067 KiB |
 | idle resident set, daemon running | 1 MiB |
 | daemon ready after `start` | 102 ms |
@@ -56,7 +56,7 @@ by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.
 * **RSS 1 MiB idle** — with `--no-vm`, so no guest and no Foundation allocations
   yet. A running VM adds the guest's memory, which is the number you configured
   with `--memory`.
-* The binary is 98 KiB before signing; the ad-hoc signature adds 19 KiB of code
+* The binary is 109 KiB before signing; the ad-hoc signature adds 18 KiB of code
   directory and page hashes.
 
 ## What is not measured

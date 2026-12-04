@@ -4,7 +4,7 @@
 
 <p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
 没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
-从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 120 KiB 的 AArch64。</p>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 130 KiB 的 AArch64。</p>
 
 <p>
   <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
@@ -61,7 +61,7 @@ macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守�
 * **没有需要预热的运行时** —— 没有 GC 停顿，没有只涨不落的堆
 * **没有包装层** —— 一个进程、一个 kqueue、一张连接表
 * **启动之后不再分配** —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来
-* **重启是免费的** —— 116 KiB、无状态
+* **重启是免费的** —— 127 KiB、无状态
 
 不声称的：它不会让 `dockerd` 解压镜像层更快，也不会让访客机内核更快。那些仍然是
 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 `docker` 命令都要经过的
@@ -86,6 +86,7 @@ macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守�
 
 ```sh
 brew tap NezhaCyber/tap
+brew trust NezhaCyber/tap      # 第三方 tap，Homebrew 要求先信任
 brew install capybara
 ```
 
@@ -130,8 +131,9 @@ capybara guest init: starting
 capybara guest init: mounts done
 ```
 
-最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 `AF_VSOCK`，因为测试用的
-内核把 vsock 编成了模块 —— 这是接下来要修的，不是设计上的限制。
+最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 `socket(AF_VSOCK)` 失败这一步：
+那个内核要么没有 vsock，要么把它做成了这个 initramfs 加载不了的模块。内核镜像里没有嵌入
+构建配置，所以究竟是哪一种，目前还没有确认。
 
 `--kernel` 和 `--initrd` 仍然保留，用于指定自己的镜像。
 
@@ -189,7 +191,7 @@ make test
 | `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
 | `tests/run.sh` | 48 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
 
-`make qa` 会把两套测试和实测数据一起跑一遍：117 KiB 二进制、空闲 1 MiB 常驻、
+`make qa` 会把两套测试和实测数据一起跑一遍：127 KiB 二进制、空闲 1 MiB 常驻、
 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在
 [docs/benchmarks.zh-CN.md](docs/benchmarks.zh-CN.md)。
 
