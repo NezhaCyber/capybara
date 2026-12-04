@@ -200,6 +200,7 @@ step needed to read it, served straight out of the repository.
 | [Why](docs/why.md) | the problem, and what we think the daemon should weigh |
 | [Install](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, releases |
 | [Platforms](docs/platforms.md) | macOS only, and what Linux or Windows would cost |
+| [Compared to Colima](docs/comparison.md) | feature by feature, including what is missing |
 | [Compatibility](docs/compatibility.md) | what has been run, what is expected, what is untested |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |

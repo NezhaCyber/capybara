@@ -62,6 +62,12 @@ PAGE_SET = [
         "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
     },
     {
+        "key": "comparison",
+        "group": "Start",
+        "en": ("docs/comparison.md", "comparison.html", "Compared to Colima"),
+        "zh": None,
+    },
+    {
         "key": "compatibility",
         "group": "Start",
         "en": ("docs/compatibility.md", "compatibility.html", "Compatibility"),

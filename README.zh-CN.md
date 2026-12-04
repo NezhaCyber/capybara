@@ -193,6 +193,7 @@ make test
 | [为什么](docs/why.zh-CN.md) | 问题是什么，守护进程到底应该有多重 |
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
 | [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
+| [与 Colima 对比](docs/comparison.md) | 逐项对比，包括还没做的部分 |
 | [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
