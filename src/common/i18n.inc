@@ -19,7 +19,8 @@
 .equ MSG_CONTEXT,      13
 .equ MSG_NO_ENGINE,    14
 .equ MSG_CONTEXT_BACK, 15
-.equ MSG_COUNT,         16
+.equ MSG_LEFT_DEFAULT, 16
+.equ MSG_COUNT,         17
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1

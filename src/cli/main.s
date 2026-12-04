@@ -370,31 +370,35 @@ _main:
     add     x0, x0, L_nl@PAGEOFF
     bl      _cb_out
 
-    // Colima's docs make the reader do this with `docker context use`. Do it.
-    bl      _capy_context_setup
+    // Only point docker at us if something is actually listening. Repointing
+    // the context at a dead socket breaks every other docker command on the
+    // machine, which is worse than leaving it alone.
+    adrp    x0, L_probe_engine@PAGE
+    add     x0, x0, L_probe_engine@PAGEOFF
+    bl      _system
+    cbz     w0, 5f
+
+    mov     w0, #MSG_NO_ENGINE
+    bl      _capy_msg
+    bl      _cb_note
+    mov     w0, #MSG_LEFT_DEFAULT
+    bl      _capy_msg
+    bl      _cb_note
+    b       6f
+
+5:  bl      _capy_context_setup
     cbnz    w0, 1f
     mov     w0, #MSG_CONTEXT
     bl      _capy_msg
     bl      _cb_note
-    b       2f
+    b       6f
 1:
-    // no docker CLI, or the context could not be created: say what to run
     mov     w0, #MSG_NEXT
     bl      _capy_msg
     adrp    x1, _capy_docker_sock@PAGE
     add     x1, x1, _capy_docker_sock@PAGEOFF
     bl      _cb_note2
-2:
-    // A daemon that answers and a guest that cannot run containers look the
-    // same from the shell until compose fails. Say which one this is.
-    adrp    x0, L_probe_engine@PAGE
-    add     x0, x0, L_probe_engine@PAGEOFF
-    bl      _system
-    cbz     w0, 3f
-    mov     w0, #MSG_NO_ENGINE
-    bl      _capy_msg
-    bl      _cb_note
-3:
+6:
     mov     w0, #0
     b       .Lexit
 
@@ -652,7 +656,7 @@ L_verb_stat:    .asciz "STAT"
 L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.5\n"
+L_version:      .asciz "capybara 0.1.6\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
 
