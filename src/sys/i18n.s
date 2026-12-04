@@ -132,9 +132,13 @@ msg_en:
     .quad   L_en_noinitrd
     .quad   L_en_next
     .quad   L_en_guest_failed
+    .quad   L_en_doctor
+    .quad   L_en_context
     .quad   L_en_noinitrd
     .quad   L_en_next
     .quad   L_en_guest_failed
+    .quad   L_en_doctor
+    .quad   L_en_context
 
 msg_zh:
     .quad   L_zh_help
@@ -149,9 +153,13 @@ msg_zh:
     .quad   L_zh_noinitrd
     .quad   L_zh_next
     .quad   L_zh_guest_failed
+    .quad   L_zh_doctor
+    .quad   L_zh_context
     .quad   L_zh_noinitrd
     .quad   L_zh_next
     .quad   L_zh_guest_failed
+    .quad   L_zh_doctor
+    .quad   L_zh_context
 
 .section __TEXT,__const
 .p2align 3
@@ -184,6 +192,10 @@ L_en_next:      .asciz "next: export DOCKER_HOST=unix://"
 L_zh_next:      .asciz "下一步：export DOCKER_HOST=unix://"
 L_en_guest_failed: .asciz "the guest did not start, so the docker socket has nothing behind it yet. Log:"
 L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有。日志："
+L_en_context:   .asciz "docker context: capybara"
+L_zh_context:   .asciz "docker 上下文：capybara"
+L_en_doctor:    .asciz "capybara doctor\n"
+L_zh_doctor:    .asciz "capybara doctor\n"
 L_en_noinitrd:  .asciz "no initramfs, so the guest has nothing to exec; it will boot a kernel and panic. There is no guest userspace yet -- see docs/comparison.md"
 L_zh_unknown:   .asciz "capybara: 未知命令："
 L_zh_noinitrd:  .asciz "没有 initramfs，访客机里没有可执行的东西，内核会起来然后 panic。访客机用户态还不存在 —— 见 docs/comparison.md"

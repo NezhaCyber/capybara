@@ -94,6 +94,12 @@ _main:
     cbnz    w0, .Lcmd_selftest
 
     mov     x0, x19
+    adrp    x1, L_v_doctor@PAGE
+    add     x1, x1, L_v_doctor@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_doctor
+
+    mov     x0, x19
     adrp    x1, L_v_bench@PAGE
     add     x1, x1, L_v_bench@PAGEOFF
     bl      _cb_streq
@@ -198,6 +204,10 @@ _main:
 
 .Lcmd_bench:
     bl      _capy_bench
+    b       .Lexit
+
+.Lcmd_doctor:
+    bl      _capy_doctor
     b       .Lexit
 
 .Lcmd_daemon:
@@ -352,13 +362,21 @@ _main:
     add     x0, x0, L_nl@PAGEOFF
     bl      _cb_out
 
-    // what to do next, without making the reader find the docs
+    // Colima's docs make the reader do this with `docker context use`. Do it.
+    bl      _capy_context_setup
+    cbnz    w0, 1f
+    mov     w0, #MSG_CONTEXT
+    bl      _capy_msg
+    bl      _cb_note
+    b       2f
+1:
+    // no docker CLI, or the context could not be created: say what to run
     mov     w0, #MSG_NEXT
     bl      _capy_msg
     adrp    x1, _capy_docker_sock@PAGE
     add     x1, x1, _capy_docker_sock@PAGEOFF
     bl      _cb_note2
-
+2:
     mov     w0, #0
     b       .Lexit
 
@@ -597,6 +615,7 @@ L_v_stat_flag:  .asciz "--stat"
 L_v_version:    .asciz "version"
 L_v_selftest:   .asciz "selftest"
 L_v_bench:      .asciz "bench"
+L_v_doctor:     .asciz "doctor"
 L_v_daemon:     .asciz "__daemon"
 
 L_flag_cpus:    .asciz "--cpus"
@@ -629,4 +648,4 @@ L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"

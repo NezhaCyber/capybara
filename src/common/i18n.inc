@@ -15,7 +15,9 @@
 .equ MSG_NO_INITRD,     9
 .equ MSG_NEXT,         10
 .equ MSG_GUEST_FAILED, 11
-.equ MSG_COUNT,         12
+.equ MSG_DOCTOR_HEAD,  12
+.equ MSG_CONTEXT,      13
+.equ MSG_COUNT,         14
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1
