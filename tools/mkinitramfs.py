@@ -25,6 +25,7 @@ import sys
 MAGIC = b"070701"
 S_IFDIR = stat.S_IFDIR | 0o755
 S_IFREG = stat.S_IFREG | 0o755
+S_IFLNK = stat.S_IFLNK | 0o777
 
 
 def entry(name: str, mode: int, data: bytes, ino: int) -> bytes:
@@ -61,9 +62,16 @@ def build(dirs: list[str], files: list[tuple[str, str]]) -> bytes:
             ino += 1
 
     for host_path, arcname in files:
-        with open(host_path, "rb") as handle:
-            data = handle.read()
-        buf.write(entry(arcname.strip("/"), S_IFREG, data, ino))
+        if os.path.islink(host_path):
+            # a rootfs is full of symlinks (busybox applets); the archive stores
+            # the target, not a copy of the file it points at
+            data = os.readlink(host_path).encode()
+            mode = S_IFLNK
+        else:
+            with open(host_path, "rb") as handle:
+                data = handle.read()
+            mode = S_IFREG
+        buf.write(entry(arcname.strip("/"), mode, data, ino))
         ino += 1
 
     buf.write(entry("TRAILER!!!", 0, b"", 0))
@@ -76,6 +84,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--dirs", nargs="*", default=[])
     parser.add_argument("--file", action="append", default=[],
                         metavar="HOSTPATH:ARCPATH")
+    parser.add_argument("--tree", action="append", default=[],
+                        metavar="HOSTDIR:ARCDIR")
     args = parser.parse_args(argv)
 
     files = []
@@ -89,7 +99,26 @@ def main(argv: list[str]) -> int:
             return 1
         files.append((host_path, arcname))
 
-    archive = build(args.dirs, files)
+    # a whole directory tree, for a distro rootfs
+    dirs = list(args.dirs)
+    for spec in args.tree:
+        if ":" not in spec:
+            print(f"--tree wants HOSTDIR:ARCDIR, got {spec}", file=sys.stderr)
+            return 2
+        host_dir, arc_dir = spec.rsplit(":", 1)
+        host_dir, arc_dir = host_dir.rstrip("/"), arc_dir.strip("/")
+        for root, subdirs, filenames in os.walk(host_dir):
+            for name in subdirs:
+                full = os.path.join(root, name)
+                rel = os.path.relpath(full, host_dir)
+                if not os.path.islink(full):
+                    dirs.append(f"{arc_dir}/{rel}")
+            for name in filenames:
+                full = os.path.join(root, name)
+                rel = os.path.relpath(full, host_dir)
+                files.append((full, f"{arc_dir}/{rel}"))
+
+    archive = build(dirs, files)
     with gzip.open(args.output, "wb", compresslevel=9) as out:
         out.write(archive)
 

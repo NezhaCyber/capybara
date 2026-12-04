@@ -37,6 +37,9 @@
 .equ NR_MOUNT,      40
 .equ NR_UMOUNT2,    39
 .equ NR_OPENAT,     56
+.equ NR_FCHDIR,     50
+.equ NR_CHROOT,     51
+.equ NR_EXECVE,     221
 .equ NR_CLOSE,      57
 .equ NR_READ,       63
 .equ NR_WRITE,      64
@@ -52,6 +55,9 @@
 .equ NR_GETPID,     172
 .equ NR_FINIT_MODULE, 273
 .equ NR_OPENAT,     56
+.equ NR_FCHDIR,     50
+.equ NR_CHROOT,     51
+.equ NR_EXECVE,     221
 .equ AT_FDCWD,      -100
 .equ O_RDONLY,      0
 
@@ -119,6 +125,12 @@ _start:
     bl      load_one
     mov     x19, x0
     cbnz    x0, 3f
+    LOADR   x0, s_mod_netfail
+    bl      load_one
+    LOADR   x0, s_mod_net
+    bl      load_one
+    mov     x19, x0
+    cbnz    x0, 3f
     LOADR   x1, s_mod_ok
     mov     x0, #1
     mov     x2, #mod_ok_len
@@ -140,6 +152,46 @@ _start:
     mov     x2, #mounted_len
     SYSCALL NR_WRITE
 
+    // Hand the machine over to a real userspace: chroot into the distro root
+    // packed at /rootfs, mount the pseudo filesystems inside it, start the
+    // first-boot script in a child, and keep PID 1 free for the relay.
+    LOADR   x0, s_rootfs
+    mov     x1, #AT_FDCWD
+    mov     x2, #O_RDONLY
+    mov     x3, #0
+    mov     x9, x0
+    mov     x0, x1
+    mov     x1, x9
+    mov     x2, #O_RDONLY
+    mov     x3, #0
+    SYSCALL NR_OPENAT
+    cmp     x0, #0
+    b.lt    7f
+    SYSCALL NR_FCHDIR
+    LOADR   x0, s_dot
+    SYSCALL NR_CHROOT
+    cmp     x0, #0
+    b.lt    7f
+
+    bl      mounts_init
+
+    mov     x0, #CLONE_SIGCHLD
+    SYSCALL NR_CLONE
+    cmp     x0, #0
+    b.gt    8f
+    cmp     x0, #0
+    b.lt    7f
+
+    LOADR   x0, s_sh
+    LOADR   x1, argv_boot
+    mov     x2, xzr
+    SYSCALL NR_EXECVE
+    mov     x0, #0
+    SYSCALL NR_EXIT
+
+8:  bl      relay_loop
+
+7:  // no rootfs: still serve the relay rather than spin
     bl      relay_loop
 
 // mounts_init -- /proc, /sys, /dev and the host share.
@@ -492,9 +544,15 @@ s_host_dir:     .asciz "/mnt/host"
 s_virtiofs:     .asciz "virtiofs"
 s_docker_sock:  .asciz "/var/run/docker.sock"
 s_noargs:       .asciz ""
+s_rootfs:       .asciz "/rootfs"
+s_dot:          .asciz "."
+s_sh:           .asciz "/bin/sh"
+s_boot:         .asciz "/etc/capybara-boot.sh"
 s_mod_vsock:    .asciz "/mods/vsock.ko"
 s_mod_common:   .asciz "/mods/vmw_vsock_virtio_transport_common.ko"
 s_mod_virtio:   .asciz "/mods/vmw_vsock_virtio_transport.ko"
+s_mod_netfail:  .asciz "/mods/net_failover.ko"
+s_mod_net:      .asciz "/mods/virtio_net.ko"
 s_mod_ok:       .ascii "capybara guest init: vsock modules loaded\n"
 s_mod_ok_end:
 s_mod_f1:       .ascii "1"
@@ -526,3 +584,7 @@ vm_addr:        .space 16
 hexbuf:         .space 8
 un_addr:        .space 110
 copy_buf:       .space COPY_CHUNK
+
+.section .data
+.p2align 3
+argv_boot:      .quad s_sh, s_boot, 0
