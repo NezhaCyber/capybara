@@ -1,0 +1,45 @@
+$ make test
+# cli surface
+ok   version exits 0
+ok   version prints a version
+ok   help exits 0
+ok   help shows usage
+ok   help names the docker socket
+ok   unknown verb exits 2
+ok   no verb exits 2
+# paths
+ok   created $HOME/.capybara
+ok   state directory is 0700
+# data plane
+ok   selftest passes
+ok   bytes cross to the guest
+ok   bytes cross to the host
+ok   byte counters agree
+# control plane down
+ok   status without a daemon exits 1
+ok   ps without a daemon exits 1
+ok   stop without a daemon exits 1
+# start refuses a bad kernel
+ok   start rejects a non-kernel file
+ok   error names the kernel path
+# daemon lifecycle
+ok   start detaches
+ok   second start is a no-op
+ok   control socket exists
+ok   docker socket exists
+ok   pid file exists
+ok   status reports a state
+ok   status reports a pid
+ok   status reports the default cpu count
+ok   status reports the default memory size
+ok   ps lists the machine
+ok   stop exits 0
+ok   pid file removed on stop
+ok   control socket removed on stop
+ok   docker socket removed on stop
+ok   status after stop exits 1
+# log
+ok   daemon logged its startup
+ok   log records --no-vm
+
+35 passed, 0 failed

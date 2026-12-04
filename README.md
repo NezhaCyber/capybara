@@ -1,58 +1,79 @@
 # capybara
 
-A container runtime host for macOS on Apple Silicon. Three pieces, all in
-AArch64 assembly:
+Linux containers on macOS, backed by a lightweight arm64 VM. The host side is
+assembly: a Virtualization.framework VMM controller, a kqueue byte-stream proxy
+and a CLI/daemon, linked against `libSystem`, `libobjc` and
+`Virtualization.framework` with no runtime of their own.
 
-* a Virtualization.framework VMM controller, driven through `objc_msgSend` from
-  hand-written calls rather than a compiled language runtime
-* a kqueue byte-stream proxy that carries the Docker API socket into the guest
-  over virtio-vsock, with fixed ring buffers and no allocation after startup
-* a Linux arm64 guest init that mounts the host share, listens on vsock and
-  copies bytes to the container engine's unix socket
+![capybara help in a terminal](docs/images/help.png)
 
 The Docker CLI talks to `$HOME/.capybara/docker.sock`. Nothing else about the
 host changes.
+
+```
+macOS host (arm64)                              Linux guest (arm64)
++--------------------------------+              +--------------------------------+
+| docker CLI / compose           |              | containerd / dockerd           |
+|   |                            |              |   ^                            |
+|   v                            |              |   | /var/run/docker.sock       |
+| ~/.capybara/docker.sock        |              |   |                            |
+|   |                            |              | guest init + relay             |
+|   v                            |              |   ^                            |
+| kqueue proxy  (src/net)        |=== vsock ===>|   | AF_VSOCK 2375              |
+|   |                            |              |   |                            |
+| VZVirtualMachine (src/vmm)     |== virtiofs =>| /mnt/host                      |
++--------------------------------+              +--------------------------------+
+```
 
 ## Status
 
 | Piece | State |
 | --- | --- |
-| CLI, paths, control socket, daemon lifecycle | works, covered by `make test` |
-| kqueue proxy engine, ring buffers, byte accounting | works, covered by `capybara selftest` |
-| Virtualization configuration (boot loader, virtiofs, vsock, entropy, console) | validates with the entitlement; needs a real kernel image to boot |
-| Guest init (`guest/init.s`) | assembles to an ELF arm64 object; link needs `ld.lld` |
-| Booting a guest end to end | not done here: no kernel image in the repo |
+| CLI, paths, control socket, daemon lifecycle | works, 35 checks in `make test` |
+| kqueue proxy engine, rings, byte accounting | works, `capybara selftest` |
+| Virtualization configuration | validates; needs a kernel image to boot |
+| Guest init | assembles to ELF arm64; linking needs `ld.lld` |
+| Booting a guest end to end | not done in this tree — no kernel vendored |
 
-Two things are required before `capybara start` can produce a running guest,
-and both are environmental rather than code:
+![selftest](docs/images/selftest.png)
+
+Two things stand between this tree and a running container, and both are
+environmental rather than code:
 
 1. **The entitlement.** Virtualization.framework refuses a VM to any process
    without `com.apple.security.virtualization`, sandboxed or not. `make sign`
-   applies it ad hoc. Without it the configuration validates and then comes back
-   with `The process doesn't have the "com.apple.security.virtualization"
-   entitlement.`
-2. **A kernel.** An arm64 Linux `Image`, an EFI-stub kernel or a gzip archive at
-   `$HOME/.capybara/vmlinuz`, or wherever `--kernel` points. `start` checks the
-   first 64 bytes before forking, because `VZLinuxBootLoader` raises an
-   exception rather than returning an error for a file it cannot parse.
+   applies it.
+2. **A kernel.** An arm64 `Image`, an EFI-stub kernel or a gzip archive at
+   `$HOME/.capybara/vmlinuz`, or wherever `--kernel` points.
 
-## Build
+## Quickstart
 
 ```
-make            # build/capybara
-make sign       # ad-hoc sign with the virtualization entitlement
-make test       # the suite in tests/run.sh
-make guest-obj  # guest/init.s -> ELF arm64 relocatable objects
-make guest      # same, linked; needs ld.lld, skipped otherwise
+make                    # build/capybara
+make sign               # ad-hoc sign with the virtualization entitlement
+make test               # the suite
+./build/capybara start --no-vm     # daemon, sockets, no guest
+./build/capybara status
+./build/capybara stop
 ```
 
-Requires the command line tools only: `clang`, `as`, `ld`, `codesign`. No
-package manager, no Swift, no Rust.
+![quickstart](docs/images/quickstart.png)
 
-## Usage
+With a kernel in place, drop `--no-vm` and point Docker at the socket:
 
 ```
-capybara start [--kernel PATH] [--initrd PATH] [--cpus N] [--memory MB] [--foreground] [--no-vm]
+./build/capybara start --kernel /path/to/Image --initrd /path/to/initramfs
+export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+docker ps
+```
+
+Re-signing is needed after every rebuild; linking drops the signature.
+
+## Commands
+
+```
+capybara start [--kernel PATH] [--initrd PATH] [--cpus N] [--memory MB]
+               [--foreground] [--no-vm]
 capybara stop
 capybara status
 capybara ps
@@ -60,93 +81,79 @@ capybara selftest
 capybara version
 ```
 
-Point the Docker CLI at the proxy:
+`--no-vm` runs the control plane and both sockets without booting a guest, so
+the proxy and the daemon can be tested anywhere. `--foreground` keeps the
+daemon attached and logs to stderr.
+
+The control socket speaks a line protocol, if you would rather not use the CLI:
 
 ```
-export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
-docker ps
+$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
+state=running
+pid=40231
+cpus=4
+mem=4096
+active=1
+rx=118420
+tx=942113
 ```
 
-`--no-vm` runs the control plane and both sockets without booting a guest. It
-exists so the proxy and daemon can be tested on a machine with no kernel image.
+## Why it is shaped this way
 
-Control protocol, if you want to drive it by hand:
+The VM boots once. The socket path runs on every `docker` call and every layer
+pull, which is where the CPU time and the latency actually live. So the proxy is
+the part written with the most care: two fixed rings per connection carved from
+a static 1 MiB pool, `read`/`write` straight at the ring's contiguous span, no
+allocation after startup, no `memcpy` in the common case.
 
-```
-printf 'STATUS\n' | nc -U $HOME/.capybara/control.sock
-```
+Read events are level triggered and get disarmed when a ring fills; write events
+are edge triggered and only armed after a write returned `EAGAIN`. That
+combination is what keeps a slow guest from turning the loop into a spin, and
+every kevent carries a slot generation so an event queued before a connection
+closed cannot be applied to whoever moved into the slot.
 
-Verbs are `PING`, `STATUS`, `PS`, `STOP`, newline terminated, one command per
-connection. Replies are `key=value` lines.
+None of this needs to be assembly to be fast, and pretending otherwise would be
+the easy lie. It is assembly because that was the brief, and the parts where the
+language genuinely pays — direct `objc_msgSend`, hand-built block literals, a
+data path with no runtime between the syscall and the ring — are the parts that
+would otherwise have had a runtime underneath them.
 
 ## Layout
 
 ```
-src/cli/main.s        verb dispatch, start/stop/status, kernel check
-src/cli/argv.s        flag scanning
-src/cli/client.s      control socket client
-src/daemon/daemon.s   fork/setsid, pid file, signals, unix listener
-src/daemon/run.s      startup order and the event loop
-src/daemon/ipc.s      control protocol handlers
-src/vmm/objc.s        class lookup, selectors, NSString/NSURL/NSArray builders
-src/vmm/vz_vm.s       VZVirtualMachineConfiguration, block literals, vsock connect
-src/net/kqueue_loop.s kqueue primitives, wakeup channel, timed wait
-src/net/ringbuf.s     the two fixed rings per connection
-src/net/proxy.s       connection table, fill/flush, event dispatch
-src/net/selftest.s    proxy exercise over socketpairs, no VM needed
-src/sys/mem.s         memset/memcpy/strlen/strcmp/strlcpy/utoa/atou
-src/sys/log.s         stderr formatting, errno, termination
-src/sys/paths.s       $HOME expansion and the .capybara directory
-src/sys/libc.s        shims for variadic libSystem calls
-src/common/*.inc      struct offsets and constants
-guest/init.s          Linux arm64 PID 1 and vsock relay
-tests/run.sh          the suite
+src/cli/        verb dispatch, args, control socket client
+src/daemon/     fork/setsid, pid file, signals, event loop, control protocol
+src/vmm/        objc runtime glue, VZVirtualMachineConfiguration, blocks
+src/net/        kqueue primitives, rings, connection table, the pump
+src/sys/        mem/str, logging, paths, variadic libc shims
+src/common/     struct offsets and constants
+guest/init.s    Linux arm64 PID 1: mounts, vsock listener, relay
+tools/          capture and render the documentation images
 ```
 
-## Design notes
+## Documentation
 
-**Why the proxy is the interesting part.** VM boot happens once; the socket path
-runs on every `docker` call and every layer pull. Bytes move through two 32 KiB
-rings per connection, carved from a static 1 MiB pool, so the data path performs
-no allocation and no copy that is not a `read`/`write` into or out of a ring.
-
-**Read events are level triggered, write events are not.** When a ring fills the
-read side is disarmed instead of being left to fire again; that is what keeps a
-slow guest from turning the loop into a spin. Writes only arm an `EVFILT_WRITE`
-after a write actually returned `EAGAIN`.
-
-**Slots carry a generation number.** A kevent that was queued before a
-connection closed must not be applied to whoever moved into the slot, so every
-event's `udata` holds slot, generation and kind, and stale generations are
-dropped.
-
-**Objective-C blocks are built by hand.** `startWithCompletionHandler:` and
-`connectToPort:completionHandler:` need a block literal. Both are static global
-blocks in `.bss` — `isa`, flags with `BLOCK_IS_GLOBAL`, an invoke pointer and a
-descriptor — so the runtime never copies them and no heap is involved. The vsock
-completion recovers its proxy slot from the block's own address, since the block
-pool is a fixed-stride array.
-
-**One thread mutates the connection table.** VM callbacks arrive on the VM's
-dispatch queue and only store a file descriptor and a state word, then trigger
-`EVFILT_USER`. The kqueue thread notices the wakeup and promotes the slot. That
-keeps every table mutation on one thread without a lock.
-
-**`fcntl` and `open` are variadic.** On arm64 Darwin the third argument goes on
-the stack, not in `x2`. Calling it the register way silently does nothing. See
-`src/sys/libc.s`.
+| | |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | process model, state machine, data path, event tagging, memory |
+| [docs/protocol.md](docs/protocol.md) | control verbs, data socket, guest wire format, exit codes |
+| [docs/building.md](docs/building.md) | toolchain, linker symbols, signing, kernel image, troubleshooting |
+| [docs/testing.md](docs/testing.md) | what the suite covers, what it does not, how to add a check |
+| [docs/abi-notes.md](docs/abi-notes.md) | the arm64 Darwin traps: variadic args, errno, GOT, blocks, struct layouts |
 
 ## Limitations
 
-* The guest needs a kernel image; none is vendored. `guest/init.s` produces the
-  initramfs payload but the cpio archive itself is not built here.
-* Guest networking is not configured. The proxy only needs vsock; adding egress
-  means a `VZFileHandleNetworkDeviceAttachment` on the host and netlink bring-up
+* No kernel image is vendored, so the tree builds and tests but does not boot.
+* Guest networking is not configured. The proxy only needs vsock; egress would
+  need a `VZFileHandleNetworkDeviceAttachment` on the host and netlink bring-up
   in the guest.
-* `ld.lld` is not part of the command line tools. Without it `make guest` stops
-  at relocatable objects, which is enough to check that the guest code assembles.
-* The relay inside the guest forks twice per connection rather than polling.
-  Simple and correct, one process pair per proxied socket.
+* `ld.lld` is not part of the command line tools. `make guest` stops at
+  relocatable objects without it, which is enough to prove the guest code
+  assembles.
+* The guest relay forks twice per connection rather than polling. One process
+  pair per proxied socket: simple and correct, not clever.
+* Single-user model. The sockets are ordinary files under `$HOME` and the
+  control plane has no authentication beyond filesystem permissions.
 
 ## License
 

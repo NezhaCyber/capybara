@@ -26,7 +26,7 @@ GUEST_BIN := $(BUILD)/guest/init
 
 LD_LLD    := $(shell command -v ld.lld 2>/dev/null)
 
-.PHONY: all host guest guest-obj sign test clean install
+.PHONY: all host guest guest-obj sign test shots clean install
 
 all: host
 
@@ -65,6 +65,14 @@ sign: $(BIN)
 
 test: $(BIN)
 	@sh tests/run.sh
+
+# Regenerates docs/images from the binary's own output. The captures are plain
+# text under docs/captures, so a diff on them shows what actually changed.
+shots: $(BIN)
+	@sh tools/capture.sh
+	@python3 tools/render_terminal.py docs/captures/quickstart.txt docs/images/quickstart.png
+	@python3 tools/render_terminal.py docs/captures/selftest.txt docs/images/selftest.png
+	@python3 tools/render_terminal.py docs/captures/suite.txt docs/images/test-suite.png
 
 clean:
 	rm -rf $(BUILD)

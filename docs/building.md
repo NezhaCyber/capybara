@@ -1,0 +1,120 @@
+# Building
+
+## Requirements
+
+* macOS on Apple Silicon, 13 or newer (Virtualization.framework and
+  `VZVirtualMachine socketDevices`)
+* Command line tools: `clang`, `as`, `ld`, `codesign`
+* `python3` with Pillow, only for `make shots`
+
+No package manager, no Swift toolchain, no Rust. `make` is the whole build
+system: 19 assembly files and one link step.
+
+```
+make            # build/capybara, a Mach-O arm64 executable
+make sign       # ad-hoc sign with the virtualization entitlement
+make test       # the suite
+make shots      # regenerate docs/images from the binary's own output
+make guest-obj  # guest/init.s -> ELF arm64 relocatable object
+make guest      # same, linked; needs ld.lld, skipped with a note otherwise
+make install    # /usr/local/bin/capybara
+```
+
+## What the linker needs
+
+| Symbol | From | Why |
+| --- | --- | --- |
+| `_objc_msgSend`, `_sel_registerName` | `libobjc` | all framework calls |
+| `_NSSetUncaughtExceptionHandler` | Foundation | exception diagnostics |
+| `_dispatch_queue_create` | libSystem (libdispatch) | the VM's serial queue |
+| `__NSConcreteGlobalBlock` | `libsystem_blocks` | isa for the static blocks |
+| `VZ*` classes | Virtualization.framework | the VM itself |
+
+`__NSConcreteGlobalBlock` is imported data, so it is loaded through the GOT
+(`@GOTPAGE` / `@GOTPAGEOFF`), not with `adrp`/`add`. `adrp` cannot reach a
+symbol in another dylib's data segment and the linker says so, unhelpfully, as
+`target does not have address`.
+
+## Signing and the entitlement
+
+Virtualization.framework refuses to hand out a VM to any process without
+
+```
+com.apple.security.virtualization
+```
+
+sandboxed or not. `capybara.entitlements` carries it and `make sign` applies it
+ad hoc:
+
+```
+codesign --force --sign - --entitlements capybara.entitlements build/capybara
+```
+
+Without it the configuration still builds and still passes
+`validateWithError:`; the call comes back with
+
+```
+The process doesn't have the "com.apple.security.virtualization" entitlement.
+```
+
+which is a surprisingly late place for that check to live, and the reason it is
+documented here rather than left to be discovered.
+
+Re-signing is required after every rebuild: linking rewrites the binary and
+drops the signature.
+
+## Kernel image
+
+`start` wants an arm64 Linux kernel at `$HOME/.capybara/vmlinuz` or wherever
+`--kernel` points. The first 64 bytes are checked before forking:
+
+| Magic | Accept |
+| --- | --- |
+| `1f 8b` | gzip compressed kernel |
+| `MZ` | EFI stub kernel |
+| `41 52 4d 64` at offset 0x38 | arm64 `Image` header |
+
+Anything else is refused with the path and what was expected. This check exists
+because `VZLinuxBootLoader` raises an Objective-C exception for a file it cannot
+parse rather than returning an error, and an uncaught raise kills the daemon
+with nothing in the log.
+
+`--initrd` is optional; when the file is absent the boot loader simply has no
+ramdisk.
+
+## Guest build
+
+`guest/init.s` targets `aarch64-unknown-linux-gnu` and assembles with the same
+clang:
+
+```
+make guest-obj     # build/guest/init.o, ELF 64-bit LSB relocatable ARM aarch64
+```
+
+Linking it needs an ELF linker. Apple ships `ld64`, which cannot, so `make
+guest` looks for `ld.lld` on `PATH` and skips with a note if it is not there.
+With lld installed it produces a static `-nostdlib -e _start` binary.
+
+Packaging that into an initramfs is not automated here. The layout the init
+expects:
+
+```
+/init            the linked guest binary
+/proc /sys /dev  empty directories, mounted at boot
+/mnt/host        virtiofs mountpoint for the host share
+```
+
+## Troubleshooting
+
+| Symptom | Cause |
+| --- | --- |
+| `daemon did not come up` | read `$HOME/.capybara/capybara.log` |
+| `not entitled` in the log | binary was rebuilt without `make sign` |
+| `no kernel image at ...` | `--kernel` path wrong, or the file is not a kernel |
+| `daemon is not running` on `status` | no daemon, or it died; check the pid file |
+| `status` says `failed` | VM refused; the reason is the last line of the log |
+| guest connects but `docker ps` hangs | guest relay or `/var/run/docker.sock` inside the guest |
+
+The log is append-only and survives restarts, so the interesting failure is
+usually not the last line but the first one after the timestamp of the `start`
+you care about.
