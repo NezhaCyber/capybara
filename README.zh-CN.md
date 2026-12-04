@@ -7,7 +7,8 @@
 从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 120 KiB 的 AArch64。</p>
 
 <p>
-  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="平台">
+  <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
+  <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
   <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
   <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
