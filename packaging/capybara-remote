@@ -1,0 +1,38 @@
+#!/bin/sh
+# capybara-remote -- drive a capybara daemon on another machine over SSH.
+#
+#   capybara-remote mac.local status
+#   capybara-remote mac.local ps
+#   capybara-remote mac.local stop
+#
+# Runs anywhere with a POSIX shell and ssh: Linux, WSL, Termux, macOS. The
+# daemon still runs on the Mac, because that is where the hypervisor is; this
+# drives its control plane, which is a line of text over a unix socket.
+#
+# For the container sockets rather than the control plane, forward the unix
+# socket instead -- see docs/platforms.md:
+#
+#   ssh -N -L /tmp/docker.sock:$HOME/.capybara/docker.sock mac.local
+#   export DOCKER_HOST=unix:///tmp/docker.sock
+
+set -eu
+
+HOST=${1:-}
+VERB=$(printf '%s' "${2:-status}" | tr '[:lower:]' '[:upper:]')
+SOCK=${CAPYBARA_SOCKET:-~/.capybara/control.sock}
+
+usage() {
+    printf 'usage: capybara-remote <host> [status|ps|stop|ping]\n' >&2
+    exit 2
+}
+
+[ -n "$HOST" ] || usage
+
+case "$VERB" in
+    STATUS|PS|STOP|PING) ;;
+    *) printf 'capybara-remote: unknown verb %s\n' "$VERB" >&2; usage ;;
+esac
+
+# The remote command is assembled here rather than passed as arguments so the
+# socket path is expanded by the remote shell, not by this one.
+exec ssh "$HOST" "printf '%s\n' $VERB | nc -U $SOCK"

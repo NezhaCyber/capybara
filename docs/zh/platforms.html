@@ -6,6 +6,8 @@
 <title>平台支持 — capybara</title>
 <meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../platforms.html">
+<link rel="alternate" hreflang="zh-CN" href="platforms.html">
 </head>
 <body>
 <div class="shell">
@@ -17,22 +19,31 @@
         <span class="tag">Docker 守护进程，但用汇编写成</span>
       </span>
     </a>
-    <div class="lang-switch"><a href="../platforms.html">English</a></div>
+    <div class="lang-switch"><a href="../platforms.html" data-lang="en" hreflang="en">English</a></div>
     <nav>
+        <div class="nav-group">
+        <span class="nav-title">开始</span>
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
         <a href="platforms.html" class="active">平台</a>
         <a href="compatibility.html">兼容性</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
         <a href="../protocol.html">Protocol <span class="en">EN</span></a>
         <a href="../building.html">Building <span class="en">EN</span></a>
         <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
         <a href="contributing.html">贡献</a>
         <a href="code-of-conduct.html">行为准则</a>
         <a href="security.html">安全</a>
         <a href="support.html">支持</a>
-        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        </div>
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
@@ -60,6 +71,20 @@
 <p>的守护进程对话。控制协议每条连接只有一行文本，所以客户端很小 —— 几十 KiB， 没有虚拟机监控器，也没有访客机。这样 <code>apt</code>、<code>choco</code> 和 Termux 就有真东西可装： <code>capybara status --remote mac.local</code>，告诉你 Mac 上的容器在干什么。</p>
 <ol><li><strong>一个 KVM 后端</strong>，那才是真正的移植，也是一个大得多的项目。</li></ol>
 <p>客户端需要两样现在还不存在的东西：守护进程里的网络传输层（今天它只监听 Unix 套接字），以及一层系统调用封装 —— 因为这套代码调用的是 <code>libSystem</code>，而 Linux 构建 要把同名符号映射到 <code>svc #0</code>。</p>
+<h2 id="从另一台机器驱动一台-mac">从另一台机器驱动一台 Mac</h2>
+<p>虚拟机监控器必须在 Mac 上。<strong>客户端</strong>不必，这就是今天在 Linux、WSL、Termux 或者 第二台 Mac 上能用的原因 —— 而且不需要为这些平台编译任何二进制。</p>
+<p>控制面就是通过 Unix 套接字传的一行文本，而 ssh 可以把这一行带过去：</p>
+<pre><code>ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
+<p><code>packaging/capybara-remote</code> 只是把它包了一层：</p>
+<pre><code>capybara-remote mac.local status
+capybara-remote mac.local stop</code></pre>
+<p>如果要的是容器套接字而不是控制面，那就转发 Unix 套接字。OpenSSH 6.7 之后支持直接 转发 Unix 套接字：</p>
+<pre><code># 在 Linux / WSL / Termux 那台机器上
+ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &amp;
+export DOCKER_HOST=unix:///tmp/capybara-docker.sock
+docker ps</code></pre>
+<p>Docker CLI 一点没改，它仍然在跟一个 Unix 套接字说话，字节经 ssh 送到 Mac 上的代理。 那一跳之后，走的和本地客户端完全相同的路径。</p>
+<p>这给不了你的：本机上的容器引擎。虚拟机、代理和守护进程都留在 Mac 上。这是设计， 不是需要绕开的限制。</p>
 <h2 id="将来-linux-包里会有什么">将来 Linux 包里会有什么</h2>
 <pre><code>/usr/bin/capybara           客户端（或者 KVM 后端完成之后的守护进程）
 /lib/systemd/system/capybara.service
@@ -78,5 +103,25 @@
     </footer>
   </main>
 </div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

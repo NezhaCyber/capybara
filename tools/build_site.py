@@ -40,73 +40,87 @@ AUTHOR = "https://github.com/ctkqiang"
 PAGE_SET = [
     {
         "key": "index",
+        "group": "Start",
         "en": ("README.md", "index.html", "Overview"),
         "zh": ("README.zh-CN.md", "zh/index.html", "概览"),
     },
     {
         "key": "why",
+        "group": "Start",
         "en": ("docs/why.md", "why.html", "Why"),
         "zh": ("docs/why.zh-CN.md", "zh/why.html", "为什么"),
     },
     {
         "key": "install",
+        "group": "Start",
         "en": ("docs/install.md", "install.html", "Install"),
         "zh": ("docs/install.zh-CN.md", "zh/install.html", "安装"),
     },
     {
         "key": "platforms",
+        "group": "Start",
         "en": ("docs/platforms.md", "platforms.html", "Platforms"),
         "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
     },
     {
         "key": "compatibility",
+        "group": "Start",
         "en": ("docs/compatibility.md", "compatibility.html", "Compatibility"),
         "zh": ("docs/compatibility.zh-CN.md", "zh/compatibility.html", "兼容性"),
     },
     {
         "key": "architecture",
+        "group": "Reference",
         "en": ("docs/architecture.md", "architecture.html", "Architecture"),
         "zh": ("docs/architecture.zh-CN.md", "zh/architecture.html", "架构"),
     },
     {
         "key": "protocol",
+        "group": "Reference",
         "en": ("docs/protocol.md", "protocol.html", "Protocol"),
         "zh": None,
     },
     {
         "key": "building",
+        "group": "Reference",
         "en": ("docs/building.md", "building.html", "Building"),
         "zh": None,
     },
     {
         "key": "testing",
+        "group": "Reference",
         "en": ("docs/testing.md", "testing.html", "Testing"),
         "zh": ("docs/testing.zh-CN.md", "zh/testing.html", "测试"),
     },
     {
+        "key": "abi-notes",
+        "group": "Reference",
+        "en": ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
+        "zh": None,
+    },
+    {
         "key": "contributing",
+        "group": "Project",
         "en": ("CONTRIBUTING.md", "contributing.html", "Contributing"),
         "zh": ("CONTRIBUTING.zh-CN.md", "zh/contributing.html", "贡献"),
     },
     {
         "key": "code-of-conduct",
+        "group": "Project",
         "en": ("CODE_OF_CONDUCT.md", "code-of-conduct.html", "Code of conduct"),
         "zh": ("CODE_OF_CONDUCT.zh-CN.md", "zh/code-of-conduct.html", "行为准则"),
     },
     {
         "key": "security",
+        "group": "Project",
         "en": ("SECURITY.md", "security.html", "Security"),
         "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全"),
     },
     {
         "key": "support",
+        "group": "Project",
         "en": ("SUPPORT.md", "support.html", "Support"),
         "zh": ("SUPPORT.zh-CN.md", "zh/support.html", "支持"),
-    },
-    {
-        "key": "abi-notes",
-        "en": ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
-        "zh": None,
     },
 ]
 
@@ -368,24 +382,66 @@ def rel(from_out: str, to_out: str) -> str:
     return os.path.relpath(to_out, os.path.dirname(from_out) or ".")
 
 
+NAV_GROUP = {"en": {"Start": "Start", "Reference": "Reference", "Project": "Project"},
+             "zh": {"Start": "开始", "Reference": "参考", "Project": "项目"}}
+
+
 def nav(current_out: str, lang: str) -> str:
-    links = []
+    """Links grouped by what the reader is trying to do, not alphabetically."""
+    out_html: list[str] = []
+    current_group = None
     for entry in PAGE_SET:
+        group = entry["group"]
+        if group != current_group:
+            if current_group is not None:
+                out_html.append("</div>")
+            out_html.append('<div class="nav-group">')
+            out_html.append(f'<span class="nav-title">{NAV_GROUP[lang][group]}</span>')
+            current_group = group
+
         page = entry.get(lang) or entry["en"]
         _, out, label = page
         untranslated = lang != "en" and entry.get(lang) is None
         marker = ' <span class="en">EN</span>' if untranslated else ""
         active = ' class="active"' if out == current_out else ""
-        links.append(f'<a href="{rel(current_out, out)}"{active}>{label}{marker}</a>')
-    return "\n        ".join(links)
+        out_html.append(f'<a href="{rel(current_out, out)}"{active}>{label}{marker}</a>')
+
+    if current_group is not None:
+        out_html.append("</div>")
+    return "\n        ".join(out_html)
 
 
 def lang_switch(entry: dict, current_out: str, lang: str) -> str:
     other = "en" if lang == "zh" else "zh"
     target = entry.get(other) or entry["en"]
     label = "English" if other == "en" else "简体中文"
-    return f'<a href="{rel(current_out, target[1])}">{label}</a>'
+    return (
+        f'<a href="{rel(current_out, target[1])}" data-lang="{other}" '
+        f'hreflang="{"en" if other == "en" else "zh-CN"}">{label}</a>'
+    )
 
+
+SCRIPT = """<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
+"""
 
 TEMPLATE = """<!doctype html>
 <html lang="{html_lang}">
@@ -395,6 +451,7 @@ TEMPLATE = """<!doctype html>
 <title>{title}</title>
 <meta name="description" content="capybara — {tagline}">
 <link rel="stylesheet" href="{css}">
+{alternates}
 </head>
 <body>
 <div class="shell">
@@ -456,6 +513,15 @@ def build_page(entry: dict, lang: str) -> str:
         # the sidebar already carries the name; the first thing a reader should
         # see is the tagline, not the same word again
         body = re.sub(r"^<h1[^>]*>.*?</h1>\s*", "", body, count=1)
+        # and it carries the language switch too, so drop the copy in the hero
+        body = re.sub(r"<p>\s*<a [^>]*>English</a>.*?</p>\s*", "", body, count=1, flags=re.S)
+
+    alternates = "\n".join(
+        f'<link rel="alternate" hreflang="{"en" if code == "en" else "zh-CN"}" '
+        f'href="{rel(out, entry[code][1])}">'
+        for code in ("en", "zh")
+        if entry.get(code)
+    )
 
     return TEMPLATE.format(
         html_lang="zh-CN" if lang == "zh" else "en",
@@ -468,8 +534,9 @@ def build_page(entry: dict, lang: str) -> str:
         repo=REPO,
         author=AUTHOR,
         credit=CREDIT[lang],
+        alternates=alternates,
         body=body,
-    )
+    ).replace("</body>", SCRIPT + "</body>")
 
 
 # ---------------------------------------------------------------------------

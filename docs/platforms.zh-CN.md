@@ -64,6 +64,40 @@ Windows 是同一件事的另一个版本：WHPX 和 Hyper-V 取代 KVM，再加
 套接字），以及一层系统调用封装 —— 因为这套代码调用的是 `libSystem`，而 Linux 构建
 要把同名符号映射到 `svc #0`。
 
+## 从另一台机器驱动一台 Mac
+
+虚拟机监控器必须在 Mac 上。**客户端**不必，这就是今天在 Linux、WSL、Termux 或者
+第二台 Mac 上能用的原因 —— 而且不需要为这些平台编译任何二进制。
+
+控制面就是通过 Unix 套接字传的一行文本，而 ssh 可以把这一行带过去：
+
+```
+ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'
+```
+
+`packaging/capybara-remote` 只是把它包了一层：
+
+```
+capybara-remote mac.local status
+capybara-remote mac.local stop
+```
+
+如果要的是容器套接字而不是控制面，那就转发 Unix 套接字。OpenSSH 6.7 之后支持直接
+转发 Unix 套接字：
+
+```
+# 在 Linux / WSL / Termux 那台机器上
+ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &
+export DOCKER_HOST=unix:///tmp/capybara-docker.sock
+docker ps
+```
+
+Docker CLI 一点没改，它仍然在跟一个 Unix 套接字说话，字节经 ssh 送到 Mac 上的代理。
+那一跳之后，走的和本地客户端完全相同的路径。
+
+这给不了你的：本机上的容器引擎。虚拟机、代理和守护进程都留在 Mac 上。这是设计，
+不是需要绕开的限制。
+
 ## 将来 Linux 包里会有什么
 
 ```

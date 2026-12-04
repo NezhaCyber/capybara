@@ -6,6 +6,8 @@
 <title>Platforms — capybara</title>
 <meta name="description" content="capybara — the Docker daemon, but in assembly">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="platforms.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/platforms.html">
 </head>
 <body>
 <div class="shell">
@@ -17,22 +19,31 @@
         <span class="tag">the Docker daemon, but in assembly</span>
       </span>
     </a>
-    <div class="lang-switch"><a href="zh/platforms.html">简体中文</a></div>
+    <div class="lang-switch"><a href="zh/platforms.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
     <nav>
+        <div class="nav-group">
+        <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html" class="active">Platforms</a>
         <a href="compatibility.html">Compatibility</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
         <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
         <a href="code-of-conduct.html">Code of conduct</a>
         <a href="security.html">Security</a>
         <a href="support.html">Support</a>
-        <a href="abi-notes.html">ABI notes</a>
+        </div>
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
@@ -60,6 +71,20 @@
 <p>protocol to a daemon running on a Mac, over TCP or SSH. The protocol is one line of text per connection, so the client is small — tens of KiB, no hypervisor, no guest. That would give <code>apt</code>, <code>choco</code> and Termux something real: <code>capybara status --remote mac.local</code> telling you what your Mac's containers are doing.</p>
 <ol><li><strong>A KVM backend</strong>, which is the actual port, and a much bigger project.</li></ol>
 <p>The client needs two things that do not exist yet: a network transport in the daemon (it listens on a unix socket today), and a syscall shim, because this codebase calls <code>libSystem</code> and a Linux build would map the same symbols onto <code>svc #0</code>.</p>
+<h2 id="driving-a-mac-from-another-machine">Driving a Mac from another machine</h2>
+<p>The hypervisor has to be on the Mac. The <em>client</em> side does not, and that is what makes this usable from Linux, WSL, Termux or a second Mac today — without any binary built for those platforms.</p>
+<p>The control plane is one line of text over a unix socket, and ssh can carry it:</p>
+<pre><code>ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
+<p><code>packaging/capybara-remote</code> wraps that:</p>
+<pre><code>capybara-remote mac.local status
+capybara-remote mac.local stop</code></pre>
+<p>For the container sockets rather than the control plane, forward the unix socket instead. OpenSSH 6.7 and later can forward unix sockets directly:</p>
+<pre><code># on the Linux / WSL / Termux box
+ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &amp;
+export DOCKER_HOST=unix:///tmp/capybara-docker.sock
+docker ps</code></pre>
+<p>The Docker CLI is unchanged, it is still talking to a unix socket, and the bytes travel over ssh to the proxy on the Mac. Everything after that hop is the same path a local client takes.</p>
+<p>What this does not give you: a container engine on the local machine. The VM, the proxy and the daemon stay on the Mac. That is the design, not a limitation to be worked around.</p>
 <h2 id="what-a-linux-package-would-contain-when-it-exists">What a Linux package would contain, when it exists</h2>
 <pre><code>/usr/bin/capybara           the client  (or the daemon, after a KVM backend)
 /lib/systemd/system/capybara.service
@@ -78,5 +103,25 @@
     </footer>
   </main>
 </div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

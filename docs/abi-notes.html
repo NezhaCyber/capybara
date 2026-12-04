@@ -6,6 +6,7 @@
 <title>arm64 ABI notes — capybara</title>
 <meta name="description" content="capybara — the Docker daemon, but in assembly">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="abi-notes.html">
 </head>
 <body>
 <div class="shell">
@@ -17,22 +18,31 @@
         <span class="tag">the Docker daemon, but in assembly</span>
       </span>
     </a>
-    <div class="lang-switch"><a href="abi-notes.html">简体中文</a></div>
+    <div class="lang-switch"><a href="abi-notes.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
     <nav>
+        <div class="nav-group">
+        <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
         <a href="compatibility.html">Compatibility</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
         <a href="testing.html">Testing</a>
+        <a href="abi-notes.html" class="active">ABI notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
         <a href="code-of-conduct.html">Code of conduct</a>
         <a href="security.html">Security</a>
         <a href="support.html">Support</a>
-        <a href="abi-notes.html" class="active">ABI notes</a>
+        </div>
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
@@ -121,5 +131,25 @@ struct Block_descriptor    reserved 0, size 8, copy 16, dispose 24</code></pre>
     </footer>
   </main>
 </div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

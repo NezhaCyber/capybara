@@ -6,6 +6,8 @@
 <title>安全策略 — capybara</title>
 <meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../security.html">
+<link rel="alternate" hreflang="zh-CN" href="security.html">
 </head>
 <body>
 <div class="shell">
@@ -17,22 +19,31 @@
         <span class="tag">Docker 守护进程，但用汇编写成</span>
       </span>
     </a>
-    <div class="lang-switch"><a href="../security.html">English</a></div>
+    <div class="lang-switch"><a href="../security.html" data-lang="en" hreflang="en">English</a></div>
     <nav>
+        <div class="nav-group">
+        <span class="nav-title">开始</span>
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
         <a href="platforms.html">平台</a>
         <a href="compatibility.html">兼容性</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
         <a href="../protocol.html">Protocol <span class="en">EN</span></a>
         <a href="../building.html">Building <span class="en">EN</span></a>
         <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
         <a href="contributing.html">贡献</a>
         <a href="code-of-conduct.html">行为准则</a>
         <a href="security.html" class="active">安全</a>
         <a href="support.html">支持</a>
-        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        </div>
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
@@ -81,5 +92,25 @@
     </footer>
   </main>
 </div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
 </body>
 </html>

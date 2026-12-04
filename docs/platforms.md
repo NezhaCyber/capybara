@@ -72,6 +72,43 @@ daemon (it listens on a unix socket today), and a syscall shim, because this
 codebase calls `libSystem` and a Linux build would map the same symbols onto
 `svc #0`.
 
+## Driving a Mac from another machine
+
+The hypervisor has to be on the Mac. The *client* side does not, and that is
+what makes this usable from Linux, WSL, Termux or a second Mac today — without
+any binary built for those platforms.
+
+The control plane is one line of text over a unix socket, and ssh can carry it:
+
+```
+ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'
+```
+
+`packaging/capybara-remote` wraps that:
+
+```
+capybara-remote mac.local status
+capybara-remote mac.local stop
+```
+
+For the container sockets rather than the control plane, forward the unix
+socket instead. OpenSSH 6.7 and later can forward unix sockets directly:
+
+```
+# on the Linux / WSL / Termux box
+ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &
+export DOCKER_HOST=unix:///tmp/capybara-docker.sock
+docker ps
+```
+
+The Docker CLI is unchanged, it is still talking to a unix socket, and the
+bytes travel over ssh to the proxy on the Mac. Everything after that hop is the
+same path a local client takes.
+
+What this does not give you: a container engine on the local machine. The VM,
+the proxy and the daemon stay on the Mac. That is the design, not a limitation
+to be worked around.
+
 ## What a Linux package would contain, when it exists
 
 ```
