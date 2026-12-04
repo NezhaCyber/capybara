@@ -132,10 +132,15 @@ src/net/        kqueue primitives, rings, connection table, the pump
 src/sys/        mem/str, logging, paths, variadic libc shims
 src/common/     struct offsets and constants
 guest/init.s    Linux arm64 PID 1: mounts, vsock listener, relay
-tools/          capture and render the documentation images
+docs/           markdown sources and the generated site (index.html + assets/)
+tools/          site generator, terminal capture and image renderer
 ```
 
 ## Documentation
+
+The same pages, rendered: **[docs/index.html](docs/index.html)** — plain HTML and
+CSS, no build step needed to read it. `make site` regenerates it from the
+markdown, `make site-check` fails when a page has drifted from its source.
 
 | | |
 | --- | --- |

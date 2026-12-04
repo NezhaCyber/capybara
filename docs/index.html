@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <nav>
+        <a href="index.html" class="active">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="index.html#limitations">Limitations</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<p><strong>Imagine the Docker daemon, but in assembly.</strong> No Go runtime, no garbage collector, no wrapper binary — under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
+<p>The host side is a Virtualization.framework VMM controller, a kqueue byte-stream proxy and a CLI/daemon, linked against <code>libSystem</code>, <code>libobjc</code> and <code>Virtualization.framework</code> with no runtime of their own. The guest side is a Linux arm64 init that mounts the host share and relays vsock to the engine.</p>
+<p><img src="images/help.png" alt="capybara help in a terminal"></p>
+<p>The Docker CLI talks to <code>$HOME/.capybara/docker.sock</code>. Nothing else about the host changes.</p>
+<pre><code>macOS host (arm64)                              Linux guest (arm64)
++--------------------------------+              +--------------------------------+
+| docker CLI / compose           |              | containerd / dockerd           |
+|   |                            |              |   ^                            |
+|   v                            |              |   | /var/run/docker.sock       |
+| ~/.capybara/docker.sock        |              |   |                            |
+|   |                            |              | guest init + relay             |
+|   v                            |              |   ^                            |
+| kqueue proxy  (src/net)        |=== vsock ===&gt;|   | AF_VSOCK 2375              |
+|   |                            |              |   |                            |
+| VZVirtualMachine (src/vmm)     |== virtiofs =&gt;| /mnt/host                      |
++--------------------------------+              +--------------------------------+</code></pre>
+<h2 id="status">Status</h2>
+<table><thead><tr><th>Piece</th><th>State</th></tr></thead><tbody><tr><td>CLI, paths, control socket, daemon lifecycle</td><td>works, 35 checks in <code>make test</code></td></tr><tr><td>kqueue proxy engine, rings, byte accounting</td><td>works, <code>capybara selftest</code></td></tr><tr><td>Virtualization configuration</td><td>validates; needs a kernel image to boot</td></tr><tr><td>Guest init</td><td>assembles to ELF arm64; linking needs <code>ld.lld</code></td></tr><tr><td>Booting a guest end to end</td><td>not done in this tree — no kernel vendored</td></tr></tbody></table>
+<p><img src="images/selftest.png" alt="selftest"></p>
+<p>Two things stand between this tree and a running container, and both are environmental rather than code:</p>
+<ol><li><strong>The entitlement.</strong> Virtualization.framework refuses a VM to any process</li></ol>
+<p>without <code>com.apple.security.virtualization</code>, sandboxed or not. <code>make sign</code> applies it.</p>
+<ol><li><strong>A kernel.</strong> An arm64 <code>Image</code>, an EFI-stub kernel or a gzip archive at</li></ol>
+<p><code>$HOME/.capybara/vmlinuz</code>, or wherever <code>--kernel</code> points.</p>
+<h2 id="quickstart">Quickstart</h2>
+<pre><code>make                    # build/capybara
+make sign               # ad-hoc sign with the virtualization entitlement
+make test               # the suite
+./build/capybara start --no-vm     # daemon, sockets, no guest
+./build/capybara status
+./build/capybara stop</code></pre>
+<p><img src="images/quickstart.png" alt="quickstart"></p>
+<p>With a kernel in place, drop <code>--no-vm</code> and point Docker at the socket:</p>
+<pre><code>./build/capybara start --kernel /path/to/Image --initrd /path/to/initramfs
+export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+docker ps</code></pre>
+<p>Re-signing is needed after every rebuild; linking drops the signature.</p>
+<h2 id="commands">Commands</h2>
+<pre><code>capybara start [--kernel PATH] [--initrd PATH] [--cpus N] [--memory MB]
+               [--foreground] [--no-vm]
+capybara stop
+capybara status
+capybara ps
+capybara selftest
+capybara version</code></pre>
+<p><code>--no-vm</code> runs the control plane and both sockets without booting a guest, so the proxy and the daemon can be tested anywhere. <code>--foreground</code> keeps the daemon attached and logs to stderr.</p>
+<p>The control socket speaks a line protocol, if you would rather not use the CLI:</p>
+<pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
+state=running
+pid=40231
+cpus=4
+mem=4096
+active=1
+rx=118420
+tx=942113</code></pre>
+<h2 id="why-it-is-shaped-this-way">Why it is shaped this way</h2>
+<p>The VM boots once. The socket path runs on every <code>docker</code> call and every layer pull, which is where the CPU time and the latency actually live. So the proxy is the part written with the most care: two fixed rings per connection carved from a static 1 MiB pool, <code>read</code>/<code>write</code> straight at the ring's contiguous span, no allocation after startup, no <code>memcpy</code> in the common case.</p>
+<p>Read events are level triggered and get disarmed when a ring fills; write events are edge triggered and only armed after a write returned <code>EAGAIN</code>. That combination is what keeps a slow guest from turning the loop into a spin, and every kevent carries a slot generation so an event queued before a connection closed cannot be applied to whoever moved into the slot.</p>
+<p>None of this needs to be assembly to be fast, and pretending otherwise would be the easy lie. It is assembly because that was the brief, and the parts where the language genuinely pays — direct <code>objc_msgSend</code>, hand-built block literals, a data path with no runtime between the syscall and the ring — are the parts that would otherwise have had a runtime underneath them.</p>
+<h2 id="layout">Layout</h2>
+<pre><code>src/cli/        verb dispatch, args, control socket client
+src/daemon/     fork/setsid, pid file, signals, event loop, control protocol
+src/vmm/        objc runtime glue, VZVirtualMachineConfiguration, blocks
+src/net/        kqueue primitives, rings, connection table, the pump
+src/sys/        mem/str, logging, paths, variadic libc shims
+src/common/     struct offsets and constants
+guest/init.s    Linux arm64 PID 1: mounts, vsock listener, relay
+docs/           markdown sources and the generated site (index.html + assets/)
+tools/          site generator, terminal capture and image renderer</code></pre>
+<h2 id="documentation">Documentation</h2>
+<p>The same pages, rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML and CSS, no build step needed to read it. <code>make site</code> regenerates it from the markdown, <code>make site-check</code> fails when a page has drifted from its source.</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="architecture.html">docs/architecture.md</a></td><td>process model, state machine, data path, event tagging, memory</td></tr><tr><td><a href="protocol.html">docs/protocol.md</a></td><td>control verbs, data socket, guest wire format, exit codes</td></tr><tr><td><a href="building.html">docs/building.md</a></td><td>toolchain, linker symbols, signing, kernel image, troubleshooting</td></tr><tr><td><a href="testing.html">docs/testing.md</a></td><td>what the suite covers, what it does not, how to add a check</td></tr><tr><td><a href="abi-notes.html">docs/abi-notes.md</a></td><td>the arm64 Darwin traps: variadic args, errno, GOT, blocks, struct layouts</td></tr></tbody></table>
+<h2 id="limitations">Limitations</h2>
+<ul><li>No kernel image is vendored, so the tree builds and tests but does not boot.</li><li>Guest networking is not configured. The proxy only needs vsock; egress would</li></ul>
+<p>need a <code>VZFileHandleNetworkDeviceAttachment</code> on the host and netlink bring-up in the guest.</p>
+<ul><li><code>ld.lld</code> is not part of the command line tools. <code>make guest</code> stops at</li></ul>
+<p>relocatable objects without it, which is enough to prove the guest code assembles.</p>
+<ul><li>The guest relay forks twice per connection rather than polling. One process</li></ul>
+<p>pair per proxied socket: simple and correct, not clever.</p>
+<ul><li>Single-user model. The sockets are ordinary files under <code>$HOME</code> and the</li></ul>
+<p>control plane has no authentication beyond filesystem permissions.</p>
+<h2 id="license">License</h2>
+<p>Not chosen yet.</p>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

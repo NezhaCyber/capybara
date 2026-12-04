@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html" class="active">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="index.html#limitations">Limitations</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="testing">Testing</h1>
+<pre><code>make test        # sh tests/run.sh</code></pre>
+<p>35 checks, three groups. Every case runs with its own <code>$HOME</code> under <code>/tmp/capy-test.*</code>, so the suite never reads or writes the real <code>~/.capybara</code>, and a failed run leaves its scratch directory behind on purpose.</p>
+<p><img src="images/test-suite.png" alt="test suite"></p>
+<h2 id="what-is-covered">What is covered</h2>
+<table><thead><tr><th>Group</th><th>Checks</th></tr></thead><tbody><tr><td>CLI surface</td><td>version, help text, unknown verb, no verb</td></tr><tr><td>Paths</td><td><code>$HOME/.capybara</code> created, mode 0700</td></tr><tr><td>Data plane</td><td><code>capybara selftest</code> — both directions, byte accounting</td></tr><tr><td>Control plane down</td><td>status / ps / stop exit 1 when there is no daemon</td></tr><tr><td>Kernel guard</td><td>a non-kernel file is refused with the expected message</td></tr><tr><td>Daemon lifecycle</td><td>start, second start is a no-op, both sockets, pid file, status keys, ps, stop, cleanup, status after stop</td></tr><tr><td>Log</td><td>startup line present, <code>--no-vm</code> recorded</td></tr></tbody></table>
+<h2 id="the-data-plane-test">The data plane test</h2>
+<p><code>capybara selftest</code> is the only check that exercises the proxy code paths rather than the CLI around them. It builds two socketpairs, wires one end of each into proxy slot 0 through the same table the real proxy uses, and then drives the real <code>capy_fill</code> / <code>capy_flush</code> code:</p>
+<pre><code>peer(client) -&gt; [slot 0: ring a] -&gt; peer(guest)     "ping!"
+peer(guest)  -&gt; [slot 0: ring b] -&gt; peer(client)    "pong!"</code></pre>
+<p>It also reads the byte counters back, so a transfer that moves bytes without accounting for them fails.</p>
+<p>No kqueue is involved: with six-byte transfers nothing backpressures, so the event bookkeeping never runs. The far ends are set <code>O_NONBLOCK</code> so a broken pump fails the test instead of parking the process in <code>read</code>.</p>
+<h2 id="what-is-not-covered">What is not covered</h2>
+<table><thead><tr><th>Area</th><th>Why</th><th>How to check by hand</th></tr></thead><tbody><tr><td>guest boot</td><td>needs a kernel image</td><td><code>--foreground</code>, watch <code>capybara.log</code></td></tr><tr><td>vsock connect</td><td>needs a running guest</td><td><code>DOCKER_HOST=...; docker info</code></td></tr><tr><td>guest init execution</td><td>needs a linked init and an initramfs</td><td>serial console output</td></tr><tr><td>entitlement</td><td>needs signing</td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>ELF linking</td><td><code>ld.lld</code> is not installed</td><td><code>make guest-obj</code> proves it assembles</td></tr></tbody></table>
+<p>The last one is the honest gap: <code>guest/init.s</code> is assembled but never executed in this tree. Treat it as reviewed, not as tested.</p>
+<h2 id="writing-a-check">Writing a check</h2>
+<p>The helpers at the top of <code>tests/run.sh</code> are the whole API:</p>
+<pre><code class="language-sh">check_status 1 "status without a daemon exits 1" "$BIN" status
+check_grep '^pid=' "status reports a pid" /tmp/capy-test-out</code></pre>
+<p><code>check_status</code> takes the wanted exit code, a description and the command. <code>check_grep</code> takes a pattern, a description and a file, and dumps the first eight lines of that file when it fails — which is usually enough to see what actually happened.</p>
+<p>Anything that starts a daemon must stop it. The suite leaves no processes behind: if it did, the next run's <code>start</code> would be talking to the previous run's daemon, and the failure would look like a product bug rather than a test bug. That is exactly what happened once while writing these checks.</p>
+<h2 id="regenerating-the-images">Regenerating the images</h2>
+<pre><code>make shots</code></pre>
+<p>Captures the binary's real output into <code>docs/captures/*.txt</code>, then renders each one to <code>docs/images/*.png</code> with <code>tools/render_terminal.py</code>. The text files are committed, so a documentation change shows up as a readable diff rather than a binary blob, and the images can always be rebuilt from them.</p>
+<p><code>docs/images/help.png</code> is the exception: a real screenshot of <code>capybara help</code> in a terminal, replaced by hand when the help text changes. Everything else is generated.</p>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -15,6 +15,8 @@ make            # build/capybara, a Mach-O arm64 executable
 make sign       # ad-hoc sign with the virtualization entitlement
 make test       # the suite
 make shots      # regenerate docs/images from the binary's own output
+make site       # markdown -> docs/*.html and docs/assets/style.css
+make site-check # fail if the committed HTML is stale
 make guest-obj  # guest/init.s -> ELF arm64 relocatable object
 make guest      # same, linked; needs ld.lld, skipped with a note otherwise
 make install    # /usr/local/bin/capybara
@@ -106,6 +108,23 @@ expects:
 /proc /sys /dev  empty directories, mounted at boot
 /mnt/host        virtiofs mountpoint for the host share
 ```
+
+## Documentation site
+
+`docs/index.html` and the five pages beside it are generated from the markdown
+by `tools/build_site.py` and committed, so the site is readable straight out of
+a clone and GitHub Pages can serve it from `/docs` with no action beyond picking
+that folder. `docs/.nojekyll` stops Jekyll from touching the assets.
+
+The generator is deliberately small and dependency-free: it understands the
+markdown this repository uses and nothing else. Two details that matter:
+
+* every build verifies that each relative `href` and `src` resolves on disk, so
+  a renamed page fails the build instead of shipping a 404;
+* `make site-check` compares the committed HTML against what would be generated
+  and fails on drift, which is the check worth running in CI.
+
+Edit the markdown, not the HTML. The HTML is an output.
 
 ## Troubleshooting
 

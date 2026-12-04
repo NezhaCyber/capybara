@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arm64 ABI notes — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html" class="active">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="index.html#limitations">Limitations</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="arm64-abi-notes">arm64 ABI notes</h1>
+<p>Things that cost time while writing this, recorded so they cost it once. All of them are silent at build time and several are silent at run time too.</p>
+<h2 id="variadic-arguments-go-on-the-stack">Variadic arguments go on the stack</h2>
+<p>Apple's arm64 variant puts every variadic argument on the stack, not in registers. <code>fcntl</code> and <code>open</code> are both variadic.</p>
+<pre><code class="language-asm">    mov     x2, #O_NONBLOCK     // wrong: fcntl never looks at x2
+    bl      _fcntl</code></pre>
+<p>is not miscompiled, it is <em>obeyed</em>. <code>fcntl</code> reads the third argument from the stack, finds whatever was there, and returns success. The socket stays blocking and the proxy wedges later, somewhere unrelated.</p>
+<p>The correct shape, which is what clang itself emits:</p>
+<pre><code class="language-asm">    sub     sp, sp, #32
+    stp     x29, x30, [sp, #16]
+    add     x29, sp, #16
+    mov     x8, x2
+    str     x8, [sp]            // variadic slot at [sp]
+    bl      _fcntl
+    ldp     x29, x30, [sp, #16]
+    add     sp, sp, #32
+    ret</code></pre>
+<p>The frame record is not optional. A bare <code>sub sp, sp, #16</code> / <code>str</code> / <code>bl</code> / <code>add sp</code> / <code>ret</code> faulted with SIGILL on the instruction after the call, inside the lazy-binding path. See <code>src/sys/libc.s</code>.</p>
+<h2 id="-error-returns-a-pointer"><code>___error</code> returns a pointer</h2>
+<pre><code class="language-c">int *___error(void);</code></pre>
+<p>so errno is a load, not a tail branch:</p>
+<pre><code class="language-asm">_cb_errno:
+    stp     x29, x30, [sp, #-16]!
+    bl      ___error
+    ldr     w0, [x0]
+    ldp     x29, x30, [sp], #16
+    ret</code></pre>
+<p>The first version did <code>b ___error</code> and compared the low half of a pointer against <code>EEXIST</code>. Every <code>mkdir</code> that returned EEXIST looked like a fatal error.</p>
+<h2 id="imported-data-needs-the-got">Imported data needs the GOT</h2>
+<p><code>adrp</code>/<code>add</code> addresses a symbol at link time, which only works for symbols defined in the image being linked. For data in another dylib:</p>
+<pre><code class="language-asm">    adrp    x21, __NSConcreteGlobalBlock@GOTPAGE
+    ldr     x21, [x21, __NSConcreteGlobalBlock@GOTPAGEOFF]</code></pre>
+<p>Note the double underscore: the Mach-O symbol is <code>__NSConcreteGlobalBlock</code> (leading underscore for C symbol <code>_NSConcreteGlobalBlock</code>). Writing <code>_NSConcreteGlobalBlock</code> in assembly asks for a symbol that does not exist and the linker reports it as undefined.</p>
+<h2 id="pointer-tables-cannot-live-in-text">Pointer tables cannot live in <code>__TEXT</code></h2>
+<pre><code class="language-asm">.section __TEXT,__const
+L_state_tab:
+    .quad L_s_idle
+    .quad L_s_running</code></pre>
+<p><code>ld</code> rejects this with <code>Found illegal text-relocations</code>: a pointer to text is a rebase the dynamic loader cannot apply to a read-only page. The strings can stay in <code>__TEXT,__const</code>; the table goes in <code>__DATA,__const</code>.</p>
+<h2 id="equ-name-string-emits-a-symbol"><code>.equ NAME, "string"</code> emits a symbol</h2>
+<pre><code class="language-asm">.equ CAPY_DIR, ".capybara"</code></pre>
+<p>The integrated assembler emits the string as an absolute symbol in every object that includes the file. The result is junk locals in <code>nm</code>, and a symbol table that disagrees with <code>LC_DYSYMTAB</code>:</p>
+<pre><code>ld: warning: '...o' has malformed LC_DYSYMTAB</code></pre>
+<p>Numeric <code>.equ</code> is fine. String constants belong in a <code>.s</code> file behind a label.</p>
+<h2 id="blocks-by-hand">Blocks, by hand</h2>
+<pre><code>struct Block_layout        isa 0, flags 8, reserved 12, invoke 16,
+                           descriptor 24                    32 bytes
+struct Block_descriptor    reserved 0, size 8, copy 16, dispose 24</code></pre>
+<p><code>flags</code> carries <code>BLOCK_IS_GLOBAL</code> (<code>0x10000000</code>). The runtime checks that bit in <code>_Block_copy</code> and returns the block unchanged, which is what makes a static block in <code>.bss</code> legal: no copy helper, no heap and no captured context.</p>
+<p>The completion block for <code>connectToPort:</code> needs to know which proxy slot it belongs to. Rather than capture anything, the slot is recovered from the block's own address, because the blocks live in a fixed-stride array:</p>
+<pre><code class="language-asm">    adrp    x9, _capy_blocks@PAGE
+    add     x9, x9, _capy_blocks@PAGEOFF
+    sub     x10, x0, x9
+    lsr     x19, x10, #5        // slot index</code></pre>
+<h2 id="a-class-is-not-its-name">A class is not its name</h2>
+<pre><code class="language-asm">    adrp    x0, L_cls_vm@PAGE       // string "VZVirtualMachine"
+    bl      _capy_call0             // sends to the *string*</code></pre>
+<p><code>objc_msgSend</code> reads the first word of the receiver as an <code>isa</code>. On a C string that word is text, and the crash lands inside <code>objc_msgSend + 32</code> with an address that looks like ASCII. Class methods must go through <code>objc_getClass</code> first; <code>capy_cls_msg0</code> exists for exactly this.</p>
+<h2 id="struct-layouts-that-differ-from-linux">Struct layouts that differ from Linux</h2>
+<table><thead><tr><th></th><th>Darwin</th><th>Linux</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> 0, <code>sun_family</code> 1, <code>sun_path</code> 2</td><td><code>sun_family</code> 0, <code>sun_path</code> 2</td></tr><tr><td><code>bind</code> length</td><td>includes <code>sun_len</code>, so <code>2 + len + 1</code></td><td><code>2 + len + 1</code></td></tr><tr><td><code>kevent</code></td><td>64 bytes, <code>ext[4]</code> at 32</td><td>n/a</td></tr><tr><td>syscall</td><td><code>svc #0x80</code> (via libSystem)</td><td><code>svc #0</code>, number in <code>x8</code></td></tr><tr><td><code>mkdir</code></td><td>exists</td><td>does not; use <code>mkdirat</code> (34)</td></tr></tbody></table>
+<p>Darwin's <code>sun_len</code> counts the whole address and does not include itself.</p>
+<h2 id="registers">Registers</h2>
+<p><code>x19</code>-<code>x28</code> and <code>d8</code>-<code>d15</code> survive a call; <code>x0</code>-<code>x18</code> do not. Every function in this tree that holds a value across a <code>bl</code> saves it first — and the corollary that bit twice: a helper that keeps something in <code>x21</code>/<code>x22</code> must save those too, even if it looks short.</p>
+<p><code>sp</code> stays 16-byte aligned at every <code>bl</code>.</p>
+<h2 id="guest-side-arm64-linux">Guest side, arm64 Linux</h2>
+<ul><li>syscall numbers are the generic <code>asm-generic/unistd.h</code> set: <code>write</code> 64,</li></ul>
+<p><code>read</code> 63, <code>socket</code> 198, <code>mount</code> 40, <code>clone</code> 220.</p>
+<ul><li><code>clone</code> with <code>SIGCHLD</code> and no <code>CLONE_VM</code> is <code>fork</code>; both return paths need</li></ul>
+<p>distinct handling for the zero case.</p>
+<ul><li><code>struct sockaddr_vm</code> is <code>family u16 @0</code>, <code>reserved1 u16 @2</code>, <code>port u32 @4</code>,</li></ul>
+<p><code>cid u32 @8</code>, and the port is network byte order — <code>rev</code> after loading it.</p>
+<ul><li><code>rt_sigreturn</code> and friends are irrelevant here, but <code>exit</code> (93) versus</li></ul>
+<p><code>exit_group</code> (94) is not: a relay child must use <code>exit</code> or it takes the init down with it.</p>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

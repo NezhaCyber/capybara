@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="architecture.html" class="active">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="index.html#limitations">Limitations</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="architecture">Architecture</h1>
+<p>Capybara is one host process plus one guest process. Everything below is about how those two are wired.</p>
+<h2 id="process-model">Process model</h2>
+<pre><code>capybara start
+   |
+   +-- fork() ------------------------------+
+   |                                        |
+   v (parent)                               v (child)
+ wait up to 2 s for the                setsid(), stdin /dev/null,
+ control socket, print the pid,        stdout+stderr -&gt; capybara.log,
+ exit 0                               write pid file, run the loop</code></pre>
+<p><code>capybara start</code> never re-execs itself. The fork happens before any Objective-C object exists or any dispatch queue is created, so the child starts from a clean slate and builds the VM itself.</p>
+<p>Inside the daemon there is exactly one thread of ours. The kqueue loop owns it. Virtualization.framework gets its own serial dispatch queue (<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>) and runs completion blocks on libdispatch's worker threads. No pthreads are created by Capybara.</p>
+<p>The consequence worth stating plainly: <strong>the connection table is only mutated on the kqueue thread.</strong> The VM completion block never touches it beyond storing a file descriptor and a state word, then ringing the doorbell.</p>
+<pre><code>VZ dispatch queue            kqueue thread
+-----------------            -------------
+connect completes  -------&gt;  EVFILT_USER on ident 1
+store fd, state    wake      scan slots, promote CONNECTING -&gt; ACTIVE,
+                             arm EVFILT_READ on the guest fd</code></pre>
+<p>The doorbell is a kqueue user event, registered once by <code>capy_kq_arm_user</code>. <code>kevent</code> with <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> is safe from any thread and is the only cross-thread call in the data path.</p>
+<h2 id="startup-order">Startup order</h2>
+<p>The order matters, and it is not the obvious one:</p>
+<ol><li><code>signals_install</code> — SIGPIPE ignored, SIGTERM and SIGHUP set <code>_capy_stop</code>.</li><li><code>listen_unix(control.sock)</code> — the control plane must answer before anything</li></ol>
+<p>slow happens, because the CLI is waiting on it.</p>
+<ol><li><code>listen_unix(docker.sock)</code> — the proxy also accepts before the guest exists.</li><li><code>kqueue</code> + <code>proxy_init</code> — registers both listeners and the user event.</li><li><code>vz_start</code> — builds the configuration and starts the guest; returns</li></ol>
+<p>immediately, the outcome arrives on the VM queue.</p>
+<p>A Docker client that connects during boot is accepted, its first request is buffered into ring a, and it is served the moment the guest channel appears. Nothing is refused because the VM was not ready.</p>
+<h2 id="connection-state-machine">Connection state machine</h2>
+<p>Slot struct, 48 bytes, 16 slots:</p>
+<table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr></tbody></table>
+<pre><code>        accept                  vsock connect ok
+FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
+                     |                             |
+                     | connect failed              | both EOF, both rings empty
+                     v                             v
+                   DEAD ----------------------&gt; FREE</code></pre>
+<p><code>CONNECTING</code> is not a waiting room with no work: client reads are already armed and fill ring a. That is what lets a request sent during boot survive.</p>
+<h2 id="data-path">Data path</h2>
+<p>Two rings per connection, 32 KiB each, cut from one static 1 MiB <code>.bss</code> pool at startup. A ring is <code>{buf, cap, mask, head, tail}</code> with monotonic 32-bit indices and a power-of-two mask; readable is <code>tail - head</code>, and wraparound is free.</p>
+<p>The pump never copies into a temporary:</p>
+<pre><code>read(fd, ring_tail_span)      -&gt; one syscall into the ring
+write(dst, ring_head_span)    -&gt; one syscall out of the ring
+advance_tail / advance_head</code></pre>
+<p><code>read</code> and <code>write</code> are applied directly at the ring's contiguous span, so a chunk costs two syscalls and no <code>memcpy</code> in the common case.</p>
+<p><strong>Read events are level triggered.</strong> When a ring fills, the read side is disarmed rather than left armed. This is the difference between a stalled transfer and a busy loop: a level-triggered read event that cannot make progress is re-reported by every <code>kevent</code> call.</p>
+<p><strong>Write events are edge triggered</strong> (<code>EV_ADD | EV_CLEAR</code>) and are only armed after a write actually returned <code>EAGAIN</code>, then dropped as soon as the ring drains.</p>
+<h2 id="event-tagging">Event tagging</h2>
+<p>Every kevent carries <code>udata</code>:</p>
+<pre><code> 63      32 31      16 15        0
++----------+-----------+-----------+
+|   kind   |    gen    |   slot    |
++----------+-----------+-----------+</code></pre>
+<p>Kinds are <code>CONTROL</code>, <code>DOCKER</code>, <code>USER</code>, <code>C_RX</code>, <code>V_RX</code>, <code>C_TX</code>, <code>V_TX</code>. A slot number alone is not enough: an event queued while a connection was alive can be delivered after that slot has been recycled, so the generation is compared on dispatch and stale events are dropped. This is the ABA problem that every connection-pooling proxy has to answer, answered with 16 bits.</p>
+<h2 id="memory">Memory</h2>
+<p>Nothing is allocated after startup. The binary's resident set is the Mach-O image plus:</p>
+<ul><li>1 MiB of ring pool</li><li>1 KiB of connection table</li><li>4 KiB event batch, 1 KiB event buffer</li></ul>
+<p><code>malloc</code> is never called; the only heap in the process belongs to Foundation and libobjc, which allocate when the VM configuration is built and never again.</p>
+<h2 id="shutdown">Shutdown</h2>
+<p><code>STOP</code> on the control socket, SIGTERM or SIGHUP all set <code>_capy_stop</code>. The loop finishes the current event batch, then:</p>
+<ol><li><code>vz_stop</code> — asks the machine to stop, waits up to two seconds, stops waiting</li></ol>
+<p>either way.</p>
+<ol><li>unlink both sockets.</li><li>remove the pid file.</li></ol>
+<p>Sockets and pid file are removed by the daemon rather than the CLI, so a <code>kill -9</code> followed by a restart is the only case that leaves stale files, and <code>listen_unix</code> unlinks before binding to handle exactly that.</p>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

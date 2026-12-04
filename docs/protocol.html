@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html" class="active">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="index.html#limitations">Limitations</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="protocol">Protocol</h1>
+<p>Two sockets, one private and one public, plus the guest half of the wire.</p>
+<h2 id="control-socket">Control socket</h2>
+<p><code>$HOME/.capybara/control.sock</code>, <code>AF_UNIX</code>, <code>SOCK_STREAM</code>, mode from <code>umask</code>.</p>
+<p>One command per connection. The client connects, writes one newline-terminated line and reads until EOF. The daemon closes after replying, so EOF is the end of the reply — there is no length prefix and nothing to parse beyond lines.</p>
+<p>Commands are uppercase and at most 63 bytes. Anything longer is truncated and therefore matches no verb, which fails safe: no command is recognised by a prefix.</p>
+<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then shutdown</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
+<p>Example:</p>
+<pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
+state=running
+pid=40231
+cpus=4
+mem=4096
+active=1
+rx=118420
+tx=942113</code></pre>
+<p><code>state</code> is one of <code>idle</code>, <code>starting</code>, <code>running</code>, <code>stopping</code>, <code>stopped</code>, <code>failed</code>. With <code>--no-vm</code> the daemon stays at <code>idle</code> because no guest was attempted.</p>
+<p><code>rx</code> and <code>tx</code> are cumulative bytes across all connections since the daemon started, counted at delivery time (<code>tx</code> is what left the host toward the guest).</p>
+<h3 id="client-behaviour">Client behaviour</h3>
+<p>The CLI treats "cannot connect" as "not running", not as an error to retry. <code>start</code> is the exception: after forking it polls the control socket every 50 ms for up to two seconds so that "started" means "answering".</p>
+<h3 id="daemon-behaviour">Daemon behaviour</h3>
+<p>The accepted socket is set non-blocking and the command is gathered with a budget of fifty one-millisecond rounds. A client that connects and says nothing therefore costs 50 ms and one slot, not the whole event loop. This is not theoretical: before that budget existed, a half-open control connection could stall the data plane, and the test suite caught it about one run in fifteen.</p>
+<h2 id="data-socket">Data socket</h2>
+<p><code>$HOME/.capybara/docker.sock</code> is a plain byte-stream proxy. There is no HTTP awareness and no framing of our own — Docker's protocol already frames itself, and anything that tries to parse it would be a liability.</p>
+<pre><code>DOCKER_HOST=unix://$HOME/.capybara/docker.sock</code></pre>
+<p>Each accepted client gets its own vsock connection, because Docker's stream multiplexing happens above the socket, not below it:</p>
+<pre><code>docker CLI -&gt; docker.sock -&gt; proxy slot -&gt; vsock 2375 -&gt; guest relay -&gt; /var/run/docker.sock</code></pre>
+<p><code>ECONNRESET</code> and <code>EPIPE</code> close the slot; both directions must reach EOF with both rings empty before the slot is released, so a truncated transfer is not reported as a clean close.</p>
+<h2 id="guest-side">Guest side</h2>
+<p>The guest init binds <code>AF_VSOCK</code> port 2375 on <code>VMADDR_CID_ANY</code> and, per accepted connection, connects to <code>/var/run/docker.sock</code> and copies bytes both ways.</p>
+<p>Kernel command line, set by <code>src/vmm/vz_vm.s</code>:</p>
+<pre><code>console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet</code></pre>
+<p>The virtiofs tag is <code>capyfs</code> on both sides and must stay in step:</p>
+<table><thead><tr><th>Where</th><th>Value</th></tr></thead><tbody><tr><td><code>src/net/proxy.s</code> / <code>vz_vm.s</code></td><td>host exports <code>$HOME/.capybara</code></td></tr><tr><td><code>guest/init.s</code></td><td><code>mount("capyfs", "/mnt/host", "virtiofs", ...)</code></td></tr></tbody></table>
+<p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
+<h2 id="exit-codes">Exit codes</h2>
+<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table>
+<p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>
+<h2 id="failure-surfaces">Failure surfaces</h2>
+<table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>vsock connect refused</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

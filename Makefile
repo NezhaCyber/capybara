@@ -26,7 +26,7 @@ GUEST_BIN := $(BUILD)/guest/init
 
 LD_LLD    := $(shell command -v ld.lld 2>/dev/null)
 
-.PHONY: all host guest guest-obj sign test shots clean install
+.PHONY: all host guest guest-obj sign test shots site site-check clean install
 
 all: host
 
@@ -65,6 +65,15 @@ sign: $(BIN)
 
 test: $(BIN)
 	@sh tests/run.sh
+
+# The HTML under docs/ is generated from the markdown and committed, so the site
+# works when served straight out of the repository. `site-check` fails when a
+# page has drifted from its source, which is what CI should run.
+site:
+	@python3 tools/build_site.py
+
+site-check:
+	@python3 tools/build_site.py --check
 
 # Regenerates docs/images from the binary's own output. The captures are plain
 # text under docs/captures, so a diff on them shows what actually changed.
