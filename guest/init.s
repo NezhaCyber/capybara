@@ -50,6 +50,10 @@
 .equ NR_CLONE,      220
 .equ NR_NANOSLEEP,  101
 .equ NR_GETPID,     172
+.equ NR_FINIT_MODULE, 273
+.equ NR_OPENAT,     56
+.equ AT_FDCWD,      -100
+.equ O_RDONLY,      0
 
 .equ AF_UNIX,       1
 .equ AF_VSOCK,      40
@@ -100,6 +104,36 @@ _start:
     SYSCALL NR_WRITE
 
     bl      mounts_init
+
+    // The test kernel carries vsock as modules. Without them socket(AF_VSOCK)
+    // fails and the relay never listens, so load them before trying.
+    LOADR   x0, s_mod_vsock
+    bl      load_one
+    mov     x19, x0
+    cbnz    x0, 1f
+    LOADR   x0, s_mod_common
+    bl      load_one
+    mov     x19, x0
+    cbnz    x0, 2f
+    LOADR   x0, s_mod_virtio
+    bl      load_one
+    mov     x19, x0
+    cbnz    x0, 3f
+    LOADR   x1, s_mod_ok
+    mov     x0, #1
+    mov     x2, #mod_ok_len
+    SYSCALL NR_WRITE
+    b       4f
+1:  mov     x0, x19
+    bl      print_errno
+    b       4f
+2:  mov     x0, x19
+    bl      print_errno
+    b       4f
+3:  mov     x0, x19
+    bl      print_errno
+
+4:
 
     LOADR   x1, s_mounted
     mov     x0, #1
@@ -157,6 +191,70 @@ do_mount:
     ret
 
 // relay_loop -- one listening vsock socket, one child per connection.
+// print_errno(x0) -- one line, "E" plus the low byte in hex, so a failing
+// module load reports the kernel's answer instead of our guess.
+print_errno:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+    str     x19, [sp, #16]
+
+    cmp     x0, #0
+    b.ge    1f
+    neg     x0, x0
+1:  and     w0, w0, #0xff
+    LOADR   x19, hexbuf
+    mov     w9, #69
+    strb    w9, [x19]
+    lsr     w10, w0, #4
+    bl      nibble
+    strb    w11, [x19, #1]
+    and     w10, w0, #0xf
+    bl      nibble
+    strb    w11, [x19, #2]
+    mov     w9, #10
+    strb    w9, [x19, #3]
+    mov     x0, #1
+    mov     x1, x19
+    mov     x2, #4
+    SYSCALL NR_WRITE
+
+    ldr     x19, [sp, #16]
+    ldp     x29, x30, [sp], #32
+    ret
+
+nibble:
+    add     w11, w10, #48
+    cmp     w11, #57
+    b.le    1f
+    add     w11, w11, #7
+1:  ret
+
+// load_one(path /x0/) -- openat + finit_module, errors ignored. A module that
+// is already loaded, or missing, is not a reason to stop the boot.
+load_one:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+    str     x19, [sp, #16]
+
+    mov     x19, x0
+    mov     x0, #AT_FDCWD
+    mov     x1, x19
+    mov     x2, #O_RDONLY
+    mov     x3, #0
+    SYSCALL NR_OPENAT
+    cmp     x0, #0
+    b.lt    9f
+
+    LOADR   x1, s_noargs                // empty string, not NULL
+    mov     x2, #0                      // flags
+    SYSCALL NR_FINIT_MODULE
+    b       8f
+
+9:  mov     x0, #-999
+8:  ldr     x19, [sp, #16]
+    ldp     x29, x30, [sp], #32
+    ret
+
 relay_loop:
     stp     x29, x30, [sp, #-16]!
     mov     x29, sp
@@ -393,6 +491,16 @@ s_host_tag:     .asciz "capyfs"
 s_host_dir:     .asciz "/mnt/host"
 s_virtiofs:     .asciz "virtiofs"
 s_docker_sock:  .asciz "/var/run/docker.sock"
+s_noargs:       .asciz ""
+s_mod_vsock:    .asciz "/mods/vsock.ko"
+s_mod_common:   .asciz "/mods/vmw_vsock_virtio_transport_common.ko"
+s_mod_virtio:   .asciz "/mods/vmw_vsock_virtio_transport.ko"
+s_mod_ok:       .ascii "capybara guest init: vsock modules loaded\n"
+s_mod_ok_end:
+s_mod_f1:       .ascii "1"
+s_mod_f2:       .ascii "2"
+s_mod_f3:       .ascii "3"
+.equ mod_ok_len,   (s_mod_ok_end - s_mod_ok)
 
 s_err_socket:   .ascii "capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)\n"
 s_err_socket_end:
@@ -415,5 +523,6 @@ s_listening_end:
 .section .bss
 .p2align 4
 vm_addr:        .space 16
+hexbuf:         .space 8
 un_addr:        .space 110
 copy_buf:       .space COPY_CHUNK
