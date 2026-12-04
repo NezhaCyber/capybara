@@ -79,6 +79,16 @@ PAGE_SET = [
         "zh": ("docs/testing.zh-CN.md", "zh/testing.html", "测试"),
     },
     {
+        "key": "contributing",
+        "en": ("CONTRIBUTING.md", "contributing.html", "Contributing"),
+        "zh": ("CONTRIBUTING.zh-CN.md", "zh/contributing.html", "贡献"),
+    },
+    {
+        "key": "security",
+        "en": ("SECURITY.md", "security.html", "Security"),
+        "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全"),
+    },
+    {
         "key": "abi-notes",
         "en": ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
         "zh": None,

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security policy — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/security.html">简体中文</a></div>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="contributing.html">Contributing</a>
+        <a href="security.html" class="active">Security</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="security-policy">Security policy</h1>
+<p>capybara runs a virtual machine and proxies a container engine's socket, so a bug can be more than a crash. Report it privately.</p>
+<h2 id="reporting">Reporting</h2>
+<p>Use GitHub's private reporting: <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">Report a vulnerability</a></strong></p>
+<p>Do not open a public issue, and do not post a working exploit in a discussion.</p>
+<p>Include what you can of:</p>
+<ul><li>what the bug lets an attacker do — read a file, escape the guest, reach a host</li></ul>
+<p>socket they should not, crash the daemon</p>
+<ul><li>the version from <code>capybara version</code></li><li>macOS version and chip</li><li>steps, or a script, that reproduces it</li><li>whether the daemon was running with <code>--no-vm</code> or a real guest</li></ul>
+<h2 id="what-to-expect">What to expect</h2>
+<p>This is a small project with no security team and no SLA. Realistically:</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>acknowledgement</td><td>within a week, usually sooner</td></tr><tr><td>assessment</td><td>whether it is a bug, how bad, and which version is affected</td></tr><tr><td>fix</td><td>as fast as the bug deserves; a guest escape jumps the queue</td></tr><tr><td>credit</td><td>in the advisory, unless you ask otherwise</td></tr></tbody></table>
+<p>If a fix is going to take longer than a month you will be told that early rather than left waiting.</p>
+<h2 id="supported-versions">Supported versions</h2>
+<table><thead><tr><th>Version</th><th>Supported</th></tr></thead><tbody><tr><td>0.1.x</td><td>yes</td></tr><tr><td>older</td><td>no</td></tr></tbody></table>
+<p>Until 1.0, only the latest release gets fixes.</p>
+<h2 id="scope">Scope</h2>
+<p>In scope:</p>
+<ul><li>the daemon and the control protocol (<code>src/daemon</code>)</li><li>the socket proxy, ring buffers and event loop (<code>src/net</code>)</li><li>the Virtualization configuration and the entitlement handling (<code>src/vmm</code>)</li><li>the guest init and relay (<code>guest/init.s</code>)</li><li>the install script, Homebrew formula and release artifacts</li></ul>
+<p>Out of scope:</p>
+<ul><li>vulnerabilities in macOS, Virtualization.framework, or the Linux kernel</li><li>vulnerabilities inside <code>dockerd</code>, <code>containerd</code> or <code>runc</code> — those belong</li></ul>
+<p>upstream, though tell us if capybara makes them reachable</p>
+<ul><li>missing hardening that requires an already-compromised host</li><li>anything that needs the machine's administrator password first</li></ul>
+<h2 id="security-model">Security model</h2>
+<p>Being explicit about what is and is not defended:</p>
+<ul><li>The control socket and the Docker socket are files under <code>$HOME/.capybara</code>.</li></ul>
+<p><strong>Access control is filesystem permissions.</strong> Any process running as your user can drive the daemon.</p>
+<ul><li>The control protocol has no authentication and no encryption. It is a local</li></ul>
+<p>unix socket and is not designed to be exposed to a network.</p>
+<ul><li>The binary is ad-hoc signed with <code>com.apple.security.virtualization</code>. It is not</li></ul>
+<p>notarised, so a downloaded copy needs its quarantine attribute cleared.</p>
+<ul><li>The guest is assumed untrusted with respect to the host: it should not be able</li></ul>
+<p>to reach host files outside the exported share. A way around that is a vulnerability and worth reporting.</p>
+<ul><li>The guest kernel and initramfs are supplied by the user. A bad kernel is not</li></ul>
+<p>a capybara vulnerability, but a capybara bug that lets a malformed kernel do something unexpected on the host is.</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

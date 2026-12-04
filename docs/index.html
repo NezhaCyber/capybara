@@ -27,6 +27,8 @@
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
         <a href="testing.html">Testing</a>
+        <a href="contributing.html">Contributing</a>
+        <a href="security.html">Security</a>
         <a href="abi-notes.html">ABI notes</a>
     </nav>
     <div class="side-foot">
@@ -55,7 +57,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 </div>
 <p><img src="images/help.png" alt="capybara help in a terminal"></p>
 <h2 id="what-this-is">🔥 What this is</h2>
-<p>A container runtime host for macOS on Apple Silicon. The Docker CLI talks to <code>$HOME/.capybara/docker.sock</code>; behind that socket is a Virtualization.framework VMM controller, a kqueue byte-stream proxy and a Linux guest init — all three written in AArch64 assembly, linked against <code>libSystem</code>, <code>libobjc</code> and <code>Virtualization.framework</code> with no language runtime underneath.</p>
+<p>A container runtime host for macOS on Apple Silicon. The Docker CLI connects to <code>$HOME/.capybara/docker.sock</code>; behind that socket sit a Virtualization.framework VMM controller, a kqueue byte-stream proxy and a Linux guest init, all written in AArch64 assembly and linked against <code>libSystem</code>, <code>libobjc</code> and <code>Virtualization.framework</code>.</p>
 <pre><code>macOS host (arm64)                              Linux guest (arm64)
 +--------------------------------+              +--------------------------------+
 | docker CLI / compose           |              | containerd / dockerd           |
@@ -70,17 +72,13 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 +--------------------------------+              +--------------------------------+</code></pre>
 <h2 id="why-we-built-it">🎯 Why we built it</h2>
 <blockquote><p>The daemon got bigger than the thing it runs.</p></blockquote>
-<p>Docker on a Mac means a wrapper stack: a VM, a Linux distro, a Go daemon, a garbage collector, and a supervisor process per container. That stack is comfortable for a laptop that runs <code>docker ps</code> twice a day. It stops being comfortable when you run models and long-lived projects locally — the images pile up, the build cache piles up, the layers pile up, and the memory footprint of the plumbing grows at the same time as the workload it was supposed to serve. Eventually the answer is "restart the VM", which is an admission that the daemon is too heavy.</p>
-<p>We think the daemon should be the smallest thing in the picture. Not fast enough to benchmark against — small enough that running it costs nothing and restarting it costs nothing either.</p>
-<p>That is the whole thesis:</p>
-<ul><li><strong>no runtime to warm up</strong> — the host process is a static image with fixed</li></ul>
-<p>memory, so there is no GC to pause and no heap to grow</p>
-<ul><li><strong>no wrapper layers</strong> — one process, one kqueue, one connection table</li><li><strong>nothing allocated after startup</strong> — two fixed rings per connection, carved</li></ul>
-<p>from a 1 MiB pool</p>
-<ul><li><strong>restart is free</strong> — 116 KiB and no state, so "just restart it" stops being</li></ul>
-<p>a strategy and starts being a no-op</p>
-<p>What we do <strong>not</strong> claim: this does not make <code>dockerd</code> unpack image layers faster, and it does not make the guest kernel faster. Those are still the bottlenecks, and pretending otherwise would be marketing. What it does make cheap is everything around them — boot, control plane, and the host-to-guest socket path that runs on every single <code>docker</code> call.</p>
-<p>Read more: <a href="why.html">docs/why.md</a>.</p>
+<p>Docker on a Mac is a VM, a Linux userspace, a Go daemon, a garbage collector and a supervisor process per container. Twice a day that is fine. Running models and long-lived projects locally is not twice a day: images, layers and build cache pile up, and the memory the plumbing needs grows with them. The tell is that the standard fix is "restart the VM".</p>
+<p>Smaller daemon, same containers:</p>
+<ul><li><strong>no runtime to warm up</strong> — no GC pause, no heap that only grows</li><li><strong>no wrapper layers</strong> — one process, one kqueue, one connection table</li><li><strong>nothing allocated after startup</strong> — two fixed rings per connection, from a</li></ul>
+<p>1 MiB static pool</p>
+<ul><li><strong>restart is free</strong> — 116 KiB and no state</li></ul>
+<p>Not claimed: this does not make <code>dockerd</code> unpack layers faster and it does not make the guest kernel faster. Those are still the bottlenecks. What gets cheap is everything around them — boot, control plane, and the socket path that every <code>docker</code> call crosses.</p>
+<p><a href="why.html">docs/why.md</a></p>
 <h2 id="where-the-speed-comes-from">⚡ Where the speed comes from</h2>
 <table><thead><tr><th>Mechanism</th><th>What it buys</th></tr></thead><tbody><tr><td>Direct <code>objc_msgSend</code> into <code>Virtualization.framework</code></td><td>no bridge layer, no C++ shim between the CLI and the hypervisor</td></tr><tr><td>Hand-built Objective-C block literals</td><td>completion handlers with no captured context and no heap</td></tr><tr><td>One kqueue, level-triggered reads, edge-triggered writes</td><td>a full ring parks the read side instead of spinning the loop</td></tr><tr><td><code>read</code>/<code>write</code> straight at the ring's contiguous span</td><td>one syscall in, one syscall out, no <code>memcpy</code> on the hot path</td></tr><tr><td>16-bit generation per slot</td><td>recycled connections cannot receive a stale event</td></tr><tr><td>Static <code>.bss</code> for every buffer</td><td>zero allocation after startup, so zero allocator work per request</td></tr></tbody></table>
 <p>Full write-up: <a href="architecture.html">docs/architecture.md</a>.</p>
@@ -122,8 +120,11 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 35 integration checks"></p>
 <h2 id="documentation">📚 Documentation</h2>
 <p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML and CSS, no build step needed to read it, served straight out of the repository.</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr></tbody></table>
 <p>中文文档：<a href="zh/index.html">README.zh-CN.md</a> · <a href="zh/index.html">docs/zh/index.html</a></p>
+<h2 id="contributing">🤝 Contributing</h2>
+<p><a href="contributing.html">CONTRIBUTING.md</a> · <a href="security.html">SECURITY.md</a></p>
+<p>Bugs and features have issue templates. Vulnerabilities go private, never into a public issue.</p>
 <h2 id="author">👤 Author</h2>
 <p><strong>钟智强 / ctkqiang</strong></p>
 <p>Eleven years of backend systems, network security research and cross-disciplinary engineering. Builds things from the bottom up — protocol stacks, database internals, assembly on the host.</p>

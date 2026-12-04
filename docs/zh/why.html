@@ -27,6 +27,8 @@
         <a href="../protocol.html">Protocol <span class="en">EN</span></a>
         <a href="../building.html">Building <span class="en">EN</span></a>
         <a href="testing.html">测试</a>
+        <a href="contributing.html">贡献</a>
+        <a href="security.html">安全</a>
         <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
     </nav>
     <div class="side-foot">
@@ -37,38 +39,26 @@
   <main>
     <article>
 <h1 id="为什么要做-capybara">为什么要做 capybara</h1>
-<h2 id="一句话">一句话</h2>
-<p>在 macOS 上用 Docker，等于背着一整摞东西：一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾回收器，以及每个容器一个的管理进程。一天敲两次 <code>docker ps</code> 的笔记本，背得动。本地跑模型、跑长期项目的人背不动 —— 镜像在攒、 构建缓存在攒，真正干活的规模没变，负责管道的那部分却越来越占内存。</p>
-<p>我们认为守护进程应该是整张图里最轻的那一环。</p>
+<p>macOS 上的 Docker 是一摞包装层。这个项目替换的是包装层，不是引擎。</p>
 <h2 id="到底攒了些什么">到底攒了些什么</h2>
-<p>这里要说具体，因为" Docker 慢"不算诊断。</p>
-<table><thead><tr><th>攒的是什么</th><th>存在哪</th><th>为什么会变成问题</th></tr></thead><tbody><tr><td>镜像层</td><td>访客机磁盘 + 页缓存</td><td>每次没有复用上的构建都会加层，而缓存它们的是宿主机的内存</td></tr><tr><td>构建缓存</td><td>访客机磁盘</td><td>默认没有上限，也是笔记本虚拟机最先变沉的原因</td></tr><tr><td>容器日志</td><td>访客机磁盘</td><td>默认 json-file 驱动不会自己轮转</td></tr><tr><td>停掉的容器</td><td>访客机元数据</td><td>每个都还占着一个 shim 和一份可写层，直到被清理</td></tr><tr><td>守护进程自己的堆</td><td>宿主内存</td><td>Go 运行时涨上去之后不会很快还回来，RSS 就一直高着</td></tr><tr><td>外面那台虚拟机</td><td>宿主内存</td><td>内存是固定分配的，负载变小了它也不会缩</td></tr></tbody></table>
-<p>这些都不是 bug。它们加起来描述的是一件事：负载没变，基线却在慢慢往上爬。</p>
-<p>最能说明问题的是那句人人都给的忠告：<strong>重启一下虚拟机</strong>。如果"变慢了"的正解 是"把跑容器的那台机重启一下"，那说明跑容器的那台机太大了。</p>
-<h2 id="我们相信什么">我们相信什么</h2>
-<ul><li>宿主侧的控制面应该小到可以随时丢掉</li><li>空闲时内存应当是平的，而不只是"更低"</li><li>重启应当是免费的，这样重启才不需要决策</li><li>每一条 <code>docker</code> 命令都会经过的那段套接字路径，不应该分配内存</li></ul>
-<p>这些是设计约束，不是目标。这个项目之所以长成现在这样，就是因为这几条。</p>
-<h2 id="这些约束带来了什么">这些约束带来了什么</h2>
-<p><strong>没有运行时。</strong> 宿主进程里没有垃圾回收器，所以没有 GC 停顿，也没有只涨不落的 堆。进程就是一个 116 KiB 的 Mach-O 镜像，映射进来就不动了。</p>
-<p><strong>启动之后不再分配。</strong> 所有缓冲区都是静态的：1 MiB 环形池、1 KiB 连接表、4 KiB 事件批次。连接搬运数据的方式，是 <code>read</code> 进环的连续区间、再从另一端 <code>write</code> 出去，所以一段流量两次系统调用，零拷贝。</p>
-<p><strong>一个线程，一个循环。</strong> 只有 kqueue 循环会改连接表。虚拟机的调度队列只负责 交出一个文件描述符、再敲一下门铃；它从不加锁，因为它从不碰共享状态。</p>
-<p><strong>没有需要预热的东西。</strong> 没有 JIT、没有解释器、没有"第一次请求之前先跑一遍"的 惰性初始化路径。</p>
-<h2 id="它不改变什么">它不改变什么</h2>
-<p>这部分属于同一份文档，不能只讲好听的。</p>
-<ul><li><strong>解压镜像层仍然是 <code>dockerd</code> 的活</strong>，在访客机里，按访客机磁盘的速度跑。</li></ul>
-<p>capybara 不碰这一段。</p>
-<ul><li><strong>访客机内核仍然是 Linux 内核。</strong> 启动快是因为设备集被裁到最小，不是因为</li></ul>
-<p>内核有什么魔法。</p>
-<ul><li><strong>VirtioFS 仍然是一道边界。</strong> 大目录树跨过它的代价就是那个代价。如果你的构建</li></ul>
-<p>是 20 万个 <code>node_modules</code> 文件，宿主代理救不了你。</p>
-<ul><li><strong>我们没有发布过跑分。</strong> 这个项目有的是结构性论证和一套测试，不是一张图。</li></ul>
-<p>等哪天有图了，图上会写清楚机器型号、内核版本和负载，否则就不发。</p>
+<table><thead><tr><th>攒的是什么</th><th>存在哪</th><th>影响</th></tr></thead><tbody><tr><td>镜像层</td><td>访客机磁盘 + 页缓存</td><td>每次没复用上的构建都会加层，再由宿主虚拟机缓存它们</td></tr><tr><td>构建缓存</td><td>访客机磁盘</td><td>默认没有上限，笔记本虚拟机变沉通常就是它</td></tr><tr><td>容器日志</td><td>访客机磁盘</td><td>json-file 不会自己轮转</td></tr><tr><td>停掉的容器</td><td>访客机元数据</td><td>每个都占着一个 shim 和一份可写层，直到被清理</td></tr><tr><td>守护进程的堆</td><td>宿主内存</td><td>Go 运行时涨上去之后不会很快还回来，RSS 一直高</td></tr><tr><td>外面那台虚拟机</td><td>宿主内存</td><td>内存固定分配，负载变小也不会缩</td></tr></tbody></table>
+<p>这些都不是 bug。它们加起来，就是一个"负载没变、基线却在慢慢往上爬"的系统。</p>
+<h2 id="最能说明问题的">最能说明问题的</h2>
+<p>"变慢了"的标准答案是"重启一下虚拟机"。如果答案是这个，那说明跑容器的那台东西太重了。</p>
+<h2 id="改变了什么">改变了什么</h2>
+<ul><li><strong>没有运行时。</strong> 宿主进程里没有垃圾回收器，所以没有 GC 停顿，也没有只涨不落的堆。</li><li><strong>启动之后不再分配。</strong> 1 MiB 环形池、1 KiB 连接表、4 KiB 事件批次。一段流量两次</li></ul>
+<p>系统调用，零拷贝。</p>
+<ul><li><strong>一个线程，一个循环。</strong> 只有 kqueue 循环会改连接表。虚拟机队列只交出描述符、</li></ul>
+<p>敲一下门铃；它从不加锁，因为从不碰共享状态。</p>
+<ul><li><strong>没有需要预热的东西。</strong> 没有 JIT、没有解释器、没有"第一次请求之前先跑一遍"的路径。</li></ul>
+<h2 id="它不解决什么">它不解决什么</h2>
+<ul><li><strong>解压镜像层仍然是 <code>dockerd</code> 的活</strong>，在访客机里，按访客机磁盘的速度跑。</li><li><strong>访客机内核仍然是 Linux 内核。</strong> 启动快是因为设备集被裁到最小，不是内核特殊。</li><li><strong>VirtioFS 仍然是一道边界。</strong> 大目录树该多慢还是多慢。</li><li><strong>没有发布过跑分。</strong> 这一页是结构性论证，不是图表。等有图了，图上会写清楚机器、</li></ul>
+<p>内核和负载。</p>
 <h2 id="形状">形状</h2>
-<p>容器引擎留在它该在的地方 —— 访客机里面，不改、不碰。capybara 替换的是宿主侧 变重的那部分：虚拟机管理、套接字转发和控制面。所以 <code>docker ps</code> 的行为和你预期 的完全一样，<code>docker run</code> 跑的仍然是真正的 Linux 容器，底下仍然是真正的 <code>runc</code>。</p>
-<p>它是更小的一层包装，不是新的容器引擎。</p>
+<p>容器引擎留在访客机里，不做修改。capybara 替换的是宿主侧：虚拟机管理、套接字转发、 控制面。<code>docker ps</code> 的行为和预期一致，<code>docker run</code> 跑的仍然是真正的 Linux 容器， 底下仍然是真正的 <code>runc</code>。</p>
+<p>更小的一层包装，不是新的引擎。</p>
 <h2 id="写给谁用">写给谁用</h2>
-<ul><li>在同一台 Apple Silicon 笔记本上既跑容器又跑模型，希望容器这一侧可以被忘记的人</li><li>在意"守护进程什么都不干的时候要花多少"的人</li><li>认为这个问题有意思的地方在最底层的人</li></ul>
-<p>要集群，用 Kubernetes。想在 Mac 上得到 Docker 的体验、并且底下的机械越少越好， 那就是这个。</p>
+<ul><li>在同一台笔记本上既跑容器又跑模型，希望容器这一侧可以被忘记的人</li><li>在意"守护进程什么都不干的时候要花多少"的人</li><li>认为这个问题有意思的地方在最底层的人</li></ul>
     </article>
     <footer>
       <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>

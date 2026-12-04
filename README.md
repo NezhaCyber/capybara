@@ -25,11 +25,11 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 
 ## 🔥 What this is
 
-A container runtime host for macOS on Apple Silicon. The Docker CLI talks to
-`$HOME/.capybara/docker.sock`; behind that socket is a Virtualization.framework
-VMM controller, a kqueue byte-stream proxy and a Linux guest init — all three
-written in AArch64 assembly, linked against `libSystem`, `libobjc` and
-`Virtualization.framework` with no language runtime underneath.
+A container runtime host for macOS on Apple Silicon. The Docker CLI connects to
+`$HOME/.capybara/docker.sock`; behind that socket sit a Virtualization.framework
+VMM controller, a kqueue byte-stream proxy and a Linux guest init, all written in
+AArch64 assembly and linked against `libSystem`, `libobjc` and
+`Virtualization.framework`.
 
 ```
 macOS host (arm64)                              Linux guest (arm64)
@@ -50,36 +50,26 @@ macOS host (arm64)                              Linux guest (arm64)
 
 > The daemon got bigger than the thing it runs.
 
-Docker on a Mac means a wrapper stack: a VM, a Linux distro, a Go daemon, a
-garbage collector, and a supervisor process per container. That stack is
-comfortable for a laptop that runs `docker ps` twice a day. It stops being
-comfortable when you run models and long-lived projects locally — the images
-pile up, the build cache piles up, the layers pile up, and the memory footprint
-of the plumbing grows at the same time as the workload it was supposed to
-serve. Eventually the answer is "restart the VM", which is an admission that
-the daemon is too heavy.
+Docker on a Mac is a VM, a Linux userspace, a Go daemon, a garbage collector and
+a supervisor process per container. Twice a day that is fine. Running models and
+long-lived projects locally is not twice a day: images, layers and build cache
+pile up, and the memory the plumbing needs grows with them. The tell is that the
+standard fix is "restart the VM".
 
-We think the daemon should be the smallest thing in the picture. Not fast
-enough to benchmark against — small enough that running it costs nothing and
-restarting it costs nothing either.
+Smaller daemon, same containers:
 
-That is the whole thesis:
-
-* **no runtime to warm up** — the host process is a static image with fixed
-  memory, so there is no GC to pause and no heap to grow
+* **no runtime to warm up** — no GC pause, no heap that only grows
 * **no wrapper layers** — one process, one kqueue, one connection table
-* **nothing allocated after startup** — two fixed rings per connection, carved
-  from a 1 MiB pool
-* **restart is free** — 116 KiB and no state, so "just restart it" stops being
-  a strategy and starts being a no-op
+* **nothing allocated after startup** — two fixed rings per connection, from a
+  1 MiB static pool
+* **restart is free** — 116 KiB and no state
 
-What we do **not** claim: this does not make `dockerd` unpack image layers
-faster, and it does not make the guest kernel faster. Those are still the
-bottlenecks, and pretending otherwise would be marketing. What it does make
-cheap is everything around them — boot, control plane, and the host-to-guest
-socket path that runs on every single `docker` call.
+Not claimed: this does not make `dockerd` unpack layers faster and it does not
+make the guest kernel faster. Those are still the bottlenecks. What gets cheap
+is everything around them — boot, control plane, and the socket path that every
+`docker` call crosses.
 
-Read more: [docs/why.md](docs/why.md).
+[docs/why.md](docs/why.md)
 
 ## ⚡ Where the speed comes from
 
@@ -186,8 +176,17 @@ step needed to read it, served straight out of the repository.
 | [Building](docs/building.md) | toolchain, signing, kernel image, CI runners |
 | [Testing](docs/testing.md) | what the suite covers, what it does not |
 | [ABI notes](docs/abi-notes.md) | the arm64 Darwin traps worth writing down |
+| [Contributing](CONTRIBUTING.md) | build, conventions, tests, what gets turned down |
+| [Security](SECURITY.md) | private reporting, supported versions, the threat model |
 
 中文文档：[README.zh-CN.md](README.zh-CN.md) · [docs/zh/index.html](docs/zh/index.html)
+
+## 🤝 Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
+
+Bugs and features have issue templates. Vulnerabilities go private, never into a
+public issue.
 
 ## 👤 Author
 

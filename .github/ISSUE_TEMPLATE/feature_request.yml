@@ -1,0 +1,55 @@
+name: Feature request
+description: Propose a change in behaviour, not a change in code.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [docs/platforms.md](../blob/main/docs/platforms.md) first if this is
+        about Linux, Windows or Termux. Those are backend work, not packaging.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you cannot do today, in one or two sentences.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would change
+      description: Be concrete. "Should be faster" is not a proposal.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you considered instead
+      description: Including doing nothing.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI and control protocol
+        - Daemon lifecycle
+        - kqueue proxy and rings
+        - Virtualization / VMM
+        - Guest init
+        - Build, packaging, CI
+        - Documentation
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirm
+      options:
+        - label: I searched the existing issues and the documentation
+          required: true

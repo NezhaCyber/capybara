@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributing — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/contributing.html">简体中文</a></div>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="contributing.html" class="active">Contributing</a>
+        <a href="security.html">Security</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="contributing">Contributing</h1>
+<p>capybara is assembly, a hypervisor driver and a socket proxy in one tree. The bar is not "clever"; it is "someone can check this in ten minutes".</p>
+<h2 id="before-you-start">Before you start</h2>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>open an issue with the bug template</td></tr><tr><td>Vulnerability</td><td><a href="security.html">SECURITY.md</a>, never a public issue</td></tr><tr><td>Feature</td><td>open an issue first; the answer may be no</td></tr><tr><td>Typo in the docs</td><td>just send the pull request</td></tr></tbody></table>
+<p>For anything larger than a typo, say what you plan to do in an issue before writing it. It is cheaper to disagree about a paragraph than about a branch.</p>
+<h2 id="get-it-building">Get it building</h2>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara
+cd capybara
+make            # build/capybara, unsigned
+make sign       # ad-hoc sign with the virtualization entitlement
+make test       # 36 unit checks, then 35 integration checks</code></pre>
+<p>Requirements: macOS on Apple Silicon, Xcode command line tools. Nothing else — no package manager, no Swift, no Rust.</p>
+<p><code>make</code> on its own produces a binary that builds a VM configuration and is then refused by the framework, because the entitlement is missing. <code>make sign</code> is part of the loop, not a release step.</p>
+<p>Other targets:</p>
+<pre><code class="language-sh">make site        # regenerate docs/*.html from the markdown
+make site-check  # fail if the committed HTML is stale
+make shots       # regenerate the terminal images in docs/images
+make dist        # the release tarball
+make guest-obj   # assemble guest/init.s to ELF arm64</code></pre>
+<h2 id="where-things-live">Where things live</h2>
+<pre><code>src/cli/       command dispatch, arguments, control client
+src/daemon/    fork/setsid, pid file, signals, event loop, control protocol
+src/vmm/       objc glue, VZ configuration, block literals
+src/net/       kqueue, rings, connection table, the pump
+src/sys/       mem/str, logging, paths, variadic libc shims
+src/common/    struct offsets, constants, the backend seam
+guest/init.s   Linux arm64 PID 1
+tests/         unit.c and run.sh
+tools/         site generator, capture, image renderer</code></pre>
+<h2 id="assembly-conventions">Assembly conventions</h2>
+<p>These are not style preferences; they are the reasons the tree works.</p>
+<ul><li><strong>Save what you use.</strong> <code>x19</code>–<code>x28</code> and <code>d8</code>–<code>d15</code> survive a call, <code>x0</code>–<code>x18</code> do</li></ul>
+<p>not. A helper that keeps something in <code>x21</code> saves <code>x21</code>, even if it is twelve instructions long.</p>
+<ul><li><strong>Keep <code>sp</code> 16-byte aligned</strong> at every <code>bl</code>.</li><li><strong>Name locals uniquely within a file.</strong> <code>.Lfoo</code> collides across files silently.</li><li><strong>Load addresses with <code>adrp</code>/<code>add</code> and <code>@PAGE</code>/<code>@PAGEOFF</code>.</strong> Imported <em>data</em></li></ul>
+<p>from another dylib needs <code>@GOTPAGE</code> instead — see <code>src/vmm/objc.s</code>.</p>
+<ul><li><strong>Variadic calls put their extra argument on the stack.</strong> <code>fcntl</code>, <code>open</code> and</li></ul>
+<p>friends go through <code>src/sys/libc.s</code>. See <a href="abi-notes.html">docs/abi-notes.md</a> before adding one.</p>
+<p>Comments:</p>
+<ul><li>a short block above a routine saying what it promises, not how it works</li><li>no banner comments, no ruled lines, no <code>// ----</code> separators</li><li>no comment that restates the instruction under it</li><li>if a line looks wrong and is right anyway, that is the line to comment</li></ul>
+<pre><code class="language-asm">// int capy_fill(int idx /w0/, int dir /w1/)
+// Read from the source fd into the ring until short, EAGAIN or ring full.
+_capy_fill:</code></pre>
+<p>Not this:</p>
+<pre><code class="language-asm">// ==================== FILL ====================
+// This function fills the ring buffer.
+// r0 = index
+// r1 = direction
+_capy_fill:</code></pre>
+<h2 id="tests">Tests</h2>
+<p>Every behaviour change needs one of:</p>
+<ul><li>a check in <code>tests/unit.c</code>, if it is a pure function — link against the real</li></ul>
+<p>object, never a reimplementation</p>
+<ul><li>a check in <code>tests/run.sh</code>, if it is something the binary does</li><li>a new case in <code>capybara selftest</code>, if it is the proxy data path</li></ul>
+<p>Run <code>make test</code> before you push. A pull request that adds behaviour without a test will be asked for one.</p>
+<h2 id="documentation">Documentation</h2>
+<p>The markdown is the source; the HTML under <code>docs/</code> is generated.</p>
+<pre><code class="language-sh">make site        # after editing any .md
+make site-check  # what CI runs</code></pre>
+<p>Every page has an English and a Chinese version under <code>docs/zh/</code>. If you change a user-facing page, change both, or say in the pull request that the Chinese version needs a follow-up.</p>
+<h2 id="commits">Commits</h2>
+<p>One change per commit, and a message that says what changed and why:</p>
+<pre><code>net: disarm the read event when the ring is full
+
+A full ring left the read side armed, so kevent returned the same event
+forever and the loop spun. The read event is now dropped when the ring
+cannot take more and re-armed after the flush drains it.</code></pre>
+<p>Not <code>fix bug</code> and not a paragraph describing the diff — the diff already says what changed.</p>
+<h2 id="pull-requests">Pull requests</h2>
+<p>The template asks for the commands you ran. Fill it in with output, not adjectives. Expect a review that asks for a test, a smaller diff, or a comment removed.</p>
+<h2 id="what-will-be-turned-down">What will be turned down</h2>
+<ul><li>a Linux or Windows build without a hypervisor backend — see</li></ul>
+<p><a href="platforms.html">docs/platforms.md</a></p>
+<ul><li>dependencies that make <code>make</code> need a package manager</li><li>generated files edited by hand</li><li>comment-only pull requests that reformat the tree</li><li>a feature that makes the daemon bigger without a measured reason</li></ul>
+<h2 id="中文">中文</h2>
+<p><a href="zh/contributing.html">CONTRIBUTING.zh-CN.md</a></p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

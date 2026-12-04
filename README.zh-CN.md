@@ -27,9 +27,8 @@
 
 一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接
 `$HOME/.capybara/docker.sock`，套接字背后是 Virtualization.framework 的 VMM
-控制器、kqueue 字节流代理，以及 Linux 访客机的 init —— 三部分全部用 AArch64
-汇编写成，只链接 `libSystem`、`libobjc` 和 `Virtualization.framework`，底下
-没有任何语言运行时。
+控制器、kqueue 字节流代理，以及 Linux 访客机的 init，全部用 AArch64 汇编写成，
+只链接 `libSystem`、`libobjc` 和 `Virtualization.framework`。
 
 ```
 macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
@@ -50,30 +49,23 @@ macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
 
 > 守护进程，比它要跑的东西还重。
 
-在 macOS 上用 Docker，等于背着一整摞东西：一台虚拟机、一个 Linux 发行版、一个
-Go 写的守护进程、一个垃圾回收器，以及每个容器一个的管理进程。只是每天敲两次
-`docker ps` 的话，这摞东西还不算难忍。可当你把模型和长期跑的项目搬到本地之后，
-情况就变了 —— 镜像越攒越多，构建缓存越攒越多，镜像层越攒越多，真正干活的东西
-没变，负责管道的那部分却越来越占内存。最后得到的结论往往是"重启一下虚拟机"，
-而这恰恰说明：守护进程太重了。
+macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾
+回收器，外加每个容器一个管理进程。一天两次还行；本地跑模型、跑长期项目就不是
+一天两次了 —— 镜像、镜像层、构建缓存越攒越多，负责管道的那部分内存跟着一起涨。
+最能说明问题的是：大家给的标准答案是"重启一下虚拟机"。
 
-我们认为守护进程应该是整张图里最轻的那一环。不是快到值得拿去做跑分，而是轻到
-运行它不要钱、重启它也几乎不要钱。
+守护进程更小，容器还是那些容器：
 
-这就是全部主张：
-
-* **没有需要预热的运行时** —— 宿主进程是静态镜像，内存固定，没有 GC 停顿，没有
-  持续增长的堆
+* **没有需要预热的运行时** —— 没有 GC 停顿，没有只涨不落的堆
 * **没有包装层** —— 一个进程、一个 kqueue、一张连接表
-* **启动之后不再分配** —— 每条连接两个固定环形缓冲区，从 1 MiB 的静态池里切出来
-* **重启是免费的** —— 116 KiB、无状态，所以"重启一下"不再是一种策略，而是一个
-  空操作
+* **启动之后不再分配** —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来
+* **重启是免费的** —— 116 KiB、无状态
 
-我们**不**声称的：它不会让 `dockerd` 解压镜像层更快，也不会让访客机内核更快。
-那些仍然是瓶颈，装作不是就是营销话术。它让周围的一切变便宜 —— 启动、控制面，
-以及每一次 `docker` 命令都会经过的那段宿主到访客机的套接字路径。
+不声称的：它不会让 `dockerd` 解压镜像层更快，也不会让访客机内核更快。那些仍然是
+瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 `docker` 命令都要经过的
+那段套接字路径。
 
-展开阅读：[docs/why.zh-CN.md](docs/why.zh-CN.md)。
+[docs/why.zh-CN.md](docs/why.zh-CN.md)
 
 ## ⚡ 快在哪里
 
@@ -180,8 +172,16 @@ make test
 | [构建](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
 | [测试](docs/testing.zh-CN.md) | 覆盖了什么，没覆盖什么 |
 | [ABI 笔记](docs/abi-notes.md) | arm64 Darwin 上值得写下来的坑 |
+| [贡献指南](CONTRIBUTING.zh-CN.md) | 构建、约定、测试、什么会被拒绝 |
+| [安全策略](SECURITY.zh-CN.md) | 私密报告、支持版本、威胁模型 |
 
 English: [README.md](README.md) · [docs/index.html](docs/index.html)
+
+## 🤝 参与贡献
+
+[CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md) · [SECURITY.zh-CN.md](SECURITY.zh-CN.md)
+
+bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公开 issue。
 
 ## 👤 作者
 

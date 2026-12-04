@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security issue
+    url: https://github.com/NezhaCyber/capybara/security/advisories/new
+    about: Report privately. Do not open a public issue for a vulnerability.
+  - name: Question or idea
+    url: https://github.com/NezhaCyber/capybara/discussions
+    about: Ask here if you are not sure it is a bug.
+  - name: Documentation
+    url: https://nezhacyber.github.io/capybara/
+    about: Install, architecture, protocol, ABI notes — read before filing.

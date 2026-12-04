@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>贡献指南 — capybara</title>
+<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">Docker 守护进程，但用汇编写成</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="../contributing.html">English</a></div>
+    <nav>
+        <a href="index.html">概览</a>
+        <a href="why.html">为什么</a>
+        <a href="install.html">安装</a>
+        <a href="platforms.html">平台</a>
+        <a href="architecture.html">架构</a>
+        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
+        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="testing.html">测试</a>
+        <a href="contributing.html" class="active">贡献</a>
+        <a href="security.html">安全</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="贡献指南">贡献指南</h1>
+<p>capybara 把汇编、虚拟机监控器和套接字代理放在同一个仓库里。标准不是"写得巧"，而是 "别人十分钟能看懂"。</p>
+<h2 id="动手之前">动手之前</h2>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>用 bug 模板开 issue</td></tr><tr><td>安全漏洞</td><td>看 <a href="security.html">SECURITY.zh-CN.md</a>，绝不要开公开 issue</td></tr><tr><td>新功能</td><td>先开 issue 讨论，答案可能是"不做"</td></tr><tr><td>文档错字</td><td>直接发 pull request</td></tr></tbody></table>
+<p>比错字更大的改动，先开 issue 说明你打算怎么做。为一段话争论，比为一条分支争论便宜。</p>
+<h2 id="先让它跑起来">先让它跑起来</h2>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara
+cd capybara
+make            # build/capybara，未签名
+make sign       # 用虚拟化授权做临时签名
+make test       # 36 项单元检查，然后 35 项集成检查</code></pre>
+<p>环境：Apple Silicon 上的 macOS，Xcode 命令行工具。没有别的 —— 不需要包管理器，不需要 Swift，不需要 Rust。</p>
+<p>只跑 <code>make</code>，得到的二进制能构造出虚拟机配置，然后被框架拒绝，因为少了授权。 <code>make sign</code> 是开发循环的一部分，不是发版步骤。</p>
+<p>其他目标：</p>
+<pre><code class="language-sh">make site        # 从 markdown 重新生成 docs/*.html
+make site-check  # 提交的 HTML 过期时失败
+make shots       # 重新生成 docs/images 里的终端图片
+make dist        # 发布用的压缩包
+make guest-obj   # 把 guest/init.s 汇编成 ELF arm64</code></pre>
+<h2 id="代码在哪">代码在哪</h2>
+<pre><code>src/cli/       命令分发、参数、控制客户端
+src/daemon/    fork/setsid、pid 文件、信号、事件循环、控制协议
+src/vmm/       objc 胶水、VZ 配置、block 字面量
+src/net/       kqueue、环形缓冲区、连接表、数据泵
+src/sys/       mem/str、日志、路径、可变参数 libc 封装
+src/common/    结构体偏移、常量、后端接口
+guest/init.s   Linux arm64 PID 1
+tests/         unit.c 与 run.sh
+tools/         站点生成器、录制、图片渲染</code></pre>
+<h2 id="汇编约定">汇编约定</h2>
+<p>这些不是风格偏好，是这棵树能跑起来的原因。</p>
+<ul><li><strong>用了就保存。</strong> <code>x19</code>–<code>x28</code>、<code>d8</code>–<code>d15</code> 跨调用有效，<code>x0</code>–<code>x18</code> 不保证。哪个函数</li></ul>
+<p>把值放在 <code>x21</code> 里跨过 <code>bl</code>，就得保存 <code>x21</code>，哪怕它只有十几条指令。</p>
+<ul><li><strong>每次 <code>bl</code> 时 <code>sp</code> 保持 16 字节对齐。</strong></li><li><strong>文件内的局部标号要唯一。</strong> <code>.Lfoo</code> 跨文件冲突时不会报错。</li><li><strong>取地址用 <code>adrp</code>/<code>add</code> 配 <code>@PAGE</code>/<code>@PAGEOFF</code>。</strong> 引用其他动态库里的<strong>数据</strong>要用</li></ul>
+<p><code>@GOTPAGE</code>，见 <code>src/vmm/objc.s</code>。</p>
+<ul><li><strong>可变参数调用把多余参数放在栈上。</strong> <code>fcntl</code>、<code>open</code> 之类都走 <code>src/sys/libc.s</code>。</li></ul>
+<p>新增之前先看 <a href="../abi-notes.html">docs/abi-notes.md</a>。</p>
+<p>注释：</p>
+<ul><li>函数上方一小段，写它承诺什么，而不是它怎么实现</li><li>不要横幅注释、不要分隔线、不要 <code>// ----</code></li><li>不要写只是复述下一行指令的注释</li><li>一行看起来可疑、但其实是对的 —— 那才是该写注释的地方</li></ul>
+<pre><code class="language-asm">// int capy_fill(int idx /w0/, int dir /w1/)
+// Read from the source fd into the ring until short, EAGAIN or ring full.
+_capy_fill:</code></pre>
+<p>不要这样：</p>
+<pre><code class="language-asm">// ==================== FILL ====================
+// This function fills the ring buffer.
+// r0 = index
+// r1 = direction
+_capy_fill:</code></pre>
+<h2 id="测试">测试</h2>
+<p>行为变更至少要有一样：</p>
+<ul><li>纯函数 —— 加一项 <code>tests/unit.c</code> 的检查，链接真实目标文件，不要用 C 重写一遍</li><li>二进制行为 —— 加一项 <code>tests/run.sh</code> 的检查</li><li>代理数据路径 —— 在 <code>capybara selftest</code> 里加一个用例</li></ul>
+<p>推之前先跑 <code>make test</code>。只加行为不加测试的 pull request 会被要求补上。</p>
+<h2 id="文档">文档</h2>
+<p>markdown 是源，<code>docs/</code> 下的 HTML 是生成的。</p>
+<pre><code class="language-sh">make site        # 改完任何 .md 之后
+make site-check  # CI 跑的就是这个</code></pre>
+<p>每个页面都有英文和中文（中文在 <code>docs/zh/</code>）。改了面向用户的页面，请同时改两版； 如果你只改了英文，就在 pull request 里说明中文版需要跟进。</p>
+<h2 id="提交信息">提交信息</h2>
+<p>一个提交一件事，信息要写清楚改了什么、为什么：</p>
+<pre><code>net: disarm the read event when the ring is full
+
+A full ring left the read side armed, so kevent returned the same event
+forever and the loop spun. The read event is now dropped when the ring
+cannot take more and re-armed after the flush drains it.</code></pre>
+<p>不要写 <code>fix bug</code>，也不要把 diff 用文字再描述一遍 —— diff 已经说了改了什么。</p>
+<h2 id="pull-request">Pull request</h2>
+<p>模板会问你跑了哪些命令。填输出，不要填形容词。评审可能会要求补测试、缩小改动， 或者删掉一条注释。</p>
+<h2 id="会被拒绝的改动">会被拒绝的改动</h2>
+<ul><li>没有虚拟机监控器后端就做 Linux 或 Windows 构建 —— 见</li></ul>
+<p><a href="platforms.html">docs/platforms.zh-CN.md</a></p>
+<ul><li>让 <code>make</code> 依赖包管理器的第三方依赖</li><li>手工修改生成的文件</li><li>只是把整棵树重新排版的纯注释 pull request</li><li>让守护进程变大、却拿不出实测理由的功能</li></ul>
+<h2 id="english">English</h2>
+<p><a href="../contributing.html">CONTRIBUTING.md</a></p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

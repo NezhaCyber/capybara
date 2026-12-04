@@ -27,6 +27,8 @@
         <a href="../protocol.html">Protocol <span class="en">EN</span></a>
         <a href="../building.html">Building <span class="en">EN</span></a>
         <a href="testing.html">测试</a>
+        <a href="contributing.html">贡献</a>
+        <a href="security.html">安全</a>
         <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
     </nav>
     <div class="side-foot">
@@ -55,7 +57,7 @@
 </div>
 <p><img src="../images/help.png" alt="capybara 在终端里的帮助输出"></p>
 <h2 id="这是什么">🔥 这是什么</h2>
-<p>一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接 <code>$HOME/.capybara/docker.sock</code>，套接字背后是 Virtualization.framework 的 VMM 控制器、kqueue 字节流代理，以及 Linux 访客机的 init —— 三部分全部用 AArch64 汇编写成，只链接 <code>libSystem</code>、<code>libobjc</code> 和 <code>Virtualization.framework</code>，底下 没有任何语言运行时。</p>
+<p>一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接 <code>$HOME/.capybara/docker.sock</code>，套接字背后是 Virtualization.framework 的 VMM 控制器、kqueue 字节流代理，以及 Linux 访客机的 init，全部用 AArch64 汇编写成， 只链接 <code>libSystem</code>、<code>libobjc</code> 和 <code>Virtualization.framework</code>。</p>
 <pre><code>macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
 +--------------------------------+              +--------------------------------+
 | docker CLI / compose           |              | containerd / dockerd           |
@@ -70,15 +72,11 @@
 +--------------------------------+              +--------------------------------+</code></pre>
 <h2 id="为什么要做它">🎯 为什么要做它</h2>
 <blockquote><p>守护进程，比它要跑的东西还重。</p></blockquote>
-<p>在 macOS 上用 Docker，等于背着一整摞东西：一台虚拟机、一个 Linux 发行版、一个 Go 写的守护进程、一个垃圾回收器，以及每个容器一个的管理进程。只是每天敲两次 <code>docker ps</code> 的话，这摞东西还不算难忍。可当你把模型和长期跑的项目搬到本地之后， 情况就变了 —— 镜像越攒越多，构建缓存越攒越多，镜像层越攒越多，真正干活的东西 没变，负责管道的那部分却越来越占内存。最后得到的结论往往是"重启一下虚拟机"， 而这恰恰说明：守护进程太重了。</p>
-<p>我们认为守护进程应该是整张图里最轻的那一环。不是快到值得拿去做跑分，而是轻到 运行它不要钱、重启它也几乎不要钱。</p>
-<p>这就是全部主张：</p>
-<ul><li><strong>没有需要预热的运行时</strong> —— 宿主进程是静态镜像，内存固定，没有 GC 停顿，没有</li></ul>
-<p>持续增长的堆</p>
-<ul><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 的静态池里切出来</li><li><strong>重启是免费的</strong> —— 116 KiB、无状态，所以"重启一下"不再是一种策略，而是一个</li></ul>
-<p>空操作</p>
-<p>我们<strong>不</strong>声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。 那些仍然是瓶颈，装作不是就是营销话术。它让周围的一切变便宜 —— 启动、控制面， 以及每一次 <code>docker</code> 命令都会经过的那段宿主到访客机的套接字路径。</p>
-<p>展开阅读：<a href="why.html">docs/why.zh-CN.md</a>。</p>
+<p>macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾 回收器，外加每个容器一个管理进程。一天两次还行；本地跑模型、跑长期项目就不是 一天两次了 —— 镜像、镜像层、构建缓存越攒越多，负责管道的那部分内存跟着一起涨。 最能说明问题的是：大家给的标准答案是"重启一下虚拟机"。</p>
+<p>守护进程更小，容器还是那些容器：</p>
+<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 116 KiB、无状态</li></ul>
+<p>不声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。那些仍然是 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 <code>docker</code> 命令都要经过的 那段套接字路径。</p>
+<p><a href="why.html">docs/why.zh-CN.md</a></p>
 <h2 id="快在哪里">⚡ 快在哪里</h2>
 <table><thead><tr><th>机制</th><th>换来什么</th></tr></thead><tbody><tr><td>直接 <code>objc_msgSend</code> 调用 <code>Virtualization.framework</code></td><td>命令行到虚拟化层之间没有桥接层、没有 C++ 中间层</td></tr><tr><td>手写 Objective-C block 字面量</td><td>完成回调没有捕获上下文，也不碰堆</td></tr><tr><td>一个 kqueue，读事件电平触发、写事件边沿触发</td><td>环形缓冲区满了就停掉读侧，而不是让循环空转</td></tr><tr><td>直接在环的连续区间上 <code>read</code>/<code>write</code></td><td>一次系统调用进、一次出，热路径没有 <code>memcpy</code></td></tr><tr><td>每个槽位 16 位代数</td><td>被回收的连接不会收到过期的旧事件</td></tr><tr><td>所有缓冲区静态放在 <code>.bss</code></td><td>启动后零分配，也就没有每次请求的分配器开销</td></tr></tbody></table>
 <p>完整说明：<a href="architecture.html">docs/architecture.zh-CN.md</a>。</p>
@@ -120,8 +118,11 @@ tools/          站点生成器、终端录制与图片渲染</code></pre>
 <p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，35 项集成检查"></p>
 <h2 id="文档">📚 文档</h2>
 <p>渲染版：<strong><a href="index.html">docs/zh/index.html</a></strong> —— 纯 HTML 加 CSS，不需要 构建、直接可读，就放在仓库里。</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植 Linux 或 Windows 的代价</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植 Linux 或 Windows 的代价</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr><tr><td><a href="contributing.html">贡献指南</a></td><td>构建、约定、测试、什么会被拒绝</td></tr><tr><td><a href="security.html">安全策略</a></td><td>私密报告、支持版本、威胁模型</td></tr></tbody></table>
 <p>English: <a href="../index.html">README.md</a> · <a href="../index.html">docs/index.html</a></p>
+<h2 id="参与贡献">🤝 参与贡献</h2>
+<p><a href="contributing.html">CONTRIBUTING.zh-CN.md</a> · <a href="security.html">SECURITY.zh-CN.md</a></p>
+<p>bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公开 issue。</p>
 <h2 id="作者">👤 作者</h2>
 <p><strong>钟智强 / ctkqiang</strong></p>
 <p>十一年一线研发经验，长期专注高性能后端系统、网络安全攻防与前沿工程交叉领域。 习惯从最底层往上搭东西 —— 协议栈、数据库内核、宿主机上的汇编。</p>
