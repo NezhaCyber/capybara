@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -27,6 +28,38 @@ concurrency:
 # Leave it unset to use a hosted image.
 
 jobs:
+  # macOS runners are scarce and slow to start. A commit that only touches
+  # markdown does not need one, so the build job is gated on this check. The
+  # docs job always runs -- a docs change is exactly when site-check matters.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        name: did anything that is not documentation change
+        run: |
+          set -eu
+          base="${{ github.event.before }}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base="$(git rev-parse "$GITHUB_SHA^" 2>/dev/null || true)"
+          fi
+          if [ -z "$base" ]; then
+            echo "code=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$base" "$GITHUB_SHA" | grep -vE '^(docs/|.*\.md$)' | grep -q .; then
+            echo "code=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "code=false" >>"$GITHUB_OUTPUT"
+          fi
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -52,6 +85,8 @@ jobs:
           PY
 
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     # macos-14 resolves to the arm64 image, which some organisations cannot
     # schedule: the job is cancelled within a second with
     # "configuration 'macos-14-arm64-us-default' is not supported".
