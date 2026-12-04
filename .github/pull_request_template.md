@@ -15,7 +15,7 @@ $ make test
 ...
 ```
 
-- [ ] `make test` passes (36 unit checks, 42 integration checks)
+- [ ] `make test` passes (36 unit checks, 47 integration checks)
 - [ ] new behaviour has a test that fails without this change
 - [ ] `make site-check` passes, if any markdown changed
 

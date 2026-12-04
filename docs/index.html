@@ -63,7 +63,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
   <img src="https://img.shields.io/badge/language-ARM64%20Assembly-ff6600?style=for-the-badge" alt="Language">
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
-  <img src="https://img.shields.io/badge/checks-78%20passing-2ea44f?style=for-the-badge" alt="Tests">
+  <img src="https://img.shields.io/badge/checks-83%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
 </p>
 </div>
@@ -115,6 +115,11 @@ capybara status
 capybara ps
 capybara stop</code></pre>
 <p><img src="images/quickstart.png" alt="quickstart"></p>
+<h2 id="language">🌏 Language</h2>
+<p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
+<pre><code>$ LANG=zh_CN.UTF-8 capybara help
+capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器</code></pre>
+<p>Keys in <code>status</code> and <code>stat</code> stay English on purpose — they are the surface a script parses, and <code>state=running</code> should not change because the laptop is Chinese.</p>
 <h2 id="how-it-is-put-together">🧱 How it is put together</h2>
 <pre><code>src/cli/        verb dispatch, arguments, control socket client
 src/daemon/     fork/setsid, pid file, signals, event loop, control protocol
@@ -128,8 +133,8 @@ packaging/      install script and the Homebrew formula
 tools/          site generator, terminal capture and image renderer</code></pre>
 <h2 id="tests">🧪 Tests</h2>
 <pre><code>make test</code></pre>
-<p>78 checks, two layers:</p>
-<table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>42</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table>
+<p>83 checks, two layers:</p>
+<table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>47</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table>
 <p><code>make qa</code> runs both suites plus the measurements: 117 KiB binary, 1 MiB resident when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
 <p>Nothing in the suite needs a VM. The guest path is the one thing this tree cannot prove on its own, and <a href="testing.html">docs/testing.md</a> says so plainly.</p>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 35 integration checks"></p>

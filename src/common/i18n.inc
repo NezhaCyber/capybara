@@ -1,0 +1,18 @@
+// i18n.inc -- message ids shared by the CLI and the string tables.
+//
+// Anything a person reads goes through capy_msg(id). Keys in STATUS and STAT do
+// not: they are the machine-readable surface and stay English.
+
+.equ MSG_HELP,          0
+.equ MSG_DOWN,          1
+.equ MSG_UP,            2
+.equ MSG_SLOW,          3
+.equ MSG_STARTED,       4
+.equ MSG_STOPPED,       5
+.equ MSG_NOKERNEL,      6
+.equ MSG_KERNEL_HINT,   7
+.equ MSG_UNKNOWN,       8
+.equ MSG_COUNT,         9
+
+.equ LANG_EN,           0
+.equ LANG_ZH,           1

@@ -18,7 +18,7 @@ BUILD     := build
 
 ASFLAGS   := -arch $(ARCH) -Isrc -Isrc/common -c -Wall -Wextra -Wno-unused-parameter
 LDFLAGS   := -arch $(ARCH) -Wl,-dead_strip
-LIBS      := -framework Foundation -framework Virtualization -lobjc
+LIBS      := -framework Foundation -framework CoreFoundation -framework Virtualization -lobjc
 
 HOST_SRC  := $(sort $(wildcard src/*/*.s))
 HOST_OBJ  := $(patsubst src/%.s,$(BUILD)/host/%.o,$(HOST_SRC))

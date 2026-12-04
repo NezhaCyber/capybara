@@ -11,7 +11,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
   <img src="https://img.shields.io/badge/language-ARM64%20Assembly-ff6600?style=for-the-badge" alt="Language">
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
-  <img src="https://img.shields.io/badge/checks-78%20passing-2ea44f?style=for-the-badge" alt="Tests">
+  <img src="https://img.shields.io/badge/checks-83%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
 </p>
 
@@ -137,6 +137,22 @@ capybara stop
 
 ![quickstart](docs/images/quickstart.png)
 
+## 🌏 Language
+
+The CLI answers in the device language: `LC_ALL`, `LC_MESSAGES` or `LANG` if set,
+otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a
+locale that is set and is not Chinese wins, so `LANG=C` stays English on a
+Chinese machine.
+
+```
+$ LANG=zh_CN.UTF-8 capybara help
+capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器
+```
+
+Keys in `status` and `stat` stay English on purpose — they are the surface a
+script parses, and `state=running` should not change because the laptop is
+Chinese.
+
 ## 🧱 How it is put together
 
 ```
@@ -158,12 +174,12 @@ tools/          site generator, terminal capture and image renderer
 make test
 ```
 
-78 checks, two layers:
+83 checks, two layers:
 
 | Layer | Count | Covers |
 | --- | --- | --- |
 | `tests/unit.c` | 36 | the primitives, linked against the real objects: `memcpy` at every length 0–100, `strlcpy` truncation, `utoa` against `snprintf`, ring wraparound and span clamping |
-| `tests/run.sh` | 42 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
+| `tests/run.sh` | 47 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
 
 `make qa` runs both suites plus the measurements: 117 KiB binary, 1 MiB resident
 when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and

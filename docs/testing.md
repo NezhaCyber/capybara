@@ -21,6 +21,7 @@ make test        # sh tests/run.sh
 | Kernel guard | a non-kernel file is refused with the expected message |
 | Daemon lifecycle | start, second start is a no-op, both sockets, pid file, status keys, ps, stat keys, `--stat`, stop, cleanup, status after stop |
 | Log | startup line present, `--no-vm` recorded |
+| Localization | `LANG=en` English help, `LANG=zh` Chinese help, localized errors, device locale when unset |
 
 ## The data plane test
 

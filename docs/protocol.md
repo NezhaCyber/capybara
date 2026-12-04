@@ -126,6 +126,14 @@ directories `/proc`, `/sys`, `/dev`, `/mnt/host` — the init mounts onto them b
 does not create them, because doing so before the mounts exist is the sort of
 thing that works until it does not.
 
+## Language
+
+The CLI answers in the device language (`LC_ALL`, `LC_MESSAGES`, `LANG`, then the
+macOS locale, then English). Protocol keys are **not** translated: `state=`,
+`rss_kb=`, `pid=` and the rest stay English so a parser does not depend on the
+machine it happens to run against. Only what a person reads — help, errors,
+notes — follows the locale.
+
 ## Exit codes
 
 | Code | Meaning |

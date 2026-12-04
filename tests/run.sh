@@ -57,6 +57,18 @@ check_grep 'docker.sock' "help names the docker socket" /tmp/capy-test-out
 check_status 2 "unknown verb exits 2" "$BIN" not-a-verb
 check_status 2 "no verb exits 2" "$BIN"
 
+echo "# localization"
+LANG=en_US.UTF-8 "$BIN" help >/tmp/capy-test-out 2>&1
+check_grep 'usage: capybara' "LANG=en gets English help" /tmp/capy-test-out
+LANG=zh_CN.UTF-8 "$BIN" help >/tmp/capy-test-out 2>&1
+check_grep '用法: capybara' "LANG=zh gets Chinese help" /tmp/capy-test-out
+LANG=zh_CN.UTF-8 "$BIN" bogus >/dev/null 2>/tmp/capy-test-err
+check_grep '未知命令' "LANG=zh localizes errors" /tmp/capy-test-err
+env -u LANG -u LC_ALL -u LC_MESSAGES "$BIN" help >/tmp/capy-test-out 2>&1
+check_grep 'capybara -- ' "with no locale set the device decides" /tmp/capy-test-out
+LANG=zh_CN.UTF-8 "$BIN" stat >/dev/null 2>/tmp/capy-test-err
+check_grep '守护进程' "LANG=zh localizes the not-running message" /tmp/capy-test-err
+
 echo "# paths"
 [ -d "$HOME/.capybara" ] && ok "created \$HOME/.capybara" || bad "created \$HOME/.capybara"
 mode=$(stat -f '%Lp' "$HOME/.capybara" 2>/dev/null)

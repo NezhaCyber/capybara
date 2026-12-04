@@ -103,6 +103,8 @@ initrd=/Users/you/.capybara/initramfs.cpio.gz</code></pre>
 <p>The virtiofs tag is <code>capyfs</code> on both sides and must stay in step:</p>
 <table><thead><tr><th>Where</th><th>Value</th></tr></thead><tbody><tr><td><code>src/net/proxy.s</code> / <code>vz_vm.s</code></td><td>host exports <code>$HOME/.capybara</code></td></tr><tr><td><code>guest/init.s</code></td><td><code>mount("capyfs", "/mnt/host", "virtiofs", ...)</code></td></tr></tbody></table>
 <p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
+<h2 id="language">Language</h2>
+<p>The CLI answers in the device language (<code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, then the macOS locale, then English). Protocol keys are <strong>not</strong> translated: <code>state=</code>, <code>rss_kb=</code>, <code>pid=</code> and the rest stay English so a parser does not depend on the machine it happens to run against. Only what a person reads — help, errors, notes — follows the locale.</p>
 <h2 id="exit-codes">Exit codes</h2>
 <table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table>
 <p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>

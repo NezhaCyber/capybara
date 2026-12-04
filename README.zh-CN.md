@@ -132,6 +132,20 @@ capybara stop
 
 ![快速开始](docs/images/quickstart.png)
 
+## 🌏 多语言
+
+命令行跟随设备语言：优先 `LC_ALL`、`LC_MESSAGES`、`LANG`，没设就用 macOS 的区域设置，
+再没有就英文。中文区域显示中文；如果显式设了非中文的区域（例如 `LANG=C`），就按英文走，
+不会因为机器是中文就把英文覆盖掉。
+
+```
+$ LANG=en_US.UTF-8 capybara help
+capybara -- Linux containers on a lightweight arm64 VM
+```
+
+`status` 和 `stat` 的键名保持英文 —— 那是给脚本解析的接口，不该因为笔记本是中文就让
+`state=running` 变样。
+
 ## 🧱 代码结构
 
 ```
@@ -153,12 +167,12 @@ tools/          站点生成器、终端录制与图片渲染
 make test
 ```
 
-78 项检查，两层：
+83 项检查，两层：
 
 | 层次 | 数量 | 覆盖什么 |
 | --- | --- | --- |
 | `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
-| `tests/run.sh` | 42 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
+| `tests/run.sh` | 47 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
 
 `make qa` 会把两套测试和实测数据一起跑一遍：117 KiB 二进制、空闲 1 MiB 常驻、
 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在

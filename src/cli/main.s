@@ -6,6 +6,7 @@
 
 .include "sys.inc"
 .include "capy.inc"
+.include "i18n.inc"
 
 .text
 
@@ -29,6 +30,7 @@ _main:
     mov     w1, #SIG_IGN
     bl      _signal
 
+    bl      _capy_lang_init
     bl      _capy_paths_init
 
     cmp     w19, #2
@@ -104,8 +106,8 @@ _main:
     bl      _cb_streq
     cbnz    w0, .Lcmd_daemon
 
-    adrp    x0, L_msg_unknown@PAGE
-    add     x0, x0, L_msg_unknown@PAGEOFF
+    mov     w0, #MSG_UNKNOWN
+    bl      _capy_msg
     bl      _cb_puts_err
     mov     x0, x19
     bl      _cb_line
@@ -113,15 +115,15 @@ _main:
     b       .Lexit
 
 .Lno_verb:
-    adrp    x0, L_usage@PAGE
-    add     x0, x0, L_usage@PAGEOFF
+    mov     w0, #MSG_HELP
+    bl      _capy_msg
     bl      _cb_puts_err
     mov     w0, #2
     b       .Lexit
 
 .Lcmd_help:
-    adrp    x0, L_usage@PAGE
-    add     x0, x0, L_usage@PAGEOFF
+    mov     w0, #MSG_HELP
+    bl      _capy_msg
     bl      _cb_out
     mov     w0, #0
     b       .Lexit
@@ -161,8 +163,8 @@ _main:
     b       .Lexit
 
 .Lnot_running:
-    adrp    x0, L_msg_down@PAGE
-    add     x0, x0, L_msg_down@PAGEOFF
+    mov     w0, #MSG_DOWN
+    bl      _capy_msg
     bl      _cb_puts_err
     mov     w0, #1
     b       .Lexit
@@ -184,8 +186,8 @@ _main:
     sub     w21, w21, #1
     cbnz    w21, 1b
 2:
-    adrp    x0, L_msg_stopped@PAGE
-    add     x0, x0, L_msg_stopped@PAGEOFF
+    mov     w0, #MSG_STOPPED
+    bl      _capy_msg
     bl      _cb_note
     mov     w0, #0
     b       .Lexit
@@ -256,8 +258,8 @@ _main:
     bl      _cb_utoa
     mov     x19, x0                     // digit count
 
-    adrp    x0, L_msg_started@PAGE
-    add     x0, x0, L_msg_started@PAGEOFF
+    mov     w0, #MSG_STARTED
+    bl      _capy_msg
     bl      _cb_out
     add     x0, sp, #32
     mov     x1, x19
@@ -269,28 +271,28 @@ _main:
     b       .Lexit
 
 .Lstart_slow:
-    adrp    x0, L_msg_slow@PAGE
-    add     x0, x0, L_msg_slow@PAGEOFF
+    mov     w0, #MSG_SLOW
+    bl      _capy_msg
     bl      _cb_puts_err
     mov     w0, #1
     b       .Lexit
 
 .Lstart_running:
-    adrp    x0, L_msg_up@PAGE
-    add     x0, x0, L_msg_up@PAGEOFF
+    mov     w0, #MSG_UP
+    bl      _capy_msg
     bl      _cb_puts_err
     mov     w0, #0
     b       .Lexit
 
 .Lstart_no_kernel:
-    adrp    x0, L_msg_nokernel@PAGE
-    add     x0, x0, L_msg_nokernel@PAGEOFF
+    mov     w0, #MSG_NOKERNEL
+    bl      _capy_msg
     bl      _cb_puts_err
     adrp    x0, _capy_kernel_path@PAGE
     add     x0, x0, _capy_kernel_path@PAGEOFF
     bl      _cb_line
-    adrp    x0, L_msg_kernel_hint@PAGE
-    add     x0, x0, L_msg_kernel_hint@PAGEOFF
+    mov     w0, #MSG_KERNEL_HINT
+    bl      _capy_msg
     bl      _cb_note
     mov     w0, #1
     b       .Lexit

@@ -59,7 +59,7 @@
 <p>One run on an Apple M2, macOS 26.7.2, arm64:</p>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>binary, signed</td><td>117 KiB</td></tr><tr><td>static memory reserved (<code>.bss</code>)</td><td>1,067 KiB</td></tr><tr><td>idle resident set, daemon running</td><td>1 MiB</td></tr><tr><td>daemon ready after <code>start</code></td><td>102 ms</td></tr><tr><td><code>capybara status</code> round trip</td><td>7.3 ms, including process spawn</td></tr><tr><td>proxy throughput</td><td>680–824 MiB/s</td></tr></tbody></table>
 <h2 id="tests">Tests</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>unit checks</td><td>36, no failures</td></tr><tr><td>integration checks</td><td>42, no failures</td></tr><tr><td>proxy self-test</td><td>3 checks</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>unit checks</td><td>36, no failures</td></tr><tr><td>integration checks</td><td>47, no failures</td></tr><tr><td>proxy self-test</td><td>3 checks</td></tr></tbody></table>
 <p><code>make test</code> runs both suites. The unit layer links against the real objects, so a broken <code>memcpy</code> fails there rather than in a daemon that stops answering.</p>
 <h2 id="what-the-throughput-figure-is">What the throughput figure is</h2>
 <p><code>capybara bench</code> writes a chunk to a socketpair, runs the real <code>capy_fill</code> and <code>capy_flush</code> over the ring, and reads it back on the other side. It measures this:</p>

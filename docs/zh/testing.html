@@ -55,10 +55,10 @@
     <article>
 <h1 id="测试">测试</h1>
 <pre><code>make test</code></pre>
-<p>78 项检查，分三层。</p>
+<p>83 项检查，分三层。</p>
 <p><img src="../images/test-suite.png" alt="测试套件：单元测试与集成测试"></p>
 <h2 id="覆盖了什么">覆盖了什么</h2>
-<table><thead><tr><th>层次</th><th>数量</th><th>覆盖内容</th></tr></thead><tbody><tr><td>单元测试 <code>tests/unit.c</code></td><td>36</td><td>基础函数，链接真实目标文件</td></tr><tr><td>集成测试 <code>tests/run.sh</code></td><td>42</td><td>二进制本身的行为</td></tr><tr><td>CLI 表面</td><td>7</td><td>version、help、未知命令、无命令</td></tr><tr><td>路径</td><td>2</td><td><code>$HOME/.capybara</code> 是否创建、权限是否 0700</td></tr><tr><td>数据面</td><td>4</td><td><code>capybara selftest</code>，双向传输与字节统计</td></tr><tr><td>控制面（未启动）</td><td>3</td><td>status / ps / stop 在没有守护进程时退出码为 1</td></tr><tr><td>内核校验</td><td>2</td><td>非内核文件被拒绝，并给出预期提示</td></tr><tr><td>守护进程生命周期</td><td>22</td><td>启动、重复启动、两个套接字、pid 文件、status 字段、ps、stat 字段、<code>--stat</code>、停止、清理、停止后再查</td></tr><tr><td>日志</td><td>2</td><td>启动行存在、<code>--no-vm</code> 被记录</td></tr></tbody></table>
+<table><thead><tr><th>层次</th><th>数量</th><th>覆盖内容</th></tr></thead><tbody><tr><td>单元测试 <code>tests/unit.c</code></td><td>36</td><td>基础函数，链接真实目标文件</td></tr><tr><td>集成测试 <code>tests/run.sh</code></td><td>47</td><td>二进制本身的行为</td></tr><tr><td>CLI 表面</td><td>7</td><td>version、help、未知命令、无命令</td></tr><tr><td>路径</td><td>2</td><td><code>$HOME/.capybara</code> 是否创建、权限是否 0700</td></tr><tr><td>数据面</td><td>4</td><td><code>capybara selftest</code>，双向传输与字节统计</td></tr><tr><td>控制面（未启动）</td><td>3</td><td>status / ps / stop 在没有守护进程时退出码为 1</td></tr><tr><td>内核校验</td><td>2</td><td>非内核文件被拒绝，并给出预期提示</td></tr><tr><td>守护进程生命周期</td><td>22</td><td>启动、重复启动、两个套接字、pid 文件、status 字段、ps、stat 字段、<code>--stat</code>、停止、清理、停止后再查</td></tr><tr><td>日志</td><td>2</td><td>启动行存在、<code>--no-vm</code> 被记录</td></tr><tr><td>多语言</td><td>5</td><td><code>LANG=en</code> 英文帮助、<code>LANG=zh</code> 中文帮助、错误信息本地化、未设置时按设备语言</td></tr></tbody></table>
 <h2 id="单元测试测什么">单元测试测什么</h2>
 <p><code>tests/unit.c</code> 链接的是真实的目标文件，不是用 C 重写一遍 —— 汇编写错了它就挂。</p>
 <ul><li><code>memcpy</code> 在 0 到 100 每一种长度上都精确，且不越界写</li><li><code>strlcpy</code> 在截断时仍然以 NUL 结尾，只留一个字节时也一样</li><li><code>utoa</code> 与 <code>snprintf</code> 对拍 11 个值，包含 <code>UINT64_MAX</code></li><li><code>atou</code> 遇到换行停止</li><li>环形缓冲区：回绕后顺序不变、区间在缓冲区末尾被正确截断、满了不覆盖、reset 清空</li></ul>
