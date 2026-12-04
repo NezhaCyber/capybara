@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running a project with a Dockerfile and docker-compose — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="compose.html">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="compose.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
+    <nav>
+        <div class="nav-group">
+        <span class="nav-title">Start</span>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="compose.html" class="active">Dockerfile & compose</a>
+        <a href="comparison.html">Compared to Colima</a>
+        <a href="compatibility.html">Compatibility</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Reference</span>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="benchmarks.html">Measurements</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
+        <a href="contributing.html">Contributing</a>
+        <a href="code-of-conduct.html">Code of conduct</a>
+        <a href="security.html">Security</a>
+        <a href="support.html">Support</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="running-a-project-with-a-dockerfile-and-docker-compose">Running a project with a Dockerfile and docker-compose</h1>
+<p>A project with a <code>Dockerfile</code> and a <code>docker-compose.yml</code> needs one thing from the host: a Docker endpoint that can build and run it. This page is about where that stands.</p>
+<h2 id="today-it-does-not-work">Today: it does not work</h2>
+<pre><code>$ capybara start
+capybara: no initramfs, so the guest has nothing to exec; it will boot a kernel
+          and panic. There is no guest userspace yet -- see docs/comparison.md
+capybara: started, pid 40231
+
+$ docker compose up --build
+error during connect: ... EOF</code></pre>
+<p>The proxy accepts the connection, finds no guest on the other side, and closes it. Everything up to that point is real and tested; nothing beyond it exists.</p>
+<p>Three things are missing, and all of them are the guest:</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>initramfs with <code>/init</code></td><td>the kernel boots into nothing</td></tr><tr><td>containerd or dockerd in the guest</td><td>nothing to receive the build</td></tr><tr><td>a network device on the VM</td><td>no registry, no DNS, no package downloads</td></tr></tbody></table>
+<p>The VM configuration has a serial console, a virtiofs share and a vsock socket. It has no NIC, so even a guest with a working engine could not pull a base image.</p>
+<h2 id="the-flow-this-is-being-built-for">The flow this is being built for</h2>
+<p>The target is the same shape as Colima, with no setup step:</p>
+<pre><code>$ capybara start
+  downloading guest image ............ 68 MiB
+  creating disk ...................... 20 GiB
+  booting ............................. 3.1 s
+  waiting for the engine .............. 0.8 s
+  DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
+
+$ cd ~/projects/my-service
+$ docker compose up --build</code></pre>
+<p>For that to be true, <code>capybara start</code> has to do what it does not do yet:</p>
+<ol><li>fetch or build a guest image, and cache it under <code>~/.capybara</code></li><li>create or resize the disk image</li><li>boot the VM and wait until the container engine answers over vsock</li><li>only then report started, and set the Docker context</li></ol>
+<p>Step 4 is the one that matters for the user experience: <code>start</code> returning before the engine is ready is how you get <code>docker compose up</code> racing a boot.</p>
+<h2 id="what-to-use-in-the-meantime">What to use in the meantime</h2>
+<p>Colima, and this is not a joke at its expense — it does the job today:</p>
+<pre><code>brew install colima docker docker-compose
+colima start
+cd ~/projects/my-service
+docker compose up --build</code></pre>
+<p>Capybara is not a drop-in replacement for that yet. When it is, the commands in this section will be identical apart from the first line.</p>
+<h2 id="what-has-to-be-built-in-order">What has to be built, in order</h2>
+<ol><li>link <code>guest/init.s</code>, package an initramfs, boot until it prints over vsock</li><li>add a network device and a minimal guest userspace with an engine</li><li>provisioning: image, disk, boot, wait, context — the step that makes</li></ol>
+<p><code>capybara start</code> enough on its own</p>
+<p>Until step 1 lands, this page is a specification rather than a guide. It is linked from the error message the CLI prints, so nobody has to guess why their compose project does not run.</p>
+    </article>
+    <footer>
+      <span>capybara</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

@@ -95,6 +95,15 @@ printf 'this is not a kernel' >"$HOME/.capybara/vmlinuz"
 [ $? -eq 1 ] && ok "start rejects a non-kernel file" || bad "start accepted a bogus kernel"
 check_grep 'no kernel image at' "error names the kernel path" /tmp/capy-test-err
 
+echo "# guest readiness"
+# the stub kernel satisfies the start-time check so the initramfs warning is
+# actually reached
+printf '\037\213\010\000' >"$HOME/.capybara/vmlinuz"
+LANG=en_US.UTF-8 "$BIN" start --no-vm >/dev/null 2>/tmp/capy-test-err
+check_grep 'no initramfs' "start says why the guest will panic" /tmp/capy-test-err
+"$BIN" stop >/dev/null 2>&1
+sleep 1
+
 echo "# daemon lifecycle"
 # gzip magic is enough for the sanity check; --no-vm skips the guest entirely
 printf '\037\213\010\000' >"$HOME/.capybara/vmlinuz"

@@ -11,7 +11,7 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
   <img src="https://img.shields.io/badge/language-ARM64%20Assembly-ff6600?style=for-the-badge" alt="Language">
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
-  <img src="https://img.shields.io/badge/checks-83%20passing-2ea44f?style=for-the-badge" alt="Tests">
+  <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
 </p>
 
@@ -174,12 +174,12 @@ tools/          site generator, terminal capture and image renderer
 make test
 ```
 
-83 checks, two layers:
+84 checks, two layers:
 
 | Layer | Count | Covers |
 | --- | --- | --- |
 | `tests/unit.c` | 36 | the primitives, linked against the real objects: `memcpy` at every length 0–100, `strlcpy` truncation, `utoa` against `snprintf`, ring wraparound and span clamping |
-| `tests/run.sh` | 47 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
+| `tests/run.sh` | 48 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
 
 `make qa` runs both suites plus the measurements: 117 KiB binary, 1 MiB resident
 when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and
@@ -201,6 +201,7 @@ step needed to read it, served straight out of the repository.
 | [Install](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, releases |
 | [Platforms](docs/platforms.md) | macOS only, and what Linux or Windows would cost |
 | [Compared to Colima](docs/comparison.md) | feature by feature, including what is missing |
+| [Dockerfile & compose](docs/compose.md) | what happens today, and the flow being built |
 | [Compatibility](docs/compatibility.md) | what has been run, what is expected, what is untested |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |

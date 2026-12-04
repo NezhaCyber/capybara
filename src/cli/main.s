@@ -225,6 +225,18 @@ _main:
     b       .Lstart_no_kernel
 1:
 
+    // Without an initramfs the kernel boots into a panic. That is a fact about
+    // this build, not about the user's project, so say it before forking.
+    adrp    x9, _capy_initrd_path@PAGE
+    add     x9, x9, _capy_initrd_path@PAGEOFF
+    mov     x0, x9
+    mov     w1, #R_OK
+    bl      _access
+    cbz     w0, 1f
+    mov     w0, #MSG_NO_INITRD
+    bl      _capy_msg
+    bl      _cb_note
+1:
     adrp    x0, L_flag_fg@PAGE
     add     x0, x0, L_flag_fg@PAGEOFF
     bl      _capy_flag_present

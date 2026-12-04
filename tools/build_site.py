@@ -62,6 +62,12 @@ PAGE_SET = [
         "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
     },
     {
+        "key": "compose",
+        "group": "Start",
+        "en": ("docs/compose.md", "compose.html", "Dockerfile & compose"),
+        "zh": None,
+    },
+    {
         "key": "comparison",
         "group": "Start",
         "en": ("docs/comparison.md", "comparison.html", "Compared to Colima"),

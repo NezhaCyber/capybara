@@ -129,6 +129,8 @@ msg_en:
     .quad   L_en_nokernel
     .quad   L_en_hint
     .quad   L_en_unknown
+    .quad   L_en_noinitrd
+    .quad   L_en_noinitrd
 
 msg_zh:
     .quad   L_zh_help
@@ -140,6 +142,8 @@ msg_zh:
     .quad   L_zh_nokernel
     .quad   L_zh_hint
     .quad   L_zh_unknown
+    .quad   L_zh_noinitrd
+    .quad   L_zh_noinitrd
 
 .section __TEXT,__const
 .p2align 3
@@ -168,7 +172,9 @@ L_zh_nokernel:  .asciz "capybara: 找不到内核镜像："
 L_en_hint:      .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
 L_zh_hint:      .asciz "需要一个 arm64 Image、EFI-stub 内核或 gzip 压缩包；用 --kernel PATH 指定"
 L_en_unknown:   .asciz "capybara: unknown command: "
+L_en_noinitrd:  .asciz "no initramfs, so the guest has nothing to exec; it will boot a kernel and panic. There is no guest userspace yet -- see docs/comparison.md"
 L_zh_unknown:   .asciz "capybara: 未知命令："
+L_zh_noinitrd:  .asciz "没有 initramfs，访客机里没有可执行的东西，内核会起来然后 panic。访客机用户态还不存在 —— 见 docs/comparison.md"
 
 // ---------------------------------------------------------------------------
 .bss

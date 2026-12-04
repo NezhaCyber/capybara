@@ -11,8 +11,9 @@
 .equ MSG_STOPPED,       5
 .equ MSG_NOKERNEL,      6
 .equ MSG_KERNEL_HINT,   7
-.equ MSG_UNKNOWN,       8
-.equ MSG_COUNT,         9
+.equ MSG_UNKNOWN,      8
+.equ MSG_NO_INITRD,     9
+.equ MSG_COUNT,         10
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1

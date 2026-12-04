@@ -167,12 +167,12 @@ tools/          站点生成器、终端录制与图片渲染
 make test
 ```
 
-83 项检查，两层：
+84 项检查，两层：
 
 | 层次 | 数量 | 覆盖什么 |
 | --- | --- | --- |
 | `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
-| `tests/run.sh` | 47 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
+| `tests/run.sh` | 48 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
 
 `make qa` 会把两套测试和实测数据一起跑一遍：117 KiB 二进制、空闲 1 MiB 常驻、
 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在
@@ -194,6 +194,7 @@ make test
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
 | [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
 | [与 Colima 对比](docs/comparison.md) | 逐项对比，包括还没做的部分 |
+| [Dockerfile 与 compose](docs/compose.md) | 今天会发生什么，以及正在做的流程 |
 | [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
