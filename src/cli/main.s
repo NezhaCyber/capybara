@@ -570,7 +570,7 @@ L_verb_ps:      .asciz "PS"
 L_verb_stat:    .asciz "STAT"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.0\n"
+L_version:      .asciz "capybara 0.1.1\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
 
