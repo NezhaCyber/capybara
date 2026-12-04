@@ -16,9 +16,14 @@ capybara start
  exit 0                               write pid file, run the loop
 ```
 
-`capybara start` never re-execs itself. The fork happens before any
-Objective-C object exists or any dispatch queue is created, so the child starts
-from a clean slate and builds the VM itself.
+`capybara start` forks and then **execs itself as `__daemon`**. The exec is not
+decoration: a forked child inherits a mach task and a Foundation runtime that
+Virtualization.framework refuses to start in, and it fails with a bare
+`VZErrorDomain Code=1`. Only a process that never forked can own a VM.
+
+The configuration travels to the exec'd process as argv (`--kernel`, `--initrd`,
+`--cpus`, `--memory`, `--no-vm`), so the daemon re-parses it through the same
+code path the user's command used.
 
 Inside the daemon there is exactly one thread of ours. The kqueue loop owns it.
 Virtualization.framework gets its own serial dispatch queue

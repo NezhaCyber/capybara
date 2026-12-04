@@ -1,11 +1,9 @@
 // daemon.s -- everything between "the user typed start" and "there is a
 // process with a pid file".
 //
-// The daemon does not re-exec itself. It forks once, the parent leaves, and the
-// child carries on inside the same address space. That works because the fork
-// happens before anything Objective-C has started a thread: no dispatch queues
-// exist yet, no Virtualization objects have been built, so the child is free to
-// create them from scratch.
+// The path that mattered is in spawn.s: the daemon is fork+exec, because a
+// forked child cannot own a Virtualization.framework VM. The older
+// fork-and-continue helper is kept for reference but nothing calls it.
 //
 // stdout and stderr go to $HOME/.capybara/capybara.log, because a VM that
 // refuses to boot after the terminal has closed is otherwise a silent failure.
@@ -358,3 +356,4 @@ L_path_long:    .asciz "socket path too long for sun_path"
 .p2align 3
 .globl  _capy_stop
 _capy_stop:     .space 4
+

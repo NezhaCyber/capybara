@@ -263,7 +263,22 @@ _main:
     bl      _capy_flag_present
     cbnz    w0, .Lstart_foreground
 
-    bl      _capy_daemonize
+    // decimal copies so the exec'd daemon re-parses the same configuration
+    adrp    x9, _capy_cpu_count@PAGE
+    add     x9, x9, _capy_cpu_count@PAGEOFF
+    ldr     w0, [x9]
+    adrp    x1, _capy_cpu_str@PAGE
+    add     x1, x1, _capy_cpu_str@PAGEOFF
+    bl      _cb_utoa
+
+    adrp    x9, _capy_mem_mb@PAGE
+    add     x9, x9, _capy_mem_mb@PAGEOFF
+    ldr     w0, [x9]
+    adrp    x1, _capy_mem_str@PAGE
+    add     x1, x1, _capy_mem_str@PAGEOFF
+    bl      _cb_utoa
+
+    bl      _capy_spawn_daemon
     cmp     w0, #0
     b.gt    .Lstart_parent
 

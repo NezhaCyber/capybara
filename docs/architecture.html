@@ -66,7 +66,8 @@
  wait up to 2 s for the                setsid(), stdin /dev/null,
  control socket, print the pid,        stdout+stderr -&gt; capybara.log,
  exit 0                               write pid file, run the loop</code></pre>
-<p><code>capybara start</code> never re-execs itself. The fork happens before any Objective-C object exists or any dispatch queue is created, so the child starts from a clean slate and builds the VM itself.</p>
+<p><code>capybara start</code> forks and then <strong>execs itself as <code>__daemon</code></strong>. The exec is not decoration: a forked child inherits a mach task and a Foundation runtime that Virtualization.framework refuses to start in, and it fails with a bare <code>VZErrorDomain Code=1</code>. Only a process that never forked can own a VM.</p>
+<p>The configuration travels to the exec'd process as argv (<code>--kernel</code>, <code>--initrd</code>, <code>--cpus</code>, <code>--memory</code>, <code>--no-vm</code>), so the daemon re-parses it through the same code path the user's command used.</p>
 <p>Inside the daemon there is exactly one thread of ours. The kqueue loop owns it. Virtualization.framework gets its own serial dispatch queue (<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>) and runs completion blocks on libdispatch's worker threads. No pthreads are created by Capybara.</p>
 <p>The consequence worth stating plainly: <strong>the connection table is only mutated on the kqueue thread.</strong> The VM completion block never touches it beyond storing a file descriptor and a state word, then ringing the doorbell.</p>
 <pre><code>VZ dispatch queue            kqueue thread
