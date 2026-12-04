@@ -1,0 +1,47 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # macos-14 and later are arm64; macos-13 is still x86_64 and cannot run
+    # Virtualization.framework, so it is not an option here.
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: toolchain
+        run: |
+          clang --version
+          sw_vers
+
+      - name: build
+        run: make host
+
+      - name: sign with the virtualization entitlement
+        run: make sign
+
+      - name: guest objects assemble
+        run: make guest-obj
+
+      - name: generated docs are up to date
+        run: make site-check
+
+      - name: test
+        run: make test
+
+      - name: package
+        run: make dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-arm64
+          path: build/dist/*.tar.gz
+          if-no-files-found: error

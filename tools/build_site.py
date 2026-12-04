@@ -26,6 +26,7 @@ DOCS = ROOT / "docs"
 # (source markdown, output html, nav label)
 PAGES = [
     ("README.md", "index.html", "Overview"),
+    ("docs/install.md", "install.html", "Install"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/protocol.md", "protocol.html", "Protocol"),
     ("docs/building.md", "building.html", "Building"),

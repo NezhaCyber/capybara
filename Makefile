@@ -26,7 +26,13 @@ GUEST_BIN := $(BUILD)/guest/init
 
 LD_LLD    := $(shell command -v ld.lld 2>/dev/null)
 
-.PHONY: all host guest guest-obj sign test shots site site-check clean install
+# Single source of truth for the version is the string the binary reports; the
+# release workflow refuses to publish a tag that disagrees with it.
+VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9.]*' | head -1)
+DIST      := build/dist
+DIST_NAME := capybara-$(VERSION)-arm64
+
+.PHONY: all host guest guest-obj sign test shots site site-check clean install version dist
 
 all: host
 
@@ -89,3 +95,15 @@ clean:
 install: $(BIN)
 	install -d $(DESTDIR)/usr/local/bin
 	install -m 0755 $(BIN) $(DESTDIR)/usr/local/bin/capybara
+
+version:
+	@echo $(VERSION)
+
+# The release tarball: the signed binary, the entitlements it was signed with,
+# and the readme. SHA256SUMS is what install.sh and the formula check against.
+dist: $(BIN)
+	@mkdir -p $(DIST)/$(DIST_NAME)/bin
+	@cp $(BIN) $(DIST)/$(DIST_NAME)/bin/capybara
+	@cp capybara.entitlements README.md $(DIST)/$(DIST_NAME)/
+	@tar -czf $(DIST)/$(DIST_NAME).tar.gz -C $(DIST) $(DIST_NAME)
+	@cd $(DIST) && shasum -a 256 $(DIST_NAME).tar.gz > SHA256SUMS && cat SHA256SUMS

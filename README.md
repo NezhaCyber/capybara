@@ -50,6 +50,16 @@ environmental rather than code:
 2. **A kernel.** An arm64 `Image`, an EFI-stub kernel or a gzip archive at
    `$HOME/.capybara/vmlinuz`, or wherever `--kernel` points.
 
+## Install
+
+```
+brew tap NezhaCyber/tap
+brew install capybara
+```
+
+Or take the release tarball, or build it yourself — [docs/install.md](docs/install.md)
+covers all three, the Gatekeeper story, and why there is no `apt` package.
+
 ## Quickstart
 
 ```
@@ -133,6 +143,7 @@ src/sys/        mem/str, logging, paths, variadic libc shims
 src/common/     struct offsets and constants
 guest/init.s    Linux arm64 PID 1: mounts, vsock listener, relay
 docs/           markdown sources and the generated site (index.html + assets/)
+packaging/      install script and the Homebrew formula
 tools/          site generator, terminal capture and image renderer
 ```
 
@@ -144,6 +155,7 @@ markdown, `make site-check` fails when a page has drifted from its source.
 
 | | |
 | --- | --- |
+| [docs/install.md](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, cutting a release |
 | [docs/architecture.md](docs/architecture.md) | process model, state machine, data path, event tagging, memory |
 | [docs/protocol.md](docs/protocol.md) | control verbs, data socket, guest wire format, exit codes |
 | [docs/building.md](docs/building.md) | toolchain, linker symbols, signing, kernel image, troubleshooting |

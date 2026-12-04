@@ -1,0 +1,81 @@
+name: release
+
+# Tag a commit and the artifact appears:
+#
+#   make version            # confirm what the binary reports
+#   git tag -a v0.1.0 -m v0.1.0
+#   git push origin v0.1.0
+#
+# The workflow refuses to publish when the tag and the version compiled into the
+# binary disagree, because a release named v0.2.0 that reports 0.1.0 is worse
+# than no release at all.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build
+        run: make host
+
+      - name: sign with the virtualization entitlement
+        run: make sign
+
+      - name: tag matches the compiled version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          built="$(./build/capybara version | awk '{print $2}')"
+          echo "tag=v$tag binary=$built"
+          if [ "$tag" != "$built" ]; then
+            echo "::error::tag v$tag does not match the built version $built"
+            echo "bump L_version in src/cli/main.s, or retag"
+            exit 1
+          fi
+
+      - name: test
+        run: make test
+
+      - name: package
+        run: make dist
+
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              build/dist/*.tar.gz build/dist/SHA256SUMS --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes \
+              build/dist/*.tar.gz build/dist/SHA256SUMS
+          fi
+
+      # The Homebrew formula builds from the source archive, so it needs that
+      # archive's hash. Printing it here saves computing it by hand every time.
+      - name: formula values
+        if: always()
+        run: |
+          url="https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz"
+          sha=$(curl -fsSL "$url" | shasum -a 256 | awk '{print $1}')
+          {
+            echo "### Homebrew formula"
+            echo '```ruby'
+            echo "url \"$url\""
+            echo "sha256 \"$sha\""
+            echo '```'
+            echo
+            echo "### Release assets"
+            echo '```'
+            cat build/dist/SHA256SUMS 2>/dev/null || true
+            echo '```'
+          } >>"$GITHUB_STEP_SUMMARY"
