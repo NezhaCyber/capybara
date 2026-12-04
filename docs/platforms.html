@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platforms — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/platforms.html">简体中文</a></div>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html" class="active">Platforms</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="platforms">Platforms</h1>
+<p>capybara runs on macOS on Apple Silicon, and only there. This page is about why that is a backend question rather than a packaging one, and what each extra platform would actually cost.</p>
+<h2 id="support-matrix">Support matrix</h2>
+<table><thead><tr><th>Host</th><th>Hypervisor API</th><th>Event loop</th><th>Unix sockets</th><th>Status</th></tr></thead><tbody><tr><td>macOS arm64</td><td>Virtualization.framework</td><td>kqueue</td><td><code>AF_UNIX</code></td><td><strong>shipped</strong></td></tr><tr><td>Linux x86_64 / arm64</td><td>KVM (<code>/dev/kvm</code> ioctls)</td><td>epoll</td><td><code>AF_UNIX</code></td><td>not implemented</td></tr><tr><td>Windows 11 arm64 / x64</td><td>WHPX</td><td>IOCP or select</td><td>named pipes</td><td>not implemented</td></tr></tbody></table>
+<h2 id="why-linux-is-not-a-rebuild">Why Linux is not a rebuild</h2>
+<p>The host half of this program is a virtual machine monitor. On macOS the entire hypervisor is a framework you call with messages; on Linux it is an ioctl protocol you implement:</p>
+<table><thead><tr><th>Job</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>create a VM</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>map guest memory</td><td>a property on the configuration</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>run a vcpu</td><td>the framework's own thread</td><td><code>mmap</code> the vcpu, then <code>ioctl(KVM_RUN)</code> in a loop and decode every exit reason</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>a user-space virtio device: queue pairs, descriptors, a <code>vhost-vsock</code> or hand-rolled transport</td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>, the FUSE-over-virtio protocol, and a daemon to talk to</td></tr><tr><td>guest console</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>another virtio device</td></tr></tbody></table>
+<p>Everything in the right-hand column is work this repository has not done. The macOS backend is roughly 3,600 lines of assembly across <code>src/vmm</code> and <code>src/net</code>; a KVM backend is another one of those, not a recompile.</p>
+<p>Windows is the same story with WHPX and Hyper-V instead of KVM, plus a different process, socket and console model.</p>
+<blockquote><p>There is a second reason nobody should want this on Linux: Linux already runs Linux containers natively. The wrapper stack this project exists to slim down — VM, supervisor, socket forwarder — does not exist there. A daemon on Linux would be competing with <code>dockerd</code> running on the bare kernel, which is faster than anything a VM can offer.</p></blockquote>
+<h2 id="what-is-portable-today">What is portable today</h2>
+<table><thead><tr><th>Module</th><th>Portable</th><th>Becomes</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>, <code>src/net/ringbuf.s</code>, <code>src/cli/argv.s</code></td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/daemon/ipc.s</code> (control protocol)</td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>no</td><td>epoll on Linux, IOCP on Windows</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>no</td><td><code>fork</code> on Linux, <code>CreateProcess</code> on Windows</td></tr><tr><td><code>src/vmm/*</code></td><td>no</td><td>a new backend per platform</td></tr></tbody></table>
+<p>The seam is written down in <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>, which lists the nine entry points a backend must provide.</p>
+<h2 id="the-realistic-path-to-apt-and-choco">The realistic path to <code>apt</code> and <code>choco</code></h2>
+<p>A package manager can only install something that runs. There are two artifacts that would make sense before a full port:</p>
+<ol><li><strong>A client.</strong> Split the CLI into a portable binary that speaks the control</li></ol>
+<p>protocol to a daemon running on a Mac, over TCP or SSH. The protocol is one line of text per connection, so the client is small — tens of KiB, no hypervisor, no guest. That would give <code>apt</code>, <code>choco</code> and Termux something real: <code>capybara status --remote mac.local</code> telling you what your Mac's containers are doing.</p>
+<ol><li><strong>A KVM backend</strong>, which is the actual port, and a much bigger project.</li></ol>
+<p>The client needs two things that do not exist yet: a network transport in the daemon (it listens on a unix socket today), and a syscall shim, because this codebase calls <code>libSystem</code> and a Linux build would map the same symbols onto <code>svc #0</code>.</p>
+<h2 id="what-a-linux-package-would-contain-when-it-exists">What a Linux package would contain, when it exists</h2>
+<pre><code>/usr/bin/capybara           the client  (or the daemon, after a KVM backend)
+/lib/systemd/system/capybara.service
+/usr/share/doc/capybara/    this documentation</code></pre>
+<p>Windows the same with a <code>.nuspec</code> for Chocolatey, an install script that puts the binary in <code>ProgramData</code>, and a service registration.</p>
+<p>Neither exists. Adding them now would ship an installer for a binary that cannot run, which is worse than shipping nothing.</p>
+<h2 id="roadmap">Roadmap</h2>
+<ol><li>macOS 1.0 — a guest that boots, and the proxy carrying Docker traffic</li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
+<p>Steps 1 and 2 are the ones that matter, and 2 is small enough to be the next thing worth building.</p>
+<h2 id="what-we-will-not-do">What we will not do</h2>
+<p>Ship an <code>apt</code> or <code>choco</code> package that installs a binary which fails on first run. If <code>brew install capybara</code> works and <code>apt install capybara</code> refuses with a clear reason, that is the honest pair of outcomes.</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

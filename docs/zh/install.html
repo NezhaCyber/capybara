@@ -22,6 +22,7 @@
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
         <a href="install.html" class="active">安装</a>
+        <a href="platforms.html">平台</a>
         <a href="architecture.html">架构</a>
         <a href="../protocol.html">Protocol <span class="en">EN</span></a>
         <a href="../building.html">Building <span class="en">EN</span></a>
@@ -77,7 +78,7 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p><code>install.sh</code> 会帮你做这一步。Homebrew 不需要，因为它是从源码编译的。</p>
 <p>真正的公证需要 Developer ID 证书和 Apple 账号。如果哪天这个项目要发给"不该读 这一节"的人，那就是要改的地方 —— 发布流程里签名那一步已经是独立的，替换掉就行。</p>
 <h2 id="我们不发布的包">我们不发布的包</h2>
-<table><thead><tr><th>包管理器</th><th>为什么不行</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标</td></tr><tr><td>Chocolatey、winget、scoop</td><td>同理，Windows 上没有</td></tr><tr><td>MacPorts、Nix</td><td>可行，都会像 Homebrew formula 一样从源码编译；目前还没有</td></tr></tbody></table>
+<table><thead><tr><th>包管理器</th><th>为什么不行</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见<a href="../platforms.html">平台支持</a></td></tr><tr><td>Chocolatey、winget、scoop</td><td>同理，Windows 上没有</td></tr><tr><td>MacPorts、Nix</td><td>可行，都会像 Homebrew formula 一样从源码编译；目前还没有</td></tr></tbody></table>
 <p>访客机也不是拿来装的东西。<code>guest/init.s</code> 编译成启动虚拟机用的 initramfs，它 从来不在宿主机上运行。</p>
 <h3 id="termux-与-android">Termux 与 Android</h3>
 <p>Termux 是 Linux arm64 用户态，capybara 的访客机那一半也是 Linux arm64，所以 误会很好理解 —— 但宿主这一半驱动的是 Virtualization.framework，而它只存在于 macOS。Android 上没有这个项目能驱动的 VMM，所以那边没有守护进程可装，安装脚本 也会主动拒绝，而不是留一个跑不起来的二进制。</p>

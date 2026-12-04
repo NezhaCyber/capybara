@@ -7,6 +7,11 @@
 # The guest half only builds where an ELF linker exists. Apple ships ld64, not
 # lld, so `make guest` is opt-in and skips with a note otherwise.
 
+# Only the macOS backend exists. Building the host half anywhere else produces a
+# Mach-O image that cannot run, so the build stops here instead. See
+# docs/platforms.md for what a Linux or Windows backend would require.
+UNAME_S   := $(shell uname -s)
+
 CC        := clang
 ARCH      := arm64
 BUILD     := build
@@ -36,7 +41,15 @@ DIST_NAME := capybara-$(VERSION)-arm64
 
 all: host
 
+ifeq ($(UNAME_S),Darwin)
 host: $(BIN)
+else
+host:
+	@echo "capybara: the host half needs macOS; this machine is $(UNAME_S)." >&2
+	@echo "           Virtualization.framework has no equivalent here." >&2
+	@echo "           docs/platforms.md explains what a port would take." >&2
+	@exit 1
+endif
 
 $(BUILD)/host/%.o: src/%.s
 	@mkdir -p $(dir $@)

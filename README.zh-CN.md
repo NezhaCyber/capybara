@@ -108,7 +108,8 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 
 > **平台。** 需要 Apple Silicon、macOS 13 以上。宿主这一半依赖
 > Virtualization.framework，别处没有这个框架。Termux、Linux、Windows 都不支持
-> —— [docs/install.zh-CN.md](docs/install.zh-CN.md) 里写了原因，而不是含糊带过。
+> —— [docs/platforms.zh-CN.md](docs/platforms.zh-CN.md) 写清楚了移植一个平台到底
+> 要多少工作量，以及为什么今天发一个 `apt` 包等于骗人。
 
 ## 🚀 快速开始
 
@@ -173,6 +174,7 @@ make test
 | --- | --- |
 | [为什么](docs/why.zh-CN.md) | 问题是什么，守护进程到底应该有多重 |
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
+| [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
 | [构建](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |

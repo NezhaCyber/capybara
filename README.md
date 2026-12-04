@@ -114,8 +114,8 @@ the quarantine bit that an ad-hoc signed binary needs.
 
 > **Platform.** Apple Silicon, macOS 13 or newer. The host half needs
 > Virtualization.framework, which exists nowhere else. Termux, Linux and Windows
-> are not supported — [docs/install.md](docs/install.md#what-we-do-not-ship)
-> explains why instead of leaving it implied.
+> are not supported — [docs/platforms.md](docs/platforms.md) explains what a
+> port would actually take, and why an `apt` package would be a lie today.
 
 ## 🚀 Quickstart
 
@@ -180,6 +180,7 @@ step needed to read it, served straight out of the repository.
 | --- | --- |
 | [Why](docs/why.md) | the problem, and what we think the daemon should weigh |
 | [Install](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, releases |
+| [Platforms](docs/platforms.md) | macOS only, and what Linux or Windows would cost |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |
 | [Building](docs/building.md) | toolchain, signing, kernel image, CI runners |

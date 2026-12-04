@@ -22,6 +22,7 @@
         <a href="index.html" class="active">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
@@ -90,7 +91,7 @@ brew install capybara</code></pre>
 <pre><code class="language-sh"># or, straight from a release
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>The installer verifies the published SHA-256 before it runs anything, and clears the quarantine bit that an ad-hoc signed binary needs.</p>
-<blockquote><p><strong>Platform.</strong> Apple Silicon, macOS 13 or newer. The host half needs Virtualization.framework, which exists nowhere else. Termux, Linux and Windows are not supported — <a href="install.html#what-we-do-not-ship">docs/install.md</a> explains why instead of leaving it implied.</p></blockquote>
+<blockquote><p><strong>Platform.</strong> Apple Silicon, macOS 13 or newer. The host half needs Virtualization.framework, which exists nowhere else. Termux, Linux and Windows are not supported — <a href="platforms.html">docs/platforms.md</a> explains what a port would actually take, and why an <code>apt</code> package would be a lie today.</p></blockquote>
 <h2 id="quickstart">🚀 Quickstart</h2>
 <pre><code class="language-sh">capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
 
@@ -121,7 +122,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 35 integration checks"></p>
 <h2 id="documentation">📚 Documentation</h2>
 <p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML and CSS, no build step needed to read it, served straight out of the repository.</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr></tbody></table>
 <p>中文文档：<a href="zh/index.html">README.zh-CN.md</a> · <a href="zh/index.html">docs/zh/index.html</a></p>
 <h2 id="author">👤 Author</h2>
 <p><strong>钟智强 / ctkqiang</strong></p>

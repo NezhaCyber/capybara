@@ -22,6 +22,7 @@
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html" class="active">Install</a>
+        <a href="platforms.html">Platforms</a>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
@@ -77,7 +78,7 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p><code>install.sh</code> does this for you. Homebrew does not need it, because it builds from source.</p>
 <p>Proper notarisation needs a Developer ID certificate and an Apple account. If this ever ships to people who should not have to read this section, that is the change to make — the release workflow already has the signing step isolated.</p>
 <h2 id="what-we-do-not-ship">What we do not ship</h2>
-<table><thead><tr><th>Manager</th><th>Why not</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target</td></tr><tr><td>Chocolatey, winget, scoop</td><td>same reason, on Windows</td></tr><tr><td>MacPorts, Nix</td><td>possible, both would build from source like the Homebrew formula; nothing exists yet</td></tr></tbody></table>
+<table><thead><tr><th>Manager</th><th>Why not</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target — <a href="platforms.html">docs/platforms.md</a> has the full argument</td></tr><tr><td>Chocolatey, winget, scoop</td><td>same reason, on Windows</td></tr><tr><td>MacPorts, Nix</td><td>possible, both would build from source like the Homebrew formula; nothing exists yet</td></tr></tbody></table>
 <p>The guest is not something you install either. <code>guest/init.s</code> compiles into the initramfs you boot the VM with; it never runs on the host.</p>
 <h3 id="termux-and-android">Termux and Android</h3>
 <p>Termux is a Linux arm64 userland. The guest half of capybara is also Linux arm64, which makes the confusion understandable — but the host half drives Virtualization.framework, and that exists only on macOS. Android has no VMM this project can talk to, so there is no daemon to install and the installer will refuse on purpose rather than leave a broken binary behind.</p>

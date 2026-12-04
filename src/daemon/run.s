@@ -7,6 +7,7 @@
 
 .include "sys.inc"
 .include "capy.inc"
+.include "platform.inc"
 
 .equ EV_BATCH, 64
 

@@ -97,7 +97,7 @@ xattr -d com.apple.quarantine /usr/local/bin/capybara
 
 | 包管理器 | 为什么不行 |
 | --- | --- |
-| `apt`、`dnf`、`pacman` | Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 |
+| `apt`、`dnf`、`pacman` | Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见[平台支持](platforms.html) |
 | Chocolatey、winget、scoop | 同理，Windows 上没有 |
 | MacPorts、Nix | 可行，都会像 Homebrew formula 一样从源码编译；目前还没有 |
 

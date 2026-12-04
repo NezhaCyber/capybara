@@ -105,7 +105,7 @@ change to make — the release workflow already has the signing step isolated.
 
 | Manager | Why not |
 | --- | --- |
-| `apt`, `dnf`, `pacman` | a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target |
+| `apt`, `dnf`, `pacman` | a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target — [docs/platforms.md](platforms.html) has the full argument |
 | Chocolatey, winget, scoop | same reason, on Windows |
 | MacPorts, Nix | possible, both would build from source like the Homebrew formula; nothing exists yet |
 

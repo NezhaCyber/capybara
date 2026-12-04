@@ -54,6 +54,11 @@ PAGE_SET = [
         "zh": ("docs/install.zh-CN.md", "zh/install.html", "安装"),
     },
     {
+        "key": "platforms",
+        "en": ("docs/platforms.md", "platforms.html", "Platforms"),
+        "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
+    },
+    {
         "key": "architecture",
         "en": ("docs/architecture.md", "architecture.html", "Architecture"),
         "zh": ("docs/architecture.zh-CN.md", "zh/architecture.html", "架构"),
