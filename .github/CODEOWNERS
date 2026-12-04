@@ -1,0 +1,31 @@
+# Reviewers requested automatically on pull requests that touch these paths.
+#
+# One owner for now. When a second maintainer exists, split by directory here
+# rather than leaving the single `*` rule in place — a catch-all owner means
+# every pull request lands on the same desk regardless of what it touches.
+
+# Default owner for everything in the tree.
+*                       @ctkqiang
+
+# Called out separately so that the intent is visible even while one person
+# owns all of it: these are the paths where a mistake costs the most.
+
+# The data path. A bug here drops or reorders bytes.
+/src/net/               @ctkqiang
+
+# The hypervisor bridge. A bug here is an out-of-bounds write into guest memory.
+/src/vmm/               @ctkqiang
+
+# Runs as PID 1 inside the guest.
+/guest/                 @ctkqiang
+
+# Release, signing and CI. A bug here ships a bad binary.
+/.github/               @ctkqiang
+/Makefile               @ctkqiang
+/packaging/             @ctkqiang
+
+# Security and conduct documents — changes to these are policy, not code.
+/SECURITY.md            @ctkqiang
+/SECURITY.zh-CN.md      @ctkqiang
+/CODE_OF_CONDUCT.md     @ctkqiang
+/CODE_OF_CONDUCT.zh-CN.md @ctkqiang
