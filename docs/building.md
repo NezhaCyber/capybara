@@ -63,6 +63,9 @@ documented here rather than left to be discovered.
 Re-signing is required after every rebuild: linking rewrites the binary and
 drops the signature.
 
+The linked binary is 98 KiB; the ad-hoc signature adds 18 KiB of code directory
+and per-page hashes, for 116 KiB on disk.
+
 ## Kernel image
 
 `start` wants an arm64 Linux kernel at `$HOME/.capybara/vmlinuz` or wherever

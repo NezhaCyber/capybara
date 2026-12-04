@@ -1,9 +1,13 @@
 # capybara
 
-Linux containers on macOS, backed by a lightweight arm64 VM. The host side is
-assembly: a Virtualization.framework VMM controller, a kqueue byte-stream proxy
-and a CLI/daemon, linked against `libSystem`, `libobjc` and
-`Virtualization.framework` with no runtime of their own.
+**Imagine the Docker daemon, but in assembly.** No Go runtime, no garbage
+collector, no wrapper binary — under 120 KiB of AArch64 between `docker ps` and
+the guest's `containerd`.
+
+The host side is a Virtualization.framework VMM controller, a kqueue byte-stream
+proxy and a CLI/daemon, linked against `libSystem`, `libobjc` and
+`Virtualization.framework` with no runtime of their own. The guest side is a
+Linux arm64 init that mounts the host share and relays vsock to the engine.
 
 ![capybara help in a terminal](docs/images/help.png)
 
