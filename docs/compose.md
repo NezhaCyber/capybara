@@ -91,6 +91,14 @@ this section will be identical apart from the first line.
 ## What has to be built, in order
 
 1. link `guest/init.s`, package an initramfs, boot until it prints over vsock
+
+   Verified starting point: the shipped kernel reports itself as
+   `6.12.117+deb13-arm64` and `socket(AF_VSOCK)` fails in the guest. Debian's
+   `linux-image-6.12.107+deb13-arm64` package (92 MB, from trixie arm64) carries
+   both `/boot/vmlinuz-...` and `/lib/modules/<ver>/kernel/net/vmw_vsock/*.ko`.
+   Shipping that kernel plus those modules in the initramfs, and calling
+   `finit_module` from `guest/init.s` before `socket()`, is the shortest route
+   to a guest that can reach the host.
 2. add a network device and a minimal guest userspace with an engine
 3. provisioning: image, disk, boot, wait, context — the step that makes
    `capybara start` enough on its own
