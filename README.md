@@ -120,11 +120,27 @@ the quarantine bit that an ad-hoc signed binary needs.
 ## 🚀 Quickstart
 
 ```sh
-capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
-
-export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
-docker run --rm alpine echo hello
+capybara start
 ```
+
+No arguments. On first run it downloads the guest image from the release, boots
+it, and starts the proxy:
+
+```
+$ capybara start
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
+
+capybara guest init: starting
+capybara guest init: mounts done
+```
+
+That last pair is this project's init running as PID 1 inside the VM. It stops
+at `AF_VSOCK` because the test kernel carries vsock as a module — the next thing
+to fix, not a design limit.
+
+`--kernel` and `--initrd` still exist for pointing at your own images.
 
 No kernel image yet? `--no-vm` brings the daemon and both sockets up without a
 guest, which is how the test suite exercises the control plane:

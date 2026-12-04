@@ -4,17 +4,25 @@ A project with a `Dockerfile` and a `docker-compose.yml` needs one thing from
 the host: a Docker endpoint that can build and run it. This page is about where
 that stands.
 
-## Today: it does not work
+## Today: the VM starts, the project does not
 
 ```
 $ capybara start
-capybara: no initramfs, so the guest has nothing to exec; it will boot a kernel
-          and panic. There is no guest userspace yet -- see docs/comparison.md
-capybara: started, pid 40231
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
+
+capybara guest init: starting
+capybara guest init: mounts done
+capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)
 
 $ docker compose up --build
 error during connect: ... EOF
 ```
+
+`start` needs no arguments now — it fetches the kernel and initramfs, boots them,
+and the guest init runs as PID 1. What it cannot do is reach the host over
+vsock, which is the remaining link before an engine can be reached.
 
 The proxy accepts the connection, finds no guest on the other side, and closes
 it. Everything up to that point is real and tested; nothing beyond it exists.

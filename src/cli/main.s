@@ -214,6 +214,27 @@ _main:
 
     bl      _capy_config_from_argv
 
+    // No kernel and no --kernel flag means a first run: fetch the guest image
+    // instead of telling the user to go find one. This is the difference
+    // between `capybara start` and a build system.
+    adrp    x9, _capy_kernel_path@PAGE
+    add     x9, x9, _capy_kernel_path@PAGEOFF
+    mov     x0, x9
+    mov     w1, #R_OK
+    bl      _access
+    cbz     w0, .Lstart_have_kernel
+
+    adrp    x0, L_flag_kernel@PAGE
+    add     x0, x0, L_flag_kernel@PAGEOFF
+    bl      _capy_flag_value
+    cbnz    x0, .Lstart_have_kernel  // they pointed at their own image
+
+    adrp    x0, L_msg_fetching@PAGE
+    add     x0, x0, L_msg_fetching@PAGEOFF
+    bl      _cb_note
+    bl      _capy_fetch_guest
+
+.Lstart_have_kernel:
     // The kernel has to be there and look like one before we fork and lose
     // the terminal: Virtualization.framework throws rather than returning an
     // error when it is handed a file that is not a kernel image.
@@ -545,6 +566,7 @@ L_msg_started:  .asciz "capybara: started, pid "
 L_msg_stopped:  .asciz "stopped"
 L_msg_nokernel: .asciz "capybara: no kernel image at "
 L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
+L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:
     .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"

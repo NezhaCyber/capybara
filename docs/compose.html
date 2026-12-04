@@ -56,14 +56,19 @@
     <article>
 <h1 id="running-a-project-with-a-dockerfile-and-docker-compose">Running a project with a Dockerfile and docker-compose</h1>
 <p>A project with a <code>Dockerfile</code> and a <code>docker-compose.yml</code> needs one thing from the host: a Docker endpoint that can build and run it. This page is about where that stands.</p>
-<h2 id="today-it-does-not-work">Today: it does not work</h2>
+<h2 id="today-the-vm-starts-the-project-does-not">Today: the VM starts, the project does not</h2>
 <pre><code>$ capybara start
-capybara: no initramfs, so the guest has nothing to exec; it will boot a kernel
-          and panic. There is no guest userspace yet -- see docs/comparison.md
-capybara: started, pid 40231
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
+
+capybara guest init: starting
+capybara guest init: mounts done
+capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)
 
 $ docker compose up --build
 error during connect: ... EOF</code></pre>
+<p><code>start</code> needs no arguments now — it fetches the kernel and initramfs, boots them, and the guest init runs as PID 1. What it cannot do is reach the host over vsock, which is the remaining link before an engine can be reached.</p>
 <p>The proxy accepts the connection, finds no guest on the other side, and closes it. Everything up to that point is real and tested; nothing beyond it exists.</p>
 <p>Three things are missing, and all of them are the guest:</p>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>initramfs with <code>/init</code></td><td>the kernel boots into nothing</td></tr><tr><td>containerd or dockerd in the guest</td><td>nothing to receive the build</td></tr><tr><td>a network device on the VM</td><td>no registry, no DNS, no package downloads</td></tr></tbody></table>

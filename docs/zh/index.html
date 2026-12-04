@@ -106,10 +106,17 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 <p>安装脚本会先校验发布页上的 SHA-256，通过了才动手，然后清掉临时签名二进制必须 清掉的隔离属性。</p>
 <blockquote><p><strong>平台。</strong> 需要 Apple Silicon、macOS 13 以上。宿主这一半依赖 Virtualization.framework，别处没有这个框架。Termux、Linux、Windows 都不支持 —— <a href="platforms.html">docs/platforms.zh-CN.md</a> 写清楚了移植一个平台到底 要多少工作量，以及为什么今天发一个 <code>apt</code> 包等于骗人。</p></blockquote>
 <h2 id="快速开始">🚀 快速开始</h2>
-<pre><code class="language-sh">capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
+<pre><code class="language-sh">capybara start</code></pre>
+<p>不需要任何参数。第一次运行会从发布页下载访客机镜像、启动它、并把代理拉起来：</p>
+<pre><code>$ capybara start
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
 
-export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
-docker run --rm alpine echo hello</code></pre>
+capybara guest init: starting
+capybara guest init: mounts done</code></pre>
+<p>最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 <code>AF_VSOCK</code>，因为测试用的 内核把 vsock 编成了模块 —— 这是接下来要修的，不是设计上的限制。</p>
+<p><code>--kernel</code> 和 <code>--initrd</code> 仍然保留，用于指定自己的镜像。</p>
 <p>还没有内核镜像？<code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。 测试套件就是用它来跑控制面的：</p>
 <pre><code class="language-sh">capybara start --no-vm
 capybara status

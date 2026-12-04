@@ -115,11 +115,25 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 ## 🚀 快速开始
 
 ```sh
-capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
-
-export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
-docker run --rm alpine echo hello
+capybara start
 ```
+
+不需要任何参数。第一次运行会从发布页下载访客机镜像、启动它、并把代理拉起来：
+
+```
+$ capybara start
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
+
+capybara guest init: starting
+capybara guest init: mounts done
+```
+
+最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 `AF_VSOCK`，因为测试用的
+内核把 vsock 编成了模块 —— 这是接下来要修的，不是设计上的限制。
+
+`--kernel` 和 `--initrd` 仍然保留，用于指定自己的镜像。
 
 还没有内核镜像？`--no-vm` 会把守护进程和两个套接字都拉起来，只是不启动访客机。
 测试套件就是用它来跑控制面的：

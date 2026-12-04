@@ -108,10 +108,17 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 <p>The installer verifies the published SHA-256 before it runs anything, and clears the quarantine bit that an ad-hoc signed binary needs.</p>
 <blockquote><p><strong>Platform.</strong> Apple Silicon, macOS 13 or newer. The host half needs Virtualization.framework, which exists nowhere else. Termux, Linux and Windows are not supported — <a href="platforms.html">docs/platforms.md</a> explains what a port would actually take, and why an <code>apt</code> package would be a lie today.</p></blockquote>
 <h2 id="quickstart">🚀 Quickstart</h2>
-<pre><code class="language-sh">capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
+<pre><code class="language-sh">capybara start</code></pre>
+<p>No arguments. On first run it downloads the guest image from the release, boots it, and starts the proxy:</p>
+<pre><code>$ capybara start
+capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
+capybara: daemon up
+capybara: guest is running
 
-export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
-docker run --rm alpine echo hello</code></pre>
+capybara guest init: starting
+capybara guest init: mounts done</code></pre>
+<p>That last pair is this project's init running as PID 1 inside the VM. It stops at <code>AF_VSOCK</code> because the test kernel carries vsock as a module — the next thing to fix, not a design limit.</p>
+<p><code>--kernel</code> and <code>--initrd</code> still exist for pointing at your own images.</p>
 <p>No kernel image yet? <code>--no-vm</code> brings the daemon and both sockets up without a guest, which is how the test suite exercises the control plane:</p>
 <pre><code class="language-sh">capybara start --no-vm
 capybara status
