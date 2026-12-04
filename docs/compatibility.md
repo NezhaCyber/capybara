@@ -45,15 +45,20 @@ matter. "Should not" is not "tested" — that is why this row says untested.
 
 | | Status | Notes |
 | --- | --- | --- |
-| Linux kernel 5.4+ arm64 | untested | 5.4 is where virtiofs landed |
-| Linux kernel 6.x arm64 | untested | the target configuration |
-| EFI-stub kernels | untested | accepted by the kernel check, never booted here |
+| raw arm64 `Image` | **tested** | Debian 6.12 arm64 boots and reaches userspace |
+| EFI-stub kernels (`MZ`) | **fails** | `VZErrorDomain Code=1`, "the virtual machine failed to start"; the boot loader will not take a PE image |
 | gzip-compressed kernels | untested | accepted by the kernel check, never booted here |
-| initramfs with `/init` | untested | `guest/init.s` builds; it has never run |
+| initramfs with `/init` | untested | the kernel panics with `Requested init /init failed` because there is none |
 
-Everything in the guest column is honest absence: this repository builds and
-tests the host side, and no guest has been booted from it. See
-[Testing](testing.md#what-is-not-covered).
+The host side boots a kernel: `capybara start --foreground` with a raw arm64
+`Image` reaches the serial console and panics only because there is no `/init`.
+What does not exist yet is the guest userspace — an initramfs containing this
+project's init and a container engine.
+
+A useful detail learned the hard way: a distro kernel that is an **EFI-stub PE**
+(the Alpine netboot `vmlinuz-virt`, for example) is accepted by the start-time
+check and then refused by the boot loader with a bare `VZErrorDomain Code=1`.
+A raw `Image` works. See [Testing](testing.md#what-is-not-covered).
 
 ## Reporting a configuration
 

@@ -138,6 +138,18 @@ _capy_blocks_init:
 
     lsl     x20, x19, #5
 
+    // connect starter for this slot
+    adrp    x0, _capy_connect_blocks@PAGE
+    add     x0, x0, _capy_connect_blocks@PAGEOFF
+    add     x0, x0, x20
+    adrp    x1, _capy_on_connect_start@PAGE
+    add     x1, x1, _capy_on_connect_start@PAGEOFF
+    adrp    x2, _capy_connect_desc@PAGE
+    add     x2, x2, _capy_connect_desc@PAGEOFF
+    add     x2, x2, x20
+    mov     w3, #BLOCK_SIZE
+    bl      _capy_init_block
+
     adrp    x9, _capy_blocks@PAGE
     add     x9, x9, _capy_blocks@PAGEOFF
     add     x10, x9, x20
@@ -165,7 +177,26 @@ _capy_blocks_init:
     add     x19, x19, #1
     b       1b
 
-2:  // the single VM start block
+2:  // queue-bounced call blocks: start, stop
+    adrp    x0, _capy_block_starter@PAGE
+    add     x0, x0, _capy_block_starter@PAGEOFF
+    adrp    x1, _capy_on_start_vm@PAGE
+    add     x1, x1, _capy_on_start_vm@PAGEOFF
+    adrp    x2, _capy_block_starter_desc@PAGE
+    add     x2, x2, _capy_block_starter_desc@PAGEOFF
+    mov     w3, #BLOCK_SIZE
+    bl      _capy_init_block
+
+    adrp    x0, _capy_block_stopper@PAGE
+    add     x0, x0, _capy_block_stopper@PAGEOFF
+    adrp    x1, _capy_on_stop_vm@PAGE
+    add     x1, x1, _capy_on_stop_vm@PAGEOFF
+    adrp    x2, _capy_block_stopper_desc@PAGE
+    add     x2, x2, _capy_block_stopper_desc@PAGEOFF
+    mov     w3, #BLOCK_SIZE
+    bl      _capy_init_block
+
+    // the single VM start block
     adrp    x10, _capy_block_vmstart@PAGE
     add     x10, x10, _capy_block_vmstart@PAGEOFF
     str     x21, [x10, #BLK_ISA]
@@ -420,6 +451,9 @@ _capy_vz_start:
     bl      _dispatch_queue_create
     cbz     x0, .Lvz_nomem
     mov     x21, x0
+    adrp    x9, _capy_vm_queue@PAGE
+    add     x9, x9, _capy_vm_queue@PAGEOFF
+    str     x21, [x9]
 
     adrp    x0, L_cls_vm@PAGE
     add     x0, x0, L_cls_vm@PAGEOFF
@@ -453,14 +487,12 @@ _capy_vz_start:
     str     x0, [x9]
 
     // start
-    adrp    x0, _capy_vm@PAGE
-    add     x0, x0, _capy_vm@PAGEOFF
+    adrp    x0, _capy_vm_queue@PAGE
+    add     x0, x0, _capy_vm_queue@PAGEOFF
     ldr     x0, [x0]
-    adrp    x1, L_sel_vmstart@PAGE
-    add     x1, x1, L_sel_vmstart@PAGEOFF
-    adrp    x2, _capy_block_vmstart@PAGE
-    add     x2, x2, _capy_block_vmstart@PAGEOFF
-    bl      _capy_call1
+    adrp    x1, _capy_block_starter@PAGE
+    add     x1, x1, _capy_block_starter@PAGEOFF
+    bl      _dispatch_async
 
     mov     w0, #0
     b       .Lvz_exit
@@ -529,12 +561,14 @@ _capy_vz_stop:
     mov     w10, #VM_STATE_STOPPING
     str     w10, [x9]
 
-    mov     x0, x19
-    adrp    x1, L_sel_vmstop@PAGE
-    add     x1, x1, L_sel_vmstop@PAGEOFF
-    adrp    x2, _capy_block_vmstart@PAGE
-    add     x2, x2, _capy_block_vmstart@PAGEOFF
-    bl      _capy_call1
+    adrp    x9, _capy_vm_queue@PAGE
+    add     x9, x9, _capy_vm_queue@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, 2f
+    adrp    x1, _capy_block_stopper@PAGE
+    add     x1, x1, _capy_block_stopper@PAGEOFF
+    bl      _dispatch_async
+2:
 
     mov     w19, #40
 1:  adrp    x9, _capy_vm_state@PAGE
@@ -574,15 +608,15 @@ _capy_vz_connect_vsock:
     cbz     x20, .Lvs_no_device
 
     lsl     x9, x19, #5
-    adrp    x10, _capy_blocks@PAGE
-    add     x10, x10, _capy_blocks@PAGEOFF
-    add     x3, x10, x9                  // this slot's block
+    adrp    x10, _capy_connect_blocks@PAGE
+    add     x10, x10, _capy_connect_blocks@PAGEOFF
+    add     x1, x10, x9                  // starter block for this slot
 
-    mov     x0, x20
-    adrp    x1, L_sel_connect@PAGE
-    add     x1, x1, L_sel_connect@PAGEOFF
-    mov     x2, #CAPY_VSOCK_PORT
-    bl      _capy_call2
+    adrp    x9, _capy_vm_queue@PAGE
+    add     x9, x9, _capy_vm_queue@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, .Lvs_no_device
+    bl      _dispatch_async
 
     ldp     x19, x20, [sp, #16]
     ldp     x29, x30, [sp], #48
@@ -597,6 +631,108 @@ _capy_vz_connect_vsock:
 
     ldp     x19, x20, [sp, #16]
     ldp     x29, x30, [sp], #48
+    ret
+
+// void capy_init_block(void *block /x0/, void *invoke /x1/,
+//                      void *descriptor /x2/, uint32_t size /w3/)
+// Fills a global block literal and its descriptor. Kept in one place so the
+// flag word and the descriptor layout are written once.
+.p2align 2
+_capy_init_block:
+    mov     x9, x1
+    adrp    x10, __NSConcreteGlobalBlock@GOTPAGE
+    ldr     x10, [x10, __NSConcreteGlobalBlock@GOTPAGEOFF]
+
+    str     x10, [x0, #BLK_ISA]
+    mov     w11, #BLOCK_IS_GLOBAL
+    str     w11, [x0, #BLK_FLAGS]
+    str     wzr, [x0, #BLK_RESERVED]
+    str     x9, [x0, #BLK_INVOKE]
+    str     x2, [x0, #BLK_DESC]
+
+    str     xzr, [x2, #DSC_RESERVED]
+    mov     x11, #BLOCK_SIZE
+    str     x11, [x2, #DSC_SIZE]
+    str     xzr, [x2, #DSC_COPY]
+    str     xzr, [x2, #DSC_DISPOSE]
+    ret
+
+// void capy_on_start_vm(void *block /x0/)
+// Runs on the VM queue and makes the call VZ insists happens there.
+.globl  _capy_on_start_vm
+.p2align 2
+_capy_on_start_vm:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+    str     x19, [sp, #16]
+
+    adrp    x9, _capy_vm@PAGE
+    add     x9, x9, _capy_vm@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, 9f
+    adrp    x1, L_sel_vmstart@PAGE
+    add     x1, x1, L_sel_vmstart@PAGEOFF
+    adrp    x2, _capy_block_vmstart@PAGE
+    add     x2, x2, _capy_block_vmstart@PAGEOFF
+    bl      _capy_call1
+
+9:  ldr     x19, [sp, #16]
+    ldp     x29, x30, [sp], #32
+    ret
+
+// void capy_on_stop_vm(void *block /x0/)
+.globl  _capy_on_stop_vm
+.p2align 2
+_capy_on_stop_vm:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+    str     x19, [sp, #16]
+
+    adrp    x9, _capy_vm@PAGE
+    add     x9, x9, _capy_vm@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, 9f
+    adrp    x1, L_sel_vmstop@PAGE
+    add     x1, x1, L_sel_vmstop@PAGEOFF
+    adrp    x2, _capy_block_vmstart@PAGE
+    add     x2, x2, _capy_block_vmstart@PAGEOFF
+    bl      _capy_call1
+
+9:  ldr     x19, [sp, #16]
+    ldp     x29, x30, [sp], #32
+    ret
+
+// void capy_on_connect_start(void *block /x0/)
+// The slot is recovered from the starter block's address, same trick as the
+// completion handler it then arms.
+.globl  _capy_on_connect_start
+.p2align 2
+_capy_on_connect_start:
+    stp     x29, x30, [sp, #-32]!
+    mov     x29, sp
+    str     x19, [sp, #16]
+
+    adrp    x9, _capy_connect_blocks@PAGE
+    add     x9, x9, _capy_connect_blocks@PAGEOFF
+    sub     x10, x0, x9
+    lsr     x19, x10, #5
+
+    adrp    x9, _capy_vsock_dev@PAGE
+    add     x9, x9, _capy_vsock_dev@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, 9f
+
+    adrp    x1, L_sel_connect@PAGE
+    add     x1, x1, L_sel_connect@PAGEOFF
+    mov     x2, #CAPY_VSOCK_PORT
+    lsl     x9, x19, #5
+    adrp    x3, _capy_blocks@PAGE
+    add     x3, x3, _capy_blocks@PAGEOFF
+    add     x3, x3, x9
+    bl      _capy_call2
+
+9:  ldr     x19, [sp, #16]
+    ldp     x29, x30, [sp], #32
     ret
 
 // void capy_on_vm_start(void *block /x0/, id err /x1/)
@@ -807,3 +943,20 @@ _capy_block_desc:   .space (CAPY_POOL_CONNS * BLOCK_SIZE)
 _capy_block_vmstart: .space BLOCK_SIZE
 .globl  _capy_block_desc_vm
 _capy_block_desc_vm: .space BLOCK_SIZE
+
+.globl  _capy_block_starter
+_capy_block_starter: .space BLOCK_SIZE
+.globl  _capy_block_starter_desc
+_capy_block_starter_desc: .space BLOCK_SIZE
+.globl  _capy_block_stopper
+_capy_block_stopper: .space BLOCK_SIZE
+.globl  _capy_block_stopper_desc
+_capy_block_stopper_desc: .space BLOCK_SIZE
+
+.globl  _capy_connect_blocks
+_capy_connect_blocks: .space (CAPY_POOL_CONNS * BLOCK_SIZE)
+.globl  _capy_connect_desc
+_capy_connect_desc: .space (CAPY_POOL_CONNS * BLOCK_SIZE)
+
+.globl  _capy_vm_queue
+_capy_vm_queue: .space 8

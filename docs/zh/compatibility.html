@@ -52,7 +52,7 @@
 <table><thead><tr><th></th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>通过 <code>docker.sock</code> 的 Docker CLI</td><td>端到端未测</td><td>代理只是字节流，对协议没有意见</td></tr><tr><td>dockerd 24、25、26</td><td>未测</td><td>跑在访客机里，不做修改</td></tr><tr><td>containerd 1.7、2.x</td><td>未测</td><td>同上</td></tr><tr><td>Podman</td><td>大概率不行</td><td>它期望不同的套接字布局，不是目标</td></tr><tr><td>Docker Compose</td><td>预期可用</td><td>走同一个套接字、同一套 API</td></tr></tbody></table>
 <p>代理不解析 Docker 协议，所以 CLI 版本理论上无所谓。"理论上"不等于"测过" —— 这一行 写的就是未测。</p>
 <h2 id="访客机">访客机</h2>
-<table><thead><tr><th></th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>Linux 内核 5.4+ arm64</td><td>未测</td><td>5.4 是 virtiofs 进入主线的版本</td></tr><tr><td>Linux 内核 6.x arm64</td><td>未测</td><td>目标配置</td></tr><tr><td>EFI-stub 内核</td><td>未测</td><td>内核检查会放行，但这里从没启动过</td></tr><tr><td>gzip 压缩内核</td><td>未测</td><td>同上</td></tr><tr><td>带 <code>/init</code> 的 initramfs</td><td>未测</td><td><code>guest/init.s</code> 能编译，但从没跑过</td></tr></tbody></table>
+<table><thead><tr><th></th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>裸 arm64 <code>Image</code></td><td><strong>已测</strong></td><td>Debian 6.12 arm64 能启动并进入用户态</td></tr><tr><td>EFI-stub 内核（<code>MZ</code>）</td><td><strong>失败</strong></td><td><code>VZErrorDomain Code=1</code>、"the virtual machine failed to start"；引导器不接受 PE 镜像</td></tr><tr><td>gzip 压缩内核</td><td>未测</td><td>内核检查会放行，但这里从没启动过</td></tr><tr><td>带 <code>/init</code> 的 initramfs</td><td>未测</td><td>因为没有，内核停在 <code>Requested init /init failed</code></td></tr></tbody></table>
 <p>访客机这一列是如实的空白：这个仓库构建并测试的是宿主侧，从它启动过的访客机数量为零。 见<a href="testing.html">测试</a>。</p>
 <h2 id="报告你的配置">报告你的配置</h2>
 <p>如果你在没列出的环境里跑过，用模板开一个 issue，说明哪些能用。有人报过之后， "预期可用"和"未测"才会变成"已测"—— 一次真实运行比一句猜测值钱。</p>

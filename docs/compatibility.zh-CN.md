@@ -42,11 +42,10 @@
 
 | | 状态 | 说明 |
 | --- | --- | --- |
-| Linux 内核 5.4+ arm64 | 未测 | 5.4 是 virtiofs 进入主线的版本 |
-| Linux 内核 6.x arm64 | 未测 | 目标配置 |
-| EFI-stub 内核 | 未测 | 内核检查会放行，但这里从没启动过 |
-| gzip 压缩内核 | 未测 | 同上 |
-| 带 `/init` 的 initramfs | 未测 | `guest/init.s` 能编译，但从没跑过 |
+| 裸 arm64 `Image` | **已测** | Debian 6.12 arm64 能启动并进入用户态 |
+| EFI-stub 内核（`MZ`） | **失败** | `VZErrorDomain Code=1`、"the virtual machine failed to start"；引导器不接受 PE 镜像 |
+| gzip 压缩内核 | 未测 | 内核检查会放行，但这里从没启动过 |
+| 带 `/init` 的 initramfs | 未测 | 因为没有，内核停在 `Requested init /init failed` |
 
 访客机这一列是如实的空白：这个仓库构建并测试的是宿主侧，从它启动过的访客机数量为零。
 见[测试](testing.zh-CN.md)。
