@@ -112,6 +112,21 @@ change to make — the release workflow already has the signing step isolated.
 The guest is not something you install either. `guest/init.s` compiles into the
 initramfs you boot the VM with; it never runs on the host.
 
+### Termux and Android
+
+Termux is a Linux arm64 userland. The guest half of capybara is also Linux
+arm64, which makes the confusion understandable — but the host half drives
+Virtualization.framework, and that exists only on macOS. Android has no VMM this
+project can talk to, so there is no daemon to install and the installer will
+refuse on purpose rather than leave a broken binary behind.
+
+What a real Termux story would need: the CLI split out as a portable client that
+reaches a daemon over TCP or SSH, with the daemon still running on a Mac. The
+control protocol is one line of text per connection, so that client would be
+small — but there is no remote transport today, and adding one is a design
+change, not a packaging change. It is not on the roadmap until the Mac side is
+finished.
+
 ## Upgrading
 
 ```

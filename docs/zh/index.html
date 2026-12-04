@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>或者直接从发布页安装 — capybara</title>
+<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">Docker 守护进程，但用汇编写成</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="../index.html">English</a></div>
+    <nav>
+        <a href="index.html" class="active">概览</a>
+        <a href="why.html">为什么</a>
+        <a href="install.html">安装</a>
+        <a href="architecture.html">架构</a>
+        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
+        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<div align="center">
+<h1>capybara</h1>
+<p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
+没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 120 KiB 的 AArch64。</p>
+<p>
+  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="平台">
+  <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
+  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
+  <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
+  <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
+</p>
+<p>
+  <a href="../index.html">English</a> · <a href="index.html">简体中文</a> ·
+  <a href="index.html">文档</a>
+</p>
+</div>
+<p><img src="../images/help.png" alt="capybara 在终端里的帮助输出"></p>
+<h2 id="这是什么">🔥 这是什么</h2>
+<p>一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接 <code>$HOME/.capybara/docker.sock</code>，套接字背后是 Virtualization.framework 的 VMM 控制器、kqueue 字节流代理，以及 Linux 访客机的 init —— 三部分全部用 AArch64 汇编写成，只链接 <code>libSystem</code>、<code>libobjc</code> 和 <code>Virtualization.framework</code>，底下 没有任何语言运行时。</p>
+<pre><code>macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
++--------------------------------+              +--------------------------------+
+| docker CLI / compose           |              | containerd / dockerd           |
+|   |                            |              |   ^                            |
+|   v                            |              |   | /var/run/docker.sock       |
+| ~/.capybara/docker.sock        |              |   |                            |
+|   |                            |              | 访客机 init 与中继              |
+|   v                            |              |   ^                            |
+| kqueue 代理  (src/net)         |=== vsock ===&gt;|   | AF_VSOCK 2375              |
+|   |                            |              |   |                            |
+| VZVirtualMachine (src/vmm)     |== virtiofs =&gt;| /mnt/host                      |
++--------------------------------+              +--------------------------------+</code></pre>
+<h2 id="为什么要做它">🎯 为什么要做它</h2>
+<blockquote><p>守护进程，比它要跑的东西还重。</p></blockquote>
+<p>在 macOS 上用 Docker，等于背着一整摞东西：一台虚拟机、一个 Linux 发行版、一个 Go 写的守护进程、一个垃圾回收器，以及每个容器一个的管理进程。只是每天敲两次 <code>docker ps</code> 的话，这摞东西还不算难忍。可当你把模型和长期跑的项目搬到本地之后， 情况就变了 —— 镜像越攒越多，构建缓存越攒越多，镜像层越攒越多，真正干活的东西 没变，负责管道的那部分却越来越占内存。最后得到的结论往往是"重启一下虚拟机"， 而这恰恰说明：守护进程太重了。</p>
+<p>我们认为守护进程应该是整张图里最轻的那一环。不是快到值得拿去做跑分，而是轻到 运行它不要钱、重启它也几乎不要钱。</p>
+<p>这就是全部主张：</p>
+<ul><li><strong>没有需要预热的运行时</strong> —— 宿主进程是静态镜像，内存固定，没有 GC 停顿，没有</li></ul>
+<p>持续增长的堆</p>
+<ul><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 的静态池里切出来</li><li><strong>重启是免费的</strong> —— 116 KiB、无状态，所以"重启一下"不再是一种策略，而是一个</li></ul>
+<p>空操作</p>
+<p>我们<strong>不</strong>声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。 那些仍然是瓶颈，装作不是就是营销话术。它让周围的一切变便宜 —— 启动、控制面， 以及每一次 <code>docker</code> 命令都会经过的那段宿主到访客机的套接字路径。</p>
+<p>展开阅读：<a href="why.html">docs/why.zh-CN.md</a>。</p>
+<h2 id="快在哪里">⚡ 快在哪里</h2>
+<table><thead><tr><th>机制</th><th>换来什么</th></tr></thead><tbody><tr><td>直接 <code>objc_msgSend</code> 调用 <code>Virtualization.framework</code></td><td>命令行到虚拟化层之间没有桥接层、没有 C++ 中间层</td></tr><tr><td>手写 Objective-C block 字面量</td><td>完成回调没有捕获上下文，也不碰堆</td></tr><tr><td>一个 kqueue，读事件电平触发、写事件边沿触发</td><td>环形缓冲区满了就停掉读侧，而不是让循环空转</td></tr><tr><td>直接在环的连续区间上 <code>read</code>/<code>write</code></td><td>一次系统调用进、一次出，热路径没有 <code>memcpy</code></td></tr><tr><td>每个槽位 16 位代数</td><td>被回收的连接不会收到过期的旧事件</td></tr><tr><td>所有缓冲区静态放在 <code>.bss</code></td><td>启动后零分配，也就没有每次请求的分配器开销</td></tr></tbody></table>
+<p>完整说明：<a href="architecture.html">docs/architecture.zh-CN.md</a>。</p>
+<h2 id="安装">📦 安装</h2>
+<pre><code class="language-sh">brew tap NezhaCyber/tap
+brew install capybara</code></pre>
+<p>三条路 —— Homebrew、发布包、或者自己编译 —— 都写在 <a href="install.html">docs/install.zh-CN.md</a>。</p>
+<pre><code class="language-sh"># 或者直接从发布页安装
+curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
+<p>安装脚本会先校验发布页上的 SHA-256，通过了才动手，然后清掉临时签名二进制必须 清掉的隔离属性。</p>
+<blockquote><p><strong>平台。</strong> 需要 Apple Silicon、macOS 13 以上。宿主这一半依赖 Virtualization.framework，别处没有这个框架。Termux、Linux、Windows 都不支持 —— <a href="install.html">docs/install.zh-CN.md</a> 里写了原因，而不是含糊带过。</p></blockquote>
+<h2 id="快速开始">🚀 快速开始</h2>
+<pre><code class="language-sh">capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
+
+export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+docker run --rm alpine echo hello</code></pre>
+<p>还没有内核镜像？<code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。 测试套件就是用它来跑控制面的：</p>
+<pre><code class="language-sh">capybara start --no-vm
+capybara status
+capybara ps
+capybara stop</code></pre>
+<p><img src="../images/quickstart.png" alt="快速开始"></p>
+<h2 id="代码结构">🧱 代码结构</h2>
+<pre><code>src/cli/        命令分发、参数解析、控制套接字客户端
+src/daemon/     fork/setsid、pid 文件、信号、事件循环、控制协议
+src/vmm/        objc 运行时胶水、VZVirtualMachineConfiguration、block 字面量
+src/net/        kqueue 原语、环形缓冲区、连接表、数据泵
+src/sys/        mem/str、日志、路径、可变参数 libc 封装
+src/common/     结构体偏移与常量
+guest/init.s    Linux arm64 PID 1：挂载、vsock 监听、中继
+docs/           markdown 源文件与生成的站点
+packaging/      安装脚本与 Homebrew formula
+tools/          站点生成器、终端录制与图片渲染</code></pre>
+<h2 id="测试">🧪 测试</h2>
+<pre><code>make test</code></pre>
+<p>71 项检查，两层：</p>
+<table><thead><tr><th>层次</th><th>数量</th><th>覆盖什么</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>基础函数，直接链接真实目标文件：0–100 每种长度的 <code>memcpy</code>、<code>strlcpy</code> 截断、<code>utoa</code> 与 <code>snprintf</code> 对拍、环形缓冲区的回绕与区间截断</td></tr><tr><td><code>tests/run.sh</code></td><td>35</td><td>二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 <code>capybara selftest</code> 用 socketpair 驱动代理</td></tr></tbody></table>
+<p>测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径， <a href="testing.html">docs/testing.zh-CN.md</a> 里对此说得很直白。</p>
+<p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，35 项集成检查"></p>
+<h2 id="文档">📚 文档</h2>
+<p>渲染版：<strong><a href="index.html">docs/zh/index.html</a></strong> —— 纯 HTML 加 CSS，不需要 构建、直接可读，就放在仓库里。</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr></tbody></table>
+<p>English: <a href="../index.html">README.md</a> · <a href="../index.html">docs/index.html</a></p>
+<h2 id="作者">👤 作者</h2>
+<p><strong>钟智强 / ctkqiang</strong></p>
+<p>十一年一线研发经验，长期专注高性能后端系统、网络安全攻防与前沿工程交叉领域。 习惯从最底层往上搭东西 —— 协议栈、数据库内核、宿主机上的汇编。</p>
+<p><a href="https://github.com/ctkqiang">github.com/ctkqiang</a> · <a href="https://github.com/NezhaCyber">@NezhaCyber</a></p>
+<h2 id="许可证">📄 许可证</h2>
+<p>尚未选定。在选定之前，视为保留所有权利。</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

@@ -17,8 +17,10 @@
         <span class="tag">the Docker daemon, but in assembly</span>
       </span>
     </a>
+    <div class="lang-switch"><a href="zh/testing.html">简体中文</a></div>
     <nav>
         <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
@@ -28,7 +30,7 @@
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
-      <a href="index.html#limitations">Limitations</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
     </div>
   </aside>
   <main>
@@ -36,7 +38,7 @@
 <h1 id="testing">Testing</h1>
 <pre><code>make test        # sh tests/run.sh</code></pre>
 <p>35 checks, three groups. Every case runs with its own <code>$HOME</code> under <code>/tmp/capy-test.*</code>, so the suite never reads or writes the real <code>~/.capybara</code>, and a failed run leaves its scratch directory behind on purpose.</p>
-<p><img src="images/test-suite.png" alt="test suite"></p>
+<p><img src="images/test-suite.png" alt="test suite: unit then integration"></p>
 <h2 id="what-is-covered">What is covered</h2>
 <table><thead><tr><th>Group</th><th>Checks</th></tr></thead><tbody><tr><td>CLI surface</td><td>version, help text, unknown verb, no verb</td></tr><tr><td>Paths</td><td><code>$HOME/.capybara</code> created, mode 0700</td></tr><tr><td>Data plane</td><td><code>capybara selftest</code> — both directions, byte accounting</td></tr><tr><td>Control plane down</td><td>status / ps / stop exit 1 when there is no daemon</td></tr><tr><td>Kernel guard</td><td>a non-kernel file is refused with the expected message</td></tr><tr><td>Daemon lifecycle</td><td>start, second start is a no-op, both sockets, pid file, status keys, ps, stop, cleanup, status after stop</td></tr><tr><td>Log</td><td>startup line present, <code>--no-vm</code> recorded</td></tr></tbody></table>
 <h2 id="the-data-plane-test">The data plane test</h2>
@@ -60,7 +62,7 @@ check_grep '^pid=' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p><code>docs/images/help.png</code> is the exception: a real screenshot of <code>capybara help</code> in a terminal, replaced by hand when the help text changes. Everything else is generated.</p>
     </article>
     <footer>
-      <span>capybara</span>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>

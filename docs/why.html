@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why capybara exists — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/why.html">简体中文</a></div>
+    <nav>
+        <a href="index.html">Overview</a>
+        <a href="why.html" class="active">Why</a>
+        <a href="install.html">Install</a>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="why-capybara-exists">Why capybara exists</h1>
+<h2 id="the-short-version">The short version</h2>
+<p>Docker on a Mac is a wrapper stack: a VM, a Linux userspace, a Go daemon, a garbage collector, and a supervisor process per container. For a laptop that runs <code>docker ps</code> twice a day that stack is fine. For someone running models and long-lived projects locally it is not, because the images accumulate, the build cache accumulates, and the memory the plumbing needs grows alongside the work it was supposed to serve.</p>
+<p>We think the daemon should be the smallest thing in that picture.</p>
+<h2 id="what-actually-piles-up">What actually piles up</h2>
+<p>Being specific matters here, because "Docker is slow" is not a useful diagnosis.</p>
+<table><thead><tr><th>What accumulates</th><th>Where it lives</th><th>Why it matters</th></tr></thead><tbody><tr><td>image layers</td><td>guest disk + page cache</td><td>every build that is not reused adds layers; the host VM's memory is what caches them</td></tr><tr><td>build cache</td><td>guest disk</td><td>unbounded by default, and it is the first thing to make a laptop VM feel heavy</td></tr><tr><td>container logs</td><td>guest disk</td><td>the default json-file driver never rotates on its own</td></tr><tr><td>stopped containers</td><td>guest metadata</td><td>each one still has a shim and a writable layer until it is pruned</td></tr><tr><td>the daemon's own heap</td><td>host memory</td><td>a Go runtime that has grown does not return memory quickly; the RSS stays high</td></tr><tr><td>the wrapper VM</td><td>host memory</td><td>fixed RAM allocation that does not shrink when the workload does</td></tr></tbody></table>
+<p>None of these is a bug. Together they describe a system whose baseline creeps upward while the workload stays the same size.</p>
+<p>The giveaway is the advice everyone gives: <strong>restart the VM</strong>. If the correct answer to "it got slow" is "reboot the thing that runs your containers", the thing that runs your containers is too big.</p>
+<h2 id="what-we-believe">What we believe</h2>
+<ul><li>the host-side control plane should be small enough to be disposable</li><li>memory should be flat when idle, not merely lower</li><li>a restart should be free, so that restarting is never a decision</li><li>the socket path that every <code>docker</code> command crosses should not allocate</li></ul>
+<p>Those are design constraints, not goals. They are the reason this project is written the way it is.</p>
+<h2 id="what-that-changed">What that changed</h2>
+<p><strong>No runtime.</strong> There is no garbage collector in the host process, so there is no GC pause and no heap that only grows. The process is a 116 KiB Mach-O image mapped in and left alone.</p>
+<p><strong>No allocation after startup.</strong> Every buffer is static: a 1 MiB ring pool, a 1 KiB connection table, a 4 KiB event batch. A connection carries bytes by <code>read</code>ing into a ring's contiguous span and <code>write</code>ing out of the other end, so a chunk of traffic costs two syscalls and no copy.</p>
+<p><strong>One thread, one loop.</strong> The kqueue loop is the only thread that mutates the connection table. The VM's dispatch queue hands over a file descriptor and rings a user event; it never takes a lock because it never touches shared state.</p>
+<p><strong>Nothing to warm up.</strong> There is no JIT, no interpreter, no lazy initialisation path that has to run once before the first request is fast.</p>
+<h2 id="what-it-does-not-change">What it does not change</h2>
+<p>This is the honest part, and it belongs in the same document as the pitch.</p>
+<ul><li><strong>Layer unpacking is still <code>dockerd</code>'s job</strong>, inside the guest, at guest</li></ul>
+<p>disk speed. Capybara does not touch it.</p>
+<ul><li><strong>The guest kernel is still a Linux kernel.</strong> Boot is faster because the</li></ul>
+<p>device set is minimal, not because the kernel is magic.</p>
+<ul><li><strong>VirtioFS is still a boundary.</strong> Large trees crossing it cost what they</li></ul>
+<p>cost. If your build is 200k files of <code>node_modules</code>, the host proxy will not save you.</p>
+<ul><li><strong>We have not published benchmarks.</strong> What this project has is structural</li></ul>
+<p>arguments and a test suite, not a graph. When there is a graph, it will say what machine, what kernel and what workload, or it will not be published.</p>
+<h2 id="the-shape-of-the-thing">The shape of the thing</h2>
+<p>The container engine stays where it belongs — inside the guest, unchanged and unmodified. What Capybara replaces is the part host-side that got heavy: the VM supervisor, the socket forwarding, and the control plane. That is why <code>docker ps</code> behaves exactly as you expect and why <code>docker run</code> still runs a real Linux container under a real <code>runc</code>.</p>
+<p>It is a smaller wrapper, not a new container engine.</p>
+<h2 id="who-this-is-for">Who this is for</h2>
+<ul><li>people running containers and models on the same Apple Silicon laptop, who</li></ul>
+<p>want the container side to be forgettable</p>
+<ul><li>people who care what the daemon costs when it is doing nothing</li><li>people who think the interesting layer of this problem is the bottom one</li></ul>
+<p>If you want a cluster, use Kubernetes. If you want the Docker experience on a Mac with the least possible amount of machinery underneath it, that is this.</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

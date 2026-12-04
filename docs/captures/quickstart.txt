@@ -2,10 +2,10 @@ $ make
 <clang> -Isrc/common -c -Wall -Wextra -Wno-u ... s -o build/host/sys/mem.o
 <clang> -o build/capybara build/host/cli/arg ... ork Virtualization -lobjc
 $ ./build/capybara start --no-vm
-capybara: started, pid 50671
+capybara: started, pid 28413
 $ ./build/capybara status
 state=idle
-pid=50671
+pid=28413
 cpus=4
 mem=4096
 active=0

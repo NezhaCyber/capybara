@@ -1,0 +1,195 @@
+<div align="center">
+
+<h1>capybara</h1>
+
+<p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
+没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 120 KiB 的 AArch64。</p>
+
+<p>
+  <img src="https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white" alt="平台">
+  <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
+  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
+  <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
+  <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
+</p>
+
+<p>
+  <a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="docs/zh/index.html">文档</a>
+</p>
+
+</div>
+
+![capybara 在终端里的帮助输出](docs/images/help.png)
+
+## 🔥 这是什么
+
+一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接
+`$HOME/.capybara/docker.sock`，套接字背后是 Virtualization.framework 的 VMM
+控制器、kqueue 字节流代理，以及 Linux 访客机的 init —— 三部分全部用 AArch64
+汇编写成，只链接 `libSystem`、`libobjc` 和 `Virtualization.framework`，底下
+没有任何语言运行时。
+
+```
+macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
++--------------------------------+              +--------------------------------+
+| docker CLI / compose           |              | containerd / dockerd           |
+|   |                            |              |   ^                            |
+|   v                            |              |   | /var/run/docker.sock       |
+| ~/.capybara/docker.sock        |              |   |                            |
+|   |                            |              | 访客机 init 与中继              |
+|   v                            |              |   ^                            |
+| kqueue 代理  (src/net)         |=== vsock ===>|   | AF_VSOCK 2375              |
+|   |                            |              |   |                            |
+| VZVirtualMachine (src/vmm)     |== virtiofs =>| /mnt/host                      |
++--------------------------------+              +--------------------------------+
+```
+
+## 🎯 为什么要做它
+
+> 守护进程，比它要跑的东西还重。
+
+在 macOS 上用 Docker，等于背着一整摞东西：一台虚拟机、一个 Linux 发行版、一个
+Go 写的守护进程、一个垃圾回收器，以及每个容器一个的管理进程。只是每天敲两次
+`docker ps` 的话，这摞东西还不算难忍。可当你把模型和长期跑的项目搬到本地之后，
+情况就变了 —— 镜像越攒越多，构建缓存越攒越多，镜像层越攒越多，真正干活的东西
+没变，负责管道的那部分却越来越占内存。最后得到的结论往往是"重启一下虚拟机"，
+而这恰恰说明：守护进程太重了。
+
+我们认为守护进程应该是整张图里最轻的那一环。不是快到值得拿去做跑分，而是轻到
+运行它不要钱、重启它也几乎不要钱。
+
+这就是全部主张：
+
+* **没有需要预热的运行时** —— 宿主进程是静态镜像，内存固定，没有 GC 停顿，没有
+  持续增长的堆
+* **没有包装层** —— 一个进程、一个 kqueue、一张连接表
+* **启动之后不再分配** —— 每条连接两个固定环形缓冲区，从 1 MiB 的静态池里切出来
+* **重启是免费的** —— 116 KiB、无状态，所以"重启一下"不再是一种策略，而是一个
+  空操作
+
+我们**不**声称的：它不会让 `dockerd` 解压镜像层更快，也不会让访客机内核更快。
+那些仍然是瓶颈，装作不是就是营销话术。它让周围的一切变便宜 —— 启动、控制面，
+以及每一次 `docker` 命令都会经过的那段宿主到访客机的套接字路径。
+
+展开阅读：[docs/why.zh-CN.md](docs/why.zh-CN.md)。
+
+## ⚡ 快在哪里
+
+| 机制 | 换来什么 |
+| --- | --- |
+| 直接 `objc_msgSend` 调用 `Virtualization.framework` | 命令行到虚拟化层之间没有桥接层、没有 C++ 中间层 |
+| 手写 Objective-C block 字面量 | 完成回调没有捕获上下文，也不碰堆 |
+| 一个 kqueue，读事件电平触发、写事件边沿触发 | 环形缓冲区满了就停掉读侧，而不是让循环空转 |
+| 直接在环的连续区间上 `read`/`write` | 一次系统调用进、一次出，热路径没有 `memcpy` |
+| 每个槽位 16 位代数 | 被回收的连接不会收到过期的旧事件 |
+| 所有缓冲区静态放在 `.bss` | 启动后零分配，也就没有每次请求的分配器开销 |
+
+完整说明：[docs/architecture.zh-CN.md](docs/architecture.zh-CN.md)。
+
+## 📦 安装
+
+```sh
+brew tap NezhaCyber/tap
+brew install capybara
+```
+
+三条路 —— Homebrew、发布包、或者自己编译 —— 都写在
+[docs/install.zh-CN.md](docs/install.zh-CN.md)。
+
+```sh
+# 或者直接从发布页安装
+curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
+```
+
+安装脚本会先校验发布页上的 SHA-256，通过了才动手，然后清掉临时签名二进制必须
+清掉的隔离属性。
+
+> **平台。** 需要 Apple Silicon、macOS 13 以上。宿主这一半依赖
+> Virtualization.framework，别处没有这个框架。Termux、Linux、Windows 都不支持
+> —— [docs/install.zh-CN.md](docs/install.zh-CN.md) 里写了原因，而不是含糊带过。
+
+## 🚀 快速开始
+
+```sh
+capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz
+
+export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+docker run --rm alpine echo hello
+```
+
+还没有内核镜像？`--no-vm` 会把守护进程和两个套接字都拉起来，只是不启动访客机。
+测试套件就是用它来跑控制面的：
+
+```sh
+capybara start --no-vm
+capybara status
+capybara ps
+capybara stop
+```
+
+![快速开始](docs/images/quickstart.png)
+
+## 🧱 代码结构
+
+```
+src/cli/        命令分发、参数解析、控制套接字客户端
+src/daemon/     fork/setsid、pid 文件、信号、事件循环、控制协议
+src/vmm/        objc 运行时胶水、VZVirtualMachineConfiguration、block 字面量
+src/net/        kqueue 原语、环形缓冲区、连接表、数据泵
+src/sys/        mem/str、日志、路径、可变参数 libc 封装
+src/common/     结构体偏移与常量
+guest/init.s    Linux arm64 PID 1：挂载、vsock 监听、中继
+docs/           markdown 源文件与生成的站点
+packaging/      安装脚本与 Homebrew formula
+tools/          站点生成器、终端录制与图片渲染
+```
+
+## 🧪 测试
+
+```
+make test
+```
+
+71 项检查，两层：
+
+| 层次 | 数量 | 覆盖什么 |
+| --- | --- | --- |
+| `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
+| `tests/run.sh` | 35 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
+
+测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径，
+[docs/testing.zh-CN.md](docs/testing.zh-CN.md) 里对此说得很直白。
+
+![测试套件：36 项单元检查，35 项集成检查](docs/images/test-suite.png)
+
+## 📚 文档
+
+渲染版：**[docs/zh/index.html](docs/zh/index.html)** —— 纯 HTML 加 CSS，不需要
+构建、直接可读，就放在仓库里。
+
+| | |
+| --- | --- |
+| [为什么](docs/why.zh-CN.md) | 问题是什么，守护进程到底应该有多重 |
+| [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
+| [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
+| [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
+| [构建](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
+| [测试](docs/testing.zh-CN.md) | 覆盖了什么，没覆盖什么 |
+| [ABI 笔记](docs/abi-notes.md) | arm64 Darwin 上值得写下来的坑 |
+
+English: [README.md](README.md) · [docs/index.html](docs/index.html)
+
+## 👤 作者
+
+**钟智强 / ctkqiang**
+
+十一年一线研发经验，长期专注高性能后端系统、网络安全攻防与前沿工程交叉领域。
+习惯从最底层往上搭东西 —— 协议栈、数据库内核、宿主机上的汇编。
+
+[github.com/ctkqiang](https://github.com/ctkqiang) · [@NezhaCyber](https://github.com/NezhaCyber)
+
+## 📄 许可证
+
+尚未选定。在选定之前，视为保留所有权利。

@@ -6,36 +6,79 @@ shared stylesheet, so a page edit stays a readable diff and the site never
 drifts from what the repository says.
 
     tools/build_site.py            # regenerate docs/*.html and docs/assets/style.css
+    tools/build_site.py --check    # fail when the committed HTML is stale
 
-Only the markdown this repository actually uses is supported: ATX headings,
-paragraphs, fenced code, pipe tables, lists (one level of nesting), blockquotes
-and inline code/bold/italic/links/images. There is no dependency on a markdown
-package, which is the point: `make site` works on a stock macOS python3.
+English pages land at docs/<name>.html, Chinese pages at docs/zh/<name>.html.
+Pages that only exist in English are linked from the Chinese navigation with an
+"EN" marker rather than silently missing.
+
+Only the markdown this repository uses is supported: ATX headings, paragraphs,
+fenced code, pipe tables, lists, blockquotes, inline code/bold/italic/links and
+raw HTML blocks (the readme hero). No markdown package, which is the point:
+`make site` works on a stock macOS python3.
 """
 
 from __future__ import annotations
 
 import html
+import os
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
+CSS_SRC = ROOT / "tools" / "site.css"
 
-# (source markdown, output html, nav label)
-PAGES = [
-    ("README.md", "index.html", "Overview"),
-    ("docs/install.md", "install.html", "Install"),
-    ("docs/architecture.md", "architecture.html", "Architecture"),
-    ("docs/protocol.md", "protocol.html", "Protocol"),
-    ("docs/building.md", "building.html", "Building"),
-    ("docs/testing.md", "testing.html", "Testing"),
-    ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
-]
-
-TAGLINE = "the Docker daemon, but in assembly"
+TAGLINE_EN = "the Docker daemon, but in assembly"
+TAGLINE_ZH = "Docker 守护进程，但用汇编写成"
 REPO = "https://github.com/NezhaCyber/capybara"
+AUTHOR = "https://github.com/ctkqiang"
+
+# One entry per page, with the source and output for each language. A missing
+# `zh` entry means the page is English-only and the Chinese nav links across.
+PAGE_SET = [
+    {
+        "key": "index",
+        "en": ("README.md", "index.html", "Overview"),
+        "zh": ("README.zh-CN.md", "zh/index.html", "概览"),
+    },
+    {
+        "key": "why",
+        "en": ("docs/why.md", "why.html", "Why"),
+        "zh": ("docs/why.zh-CN.md", "zh/why.html", "为什么"),
+    },
+    {
+        "key": "install",
+        "en": ("docs/install.md", "install.html", "Install"),
+        "zh": ("docs/install.zh-CN.md", "zh/install.html", "安装"),
+    },
+    {
+        "key": "architecture",
+        "en": ("docs/architecture.md", "architecture.html", "Architecture"),
+        "zh": ("docs/architecture.zh-CN.md", "zh/architecture.html", "架构"),
+    },
+    {
+        "key": "protocol",
+        "en": ("docs/protocol.md", "protocol.html", "Protocol"),
+        "zh": None,
+    },
+    {
+        "key": "building",
+        "en": ("docs/building.md", "building.html", "Building"),
+        "zh": None,
+    },
+    {
+        "key": "testing",
+        "en": ("docs/testing.md", "testing.html", "Testing"),
+        "zh": ("docs/testing.zh-CN.md", "zh/testing.html", "测试"),
+    },
+    {
+        "key": "abi-notes",
+        "en": ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
+        "zh": None,
+    },
+]
 
 
 # ---------------------------------------------------------------------------
@@ -82,11 +125,11 @@ def slug(text: str) -> str:
 # ---------------------------------------------------------------------------
 # block
 
-
 CODE_OPEN = re.compile(r"^\s*```(.*)$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 BULLET = re.compile(r"^(\s*)([-*]|\d+\.)\s+(.*)$")
 RULE = re.compile(r"^\s*\|?\s*:?-{3,}")
+HTML_LINE = re.compile(r"^\s*</?[a-zA-Z][^>]*>")
 
 
 def is_block_start(lines: list[str], i: int) -> bool:
@@ -94,6 +137,8 @@ def is_block_start(lines: list[str], i: int) -> bool:
     if CODE_OPEN.match(line) or HEADING.match(line) or BULLET.match(line):
         return True
     if line.startswith(">"):
+        return True
+    if HTML_LINE.match(line):
         return True
     if "|" in line and i + 1 < len(lines) and RULE.match(lines[i + 1]):
         return True
@@ -106,8 +151,7 @@ def render_code(body: str, info: str) -> str:
 
 
 def render_heading(level: int, text: str) -> str:
-    anchor = slug(text)
-    return f'<h{level} id="{anchor}">{inline(text)}</h{level}>'
+    return f'<h{level} id="{slug(text)}">{inline(text)}</h{level}>'
 
 
 def render_table(lines: list[str], i: int) -> tuple[str, int]:
@@ -125,27 +169,16 @@ def render_table(lines: list[str], i: int) -> tuple[str, int]:
             aligns.append("")
 
     def cell_html(tag: str, text: str, col: int) -> str:
-        style = f' style="text-align:{aligns[col]}"' if aligns[col] else ""
+        style = f' style="text-align:{aligns[col]}"' if col < len(aligns) and aligns[col] else ""
         return f"<{tag}{style}>{inline(text)}</{tag}>"
 
-    rows = [
-        "<tr>"
-        + "".join(cell_html("th", c, n) for n, c in enumerate(header))
-        + "</tr>"
-    ]
+    rows = ["<tr>" + "".join(cell_html("th", c, n) for n, c in enumerate(header)) + "</tr>"]
     j = i + 2
     while j < len(lines) and lines[j].strip().startswith("|"):
         cells = [c.strip() for c in lines[j].strip().strip("|").split("|")]
-        rows.append(
-            "<tr>"
-            + "".join(
-                cell_html("td", c, n if n < len(aligns) else 0)
-                for n, c in enumerate(cells)
-            )
-            + "</tr>"
-        )
+        rows.append("<tr>" + "".join(cell_html("td", c, n) for n, c in enumerate(cells)) + "</tr>")
         j += 1
-    return "<table>" + "<thead>" + rows[0] + "</thead><tbody>" + "".join(rows[1:]) + "</tbody></table>", j
+    return "<table><thead>" + rows[0] + "</thead><tbody>" + "".join(rows[1:]) + "</tbody></table>", j
 
 
 def render_list(lines: list[str], i: int) -> tuple[str, int]:
@@ -158,8 +191,7 @@ def render_list(lines: list[str], i: int) -> tuple[str, int]:
         i += 1
 
     def build(pos: int, indent: int) -> tuple[str, int]:
-        ordered = items[pos][1]
-        tag = "ol" if ordered else "ul"
+        tag = "ol" if items[pos][1] else "ul"
         parts = [f"<{tag}>"]
         while pos < len(items) and items[pos][0] >= indent:
             this_indent, _, text = items[pos]
@@ -176,8 +208,8 @@ def render_list(lines: list[str], i: int) -> tuple[str, int]:
         parts.append(f"</{tag}>")
         return "".join(parts), pos
 
-    html_out, _ = build(0, items[0][0])
-    return html_out, i
+    rendered, _ = build(0, items[0][0])
+    return rendered, i
 
 
 def convert(md: str) -> str:
@@ -198,6 +230,18 @@ def convert(md: str) -> str:
                 j += 1
             out.append(render_code("\n".join(body), info))
             i = j + 1
+            continue
+
+        # Raw HTML is passed through untouched. The readme opens with a hero
+        # built from div/p/img tags, and escaping it would be worse than
+        # useless. A block runs to the next blank line, which is exactly how
+        # those blocks are laid out.
+        if HTML_LINE.match(line):
+            block = []
+            while i < len(lines) and lines[i].strip():
+                block.append(lines[i])
+                i += 1
+            out.append("\n".join(block))
             continue
 
         m = HEADING.match(line)
@@ -238,25 +282,50 @@ def convert(md: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# links between the markdown files and the generated pages
+# links: every target is normalised to a path relative to docs/, then made
+# relative to the page that contains it
+
+SRC_TO_OUT: dict[str, str] = {}
+for _entry in PAGE_SET:
+    for _lang in ("en", "zh"):
+        _page = _entry.get(_lang)
+        if _page:
+            SRC_TO_OUT[_page[0]] = _page[1]
 
 
-def rewrite_target(target: str, from_readme: bool) -> str:
+def normalise(target: str) -> str | None:
+    """Map a markdown link target onto its generated page, relative to docs/.
+    Returns None for targets that must be left alone."""
     if target.startswith(("http://", "https://", "#", "mailto:")):
-        return target
-    if from_readme and target.startswith("docs/"):
-        target = target[len("docs/"):]
-    if target.endswith(".md"):
-        target = target[: -len(".md")] + ".html"
-    if target in ("README.html", "../README.html"):
-        target = "index.html"
-    return target
+        return None
+
+    frag = ""
+    if "#" in target:
+        target, frag = target.split("#", 1)
+        frag = "#" + frag
+
+    if target in SRC_TO_OUT:
+        return SRC_TO_OUT[target] + frag
+    if "docs/" + target in SRC_TO_OUT:
+        return SRC_TO_OUT["docs/" + target] + frag
+    if target.startswith("docs/"):
+        return target[len("docs/"):] + frag
+    return target + frag
 
 
-def rewrite_links(fragment: str, from_readme: bool) -> str:
+def rewrite_links(fragment: str, page_out: str) -> str:
+    base = os.path.dirname(page_out)
+
     def sub(m: re.Match[str]) -> str:
         attr, value = m.group(1), m.group(2)
-        return f'{attr}="{rewrite_target(value, from_readme)}"'
+        mapped = normalise(value)
+        if mapped is None:
+            return f'{attr}="{value}"'
+        path = mapped.split("#", 1)[0]
+        frag = mapped[len(path):]
+        if not path:
+            return f'{attr}="{value}"'
+        return f'{attr}="{os.path.relpath(path, base or ".")}{frag}"'
 
     return re.sub(r'(href|src)="([^"]+)"', sub, fragment)
 
@@ -265,39 +334,55 @@ def rewrite_links(fragment: str, from_readme: bool) -> str:
 # page shell
 
 
-def nav(current: str) -> str:
+def rel(from_out: str, to_out: str) -> str:
+    return os.path.relpath(to_out, os.path.dirname(from_out) or ".")
+
+
+def nav(current_out: str, lang: str) -> str:
     links = []
-    for _, out, label in PAGES:
-        active = ' class="active"' if out == current else ""
-        links.append(f'<a href="{out}"{active}>{label}</a>')
+    for entry in PAGE_SET:
+        page = entry.get(lang) or entry["en"]
+        _, out, label = page
+        untranslated = lang != "en" and entry.get(lang) is None
+        marker = ' <span class="en">EN</span>' if untranslated else ""
+        active = ' class="active"' if out == current_out else ""
+        links.append(f'<a href="{rel(current_out, out)}"{active}>{label}{marker}</a>')
     return "\n        ".join(links)
 
 
+def lang_switch(entry: dict, current_out: str, lang: str) -> str:
+    other = "en" if lang == "zh" else "zh"
+    target = entry.get(other) or entry["en"]
+    label = "English" if other == "en" else "简体中文"
+    return f'<a href="{rel(current_out, target[1])}">{label}</a>'
+
+
 TEMPLATE = """<!doctype html>
-<html lang="en">
+<html lang="{html_lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="capybara — {tagline}">
-<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="{css}">
 </head>
 <body>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="index.html">
+    <a class="brand" href="{home}">
       <span class="mark">cb</span>
       <span class="brand-text">
         <span class="name">capybara</span>
         <span class="tag">{tagline}</span>
       </span>
     </a>
+    <div class="lang-switch">{langswitch}</div>
     <nav>
         {nav}
     </nav>
     <div class="side-foot">
       <a href="{repo}">GitHub</a>
-      <a href="index.html#limitations">Limitations</a>
+      <a href="{author}">@ctkqiang</a>
     </div>
   </aside>
   <main>
@@ -305,8 +390,8 @@ TEMPLATE = """<!doctype html>
 {body}
     </article>
     <footer>
-      <span>capybara</span>
-      <span>built from the markdown in this repository</span>
+      <span class="author"><a href="{author}">钟智强 / ctkqiang</a></span>
+      <span>{credit}</span>
     </footer>
   </main>
 </div>
@@ -314,30 +399,51 @@ TEMPLATE = """<!doctype html>
 </html>
 """
 
+CREDIT = {
+    "en": "built from the markdown in this repository",
+    "zh": "由仓库中的 markdown 生成",
+}
+
 
 def title_of(markdown: str, fallback: str) -> str:
     m = re.search(r"^#\s+(.+)$", markdown, re.M)
-    if not m:
-        return fallback
-    name = re.sub(r"`", "", m.group(1)).strip()
-    return "capybara" if name.lower() == "capybara" else f"{name} — capybara"
+    if m:
+        name = re.sub(r"`", "", m.group(1)).strip()
+        return "capybara" if name.lower() == "capybara" else f"{name} — capybara"
+    m = re.search(r"<h1[^>]*>(.+?)</h1>", markdown, re.S)
+    if m:
+        name = re.sub(r"<[^>]+>", "", m.group(1)).strip()
+        return "capybara" if name.lower() == "capybara" else f"{name} — capybara"
+    return fallback
 
 
-def build_page(src: Path, out_name: str, label: str) -> str:
-    text = src.read_text()
-    from_readme = src.name == "README.md"
-    body = rewrite_links(convert(text), from_readme)
-    if out_name == "index.html":
-        # the sidebar already says "capybara"; the first thing a reader should
+def build_page(entry: dict, lang: str) -> str:
+    src_rel, out, label = entry[lang]
+    text = (ROOT / src_rel).read_text()
+    body = rewrite_links(convert(text), out)
+
+    if entry["key"] == "index":
+        # the sidebar already carries the name; the first thing a reader should
         # see is the tagline, not the same word again
         body = re.sub(r"^<h1[^>]*>.*?</h1>\s*", "", body, count=1)
+
     return TEMPLATE.format(
+        html_lang="zh-CN" if lang == "zh" else "en",
         title=title_of(text, label),
-        tagline=TAGLINE,
-        nav=nav(out_name),
+        tagline=TAGLINE_ZH if lang == "zh" else TAGLINE_EN,
+        css=rel(out, "assets/style.css"),
+        home=rel(out, "index.html"),
+        nav=nav(out, lang),
+        langswitch=lang_switch(entry, out, lang),
         repo=REPO,
+        author=AUTHOR,
+        credit=CREDIT[lang],
         body=body,
     )
+
+
+# ---------------------------------------------------------------------------
+# link checking
 
 
 LINK = re.compile(r'(?:href|src)="([^"]+)"')
@@ -365,25 +471,32 @@ def check_links(written: list[str]) -> list[str]:
 
 def main(argv: list[str]) -> int:
     check_only = "--check" in argv
+    css = CSS_SRC.read_text()
     written: list[str] = []
     stale: list[str] = []
-    for src_rel, out_name, label in PAGES:
-        src = ROOT / src_rel
-        if not src.exists():
-            print(f"missing {src_rel}", file=sys.stderr)
-            return 1
-        page = build_page(src, out_name, label)
-        if check_only:
-            current = (DOCS / out_name).read_text() if (DOCS / out_name).exists() else ""
-            if current != page:
-                stale.append(f"docs/{out_name}")
-        else:
-            (DOCS / out_name).write_text(page)
-        written.append(out_name)
+
+    for entry in PAGE_SET:
+        for lang in ("en", "zh"):
+            if not entry.get(lang):
+                continue
+            src_rel, out, _ = entry[lang]
+            if not (ROOT / src_rel).exists():
+                print(f"missing {src_rel}", file=sys.stderr)
+                return 1
+            page = build_page(entry, lang)
+            if check_only:
+                current = (DOCS / out).read_text() if (DOCS / out).exists() else ""
+                if current != page:
+                    stale.append(f"docs/{out}")
+            else:
+                target = DOCS / out
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(page)
+            written.append(out)
 
     if check_only:
-        css = DOCS / "assets" / "style.css"
-        if not css.exists() or css.read_text() != STYLESHEET:
+        css_out = DOCS / "assets" / "style.css"
+        if not css_out.exists() or css_out.read_text() != css:
             stale.append("docs/assets/style.css")
         if stale:
             print("generated pages are out of date, run `make site`:", file=sys.stderr)
@@ -394,13 +507,12 @@ def main(argv: list[str]) -> int:
         return 0
 
     (DOCS / "assets").mkdir(exist_ok=True)
-    (DOCS / "assets" / "style.css").write_text(STYLESHEET)
+    (DOCS / "assets" / "style.css").write_text(css)
     (DOCS / ".nojekyll").write_text("")
 
     for name in written:
-        size = (DOCS / name).stat().st_size
-        print(f"  docs/{name}  {size} bytes")
-    print(f"  docs/assets/style.css  {len(STYLESHEET)} bytes")
+        print(f"  docs/{name}  {(DOCS / name).stat().st_size} bytes")
+    print(f"  docs/assets/style.css  {len(css)} bytes")
 
     broken = check_links(written)
     if broken:
@@ -409,260 +521,6 @@ def main(argv: list[str]) -> int:
             print(f"  {item}", file=sys.stderr)
         return 1
     return 0
-
-
-STYLESHEET = """\
-:root {
-  --bg: #ffffff;
-  --bg-soft: #f6f8fa;
-  --fg: #1f2328;
-  --fg-muted: #59636e;
-  --border: #d1d9e0;
-  --accent: #0969da;
-  --code-bg: #f6f8fa;
-  --sidebar: #fbfcfd;
-  --shadow: 0 1px 2px rgba(31, 35, 40, .06), 0 8px 24px rgba(31, 35, 40, .06);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0d1117;
-    --bg-soft: #161b22;
-    --fg: #e6edf3;
-    --fg-muted: #9198a1;
-    --border: #30363d;
-    --accent: #4493f8;
-    --code-bg: #161b22;
-    --sidebar: #0b0f14;
-    --shadow: 0 1px 2px rgba(1, 4, 9, .6), 0 8px 24px rgba(1, 4, 9, .4);
-  }
-}
-
-* { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-}
-
-.shell {
-  display: grid;
-  grid-template-columns: 268px minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-/* sidebar ---------------------------------------------------------------- */
-
-.sidebar {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: 100vh;
-  padding: 26px 20px;
-  background: var(--sidebar);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: 26px;
-  overflow-y: auto;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  color: inherit;
-}
-
-.mark {
-  width: 34px;
-  height: 34px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: .02em;
-}
-
-.brand-text { display: flex; flex-direction: column; gap: 2px; }
-.brand .name { font-weight: 650; letter-spacing: -.01em; }
-.brand .tag { font-size: 12px; color: var(--fg-muted); line-height: 1.35; }
-
-.sidebar nav { display: flex; flex-direction: column; gap: 2px; }
-
-.sidebar nav a {
-  padding: 7px 11px;
-  border-radius: 7px;
-  color: var(--fg-muted);
-  text-decoration: none;
-  font-size: 14.5px;
-}
-
-.sidebar nav a:hover { background: var(--bg-soft); color: var(--fg); }
-
-.sidebar nav a.active {
-  background: rgba(9, 105, 218, .1);
-  background: color-mix(in srgb, var(--accent) 13%, transparent);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.side-foot {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.side-foot a { color: var(--fg-muted); text-decoration: none; }
-.side-foot a:hover { color: var(--accent); }
-
-/* content ---------------------------------------------------------------- */
-
-main {
-  min-width: 0;
-  padding: 52px 56px 72px;
-}
-
-article { max-width: 830px; }
-
-h1, h2, h3, h4 {
-  line-height: 1.25;
-  letter-spacing: -.015em;
-  margin: 2em 0 .6em;
-  scroll-margin-top: 24px;
-}
-
-h1 { font-size: 2.05em; margin-top: 0; letter-spacing: -.025em; }
-h2 { font-size: 1.42em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
-h3 { font-size: 1.13em; }
-h4 { font-size: 1em; }
-
-p { margin: 0 0 1.05em; }
-
-article > p:first-of-type {
-  font-size: 1.2em;
-  line-height: 1.55;
-  color: var(--fg);
-  margin-bottom: 1.3em;
-}
-
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 2px; }
-
-strong { font-weight: 650; }
-
-ul, ol { padding-left: 1.4em; margin: 0 0 1.1em; }
-li { margin: .3em 0; }
-li > ul, li > ol { margin: .3em 0; }
-
-blockquote {
-  margin: 1.2em 0;
-  padding: .1em 1em;
-  border-left: 3px solid var(--border);
-  color: var(--fg-muted);
-}
-
-/* code ------------------------------------------------------------------- */
-
-code, pre, kbd {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  font-size: .875em;
-}
-
-:not(pre) > code {
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: .12em .38em;
-  white-space: nowrap;
-}
-
-pre {
-  background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 15px 17px;
-  overflow-x: auto;
-  line-height: 1.55;
-  margin: 0 0 1.3em;
-}
-
-pre code { border: 0; padding: 0; background: none; font-size: .85em; }
-
-/* tables ----------------------------------------------------------------- */
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 1.4em;
-  font-size: .94em;
-}
-
-th, td {
-  text-align: left;
-  padding: 9px 13px;
-  border: 1px solid var(--border);
-  vertical-align: top;
-}
-
-th { background: var(--bg-soft); font-weight: 620; }
-
-tbody tr:nth-child(2n) { background: color-mix(in srgb, var(--bg-soft) 55%, transparent); }
-
-/* images ----------------------------------------------------------------- */
-
-img {
-  max-width: 100%;
-  height: auto;
-  display: block;
-  margin: 0 0 1.6em;
-  border: 1px solid var(--border);
-  border-radius: 11px;
-  box-shadow: var(--shadow);
-}
-
-/* footer ----------------------------------------------------------------- */
-
-footer {
-  max-width: 830px;
-  margin-top: 64px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--fg-muted);
-}
-
-/* narrow ----------------------------------------------------------------- */
-
-@media (max-width: 900px) {
-  .shell { grid-template-columns: 1fr; }
-  .sidebar {
-    position: static;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 18px 20px;
-    gap: 16px;
-  }
-  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
-  .side-foot { flex-direction: row; gap: 16px; margin-top: 0; }
-  main { padding: 32px 20px 56px; }
-  article > p:first-of-type { font-size: 1.05em; }
-}
-"""
 
 
 if __name__ == "__main__":

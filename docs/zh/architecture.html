@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>架构 — capybara</title>
+<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">Docker 守护进程，但用汇编写成</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="../architecture.html">English</a></div>
+    <nav>
+        <a href="index.html">概览</a>
+        <a href="why.html">为什么</a>
+        <a href="install.html">安装</a>
+        <a href="architecture.html" class="active">架构</a>
+        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
+        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="架构">架构</h1>
+<p>capybara 是一个宿主进程加一个访客机进程。下面讲的是这两者怎么接起来的。</p>
+<h2 id="进程模型">进程模型</h2>
+<pre><code>capybara start
+   |
+   +-- fork() ------------------------------+
+   |                                        |
+   v (父进程)                                v (子进程)
+ 最多等 2 秒，等控制套接字               setsid()，stdin 接 /dev/null，
+ 起来，打印 pid，退出 0                  stdout/stderr 接 capybara.log，
+                                        写 pid 文件，进入循环</code></pre>
+<p><code>capybara start</code> 不会重新 exec 自己。fork 发生在任何 Objective-C 对象存在之前、 任何调度队列创建之前，所以子进程是从一张白纸开始，自己把虚拟机搭起来。</p>
+<p>守护进程里我们只有一个线程，kqueue 循环占着它。Virtualization.framework 有自己 的串行调度队列（<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>），完成回调跑在 libdispatch 的工作线程上。capybara 自己不创建任何 pthread。</p>
+<p>值得直接说清楚的结论是：<strong>连接表只在 kqueue 线程上被修改。</strong> 虚拟机的完成回调 除了写入一个文件描述符和一个状态字、再敲一下门铃之外，从不碰它。</p>
+<pre><code>VZ 调度队列                    kqueue 线程
+-------------                 ------------
+连接完成      ----------&gt;      ident 1 上的 EVFILT_USER
+写 fd、状态   敲门铃           扫描槽位，CONNECTING -&gt; ACTIVE，
+                              给访客机 fd 挂上 EVFILT_READ</code></pre>
+<p>门铃是一个 kqueue 用户事件，由 <code>capy_kq_arm_user</code> 注册一次。带 <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> 的 <code>kevent</code> 可以从任何线程调用，也是数据路径里唯一的跨线程操作。</p>
+<h2 id="启动顺序">启动顺序</h2>
+<p>顺序很重要，而且不是最直觉的那种：</p>
+<ol><li><code>signals_install</code> —— 忽略 SIGPIPE，SIGTERM 和 SIGHUP 置上 <code>_capy_stop</code></li><li><code>listen_unix(control.sock)</code> —— 控制面必须先能应答，因为命令行正在等它</li><li><code>listen_unix(docker.sock)</code> —— 代理也要在访客机存在之前就开始接受连接</li><li><code>kqueue</code> + <code>proxy_init</code> —— 注册两个监听和用户事件</li><li><code>vz_start</code> —— 构造配置并启动访客机；立即返回，结果稍后从虚拟机队列回来</li></ol>
+<p>启动过程中连上来的 Docker 客户端会被接受，它的第一个请求先缓冲进 a 环，等访客机 通道一出现就立刻服务。不会因为虚拟机没就绪就拒绝。</p>
+<h2 id="连接状态机">连接状态机</h2>
+<p>槽位结构 48 字节，共 16 个：</p>
+<table><thead><tr><th>偏移</th><th>字段</th><th>含义</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>接受的宿主套接字，未使用时为 -1</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>访客机通道，连上之前为 -1</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF 与背压标志</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>客户端到访客机，供 <code>status</code> 使用</td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>访客机到客户端</td></tr><tr><td>32</td><td><code>gen</code></td><td>代数，槽位复用时递增</td></tr></tbody></table>
+<pre><code>        accept                  vsock 连接成功
+FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
+                     |                             |
+                     | 连接失败                     | 双向 EOF 且两个环都空
+                     v                             v
+                   DEAD ----------------------&gt; FREE</code></pre>
+<p><code>CONNECTING</code> 不是干等的候车室：客户端的读事件已经挂上了，数据正在往 a 环里填。 这就是启动期间发出的请求能活下来的原因。</p>
+<h2 id="数据路径">数据路径</h2>
+<p>每条连接两个环形缓冲区，各 32 KiB，启动时从一块静态的 1 MiB <code>.bss</code> 里切出来。 环的结构是 <code>{buf, cap, mask, head, tail}</code>，索引是 32 位单调递增的，容量取 2 的 幂，可读量就是 <code>tail - head</code>，回绕自动成立。</p>
+<p>数据泵从不往临时缓冲区里拷：</p>
+<pre><code>read(fd, ring_tail_span)      -&gt; 一次系统调用直接读进环
+write(dst, ring_head_span)    -&gt; 一次系统调用直接从环写出
+advance_tail / advance_head</code></pre>
+<p><code>read</code> 和 <code>write</code> 直接作用在环的连续区间上，所以一段数据两次系统调用，常见情况下 没有 <code>memcpy</code>。</p>
+<p><strong>读事件是电平触发。</strong> 环满了就把读侧摘掉，而不是让它一直挂着。这就是"卡住的 传输"和"空转的循环"之间的区别：一个电平触发的读事件如果推进不了，每次 <code>kevent</code> 都会把它再报一次。</p>
+<p><strong>写事件是边沿触发</strong>（<code>EV_ADD | EV_CLEAR</code>），只在写真的返回 <code>EAGAIN</code> 之后挂上， 环一空就摘掉。</p>
+<h2 id="事件标记">事件标记</h2>
+<p>每个 kevent 的 <code>udata</code> 是这么排的：</p>
+<pre><code> 63      32 31      16 15        0
++----------+-----------+-----------+
+|   种类   |    代数    |   槽位    |
++----------+-----------+-----------+</code></pre>
+<p>种类有 <code>CONTROL</code>、<code>DOCKER</code>、<code>USER</code>、<code>C_RX</code>、<code>V_RX</code>、<code>C_TX</code>、<code>V_TX</code>。光有槽位号 不够：连接还活着时排队的事件，可能在那条连接释放之后才被投递，所以派发时会比对 代数，过期的直接丢掉。这是每个做连接复用的代理都必须回答的 ABA 问题，这里的答案 是 16 个比特。</p>
+<h2 id="内存">内存</h2>
+<p>启动之后不再分配。进程的常驻集就是 Mach-O 镜像加上：</p>
+<ul><li>1 MiB 环形池</li><li>1 KiB 连接表</li><li>4 KiB 事件批次、1 KiB 事件缓冲</li></ul>
+<p>从不调用 <code>malloc</code>；进程里唯一的堆属于 Foundation 和 libobjc，它们在构造虚拟机配置 时分配一次，之后再也不分配。</p>
+<h2 id="关闭">关闭</h2>
+<p>控制套接字上的 <code>STOP</code>、SIGTERM、SIGHUP 都会置上 <code>_capy_stop</code>。循环跑完当前这一批 事件，然后：</p>
+<ol><li><code>vz_stop</code> —— 请虚拟机停下，最多等两秒，等不到也继续</li><li>删掉两个套接字文件</li><li>删掉 pid 文件</li></ol>
+<p>套接字和 pid 文件由守护进程自己清理，而不是命令行，所以只有 <code>kill -9</code> 之后再 启动这一种情况会留下残留文件，而 <code>listen_unix</code> 在 bind 之前会先 unlink，正好处理 这种情况。</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

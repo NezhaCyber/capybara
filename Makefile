@@ -69,7 +69,16 @@ sign: $(BIN)
 	codesign --force --sign - --entitlements capybara.entitlements $(BIN)
 	codesign --display --entitlements - $(BIN) 2>&1 | tail -6
 
-test: $(BIN)
+# Unit tests link against the real objects, so a broken primitive fails here
+# rather than somewhere downstream with a confusing symptom.
+UNIT := $(BUILD)/unittest
+
+$(UNIT): tests/unit.c $(BUILD)/host/sys/mem.o $(BUILD)/host/net/ringbuf.o
+	@mkdir -p $(dir $@)
+	$(CC) -arch $(ARCH) -O1 -Wall -Wextra -o $@ $^
+
+test: $(BIN) $(UNIT)
+	@$(UNIT)
 	@sh tests/run.sh
 
 # The HTML under docs/ is generated from the markdown and committed, so the site

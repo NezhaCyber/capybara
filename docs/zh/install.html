@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>安装 — capybara</title>
+<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="../index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">Docker 守护进程，但用汇编写成</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="../install.html">English</a></div>
+    <nav>
+        <a href="index.html">概览</a>
+        <a href="why.html">为什么</a>
+        <a href="install.html" class="active">安装</a>
+        <a href="architecture.html">架构</a>
+        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
+        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="安装">安装</h1>
+<p>capybara 是一个 macOS 宿主守护进程。只有一个受支持的目标 —— Apple Silicon、 macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew、发布包、自己编译。</p>
+<p>三种方式都不会安装访客机。虚拟机需要一份 arm64 Linux 内核镜像，那是另外一个 文件，得你自己提供；见<a href="../building.html#kernel-image">构建</a>。</p>
+<h2 id="环境要求">环境要求</h2>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（arm64），macOS 13 以上</td></tr><tr><td>Homebrew / 源码</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包</td><td>只要有 <code>curl</code> 和 <code>tar</code></td></tr><tr><td>要启动访客机</td><td>一份 arm64 <code>Image</code>，或 EFI-stub 内核，或 gzip 压缩的内核包</td></tr></tbody></table>
+<p>不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 <code>uname -m</code> 确认，输出必须是 <code>arm64</code>。</p>
+<h2 id="homebrew">Homebrew</h2>
+<pre><code>brew tap NezhaCyber/tap
+brew install capybara</code></pre>
+<p>formula 会在你的机器上从源码编译并本地签名。这不是偷懒 —— 这是唯一完全绕开 Gatekeeper 的路径，因为本地编译出来的二进制从来没有被下载过，也就从来没有被 打上隔离属性。</p>
+<h2 id="发布包">发布包</h2>
+<pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
+<p>脚本会找到最新版本、下载、用发布页上的 <code>SHA256SUMS</code> 校验，全部通过之后才安装。 装完会清掉隔离属性 —— 临时签名的二进制必须这一步，脚本也不会把这步藏起来。</p>
+<p>想自己一步一步做：</p>
+<pre><code>version=0.1.0
+base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
+
+curl -LO "$base/capybara-$version-arm64.tar.gz"
+curl -LO "$base/SHA256SUMS"
+shasum -a 256 -c SHA256SUMS
+
+tar -xzf "capybara-$version-arm64.tar.gz"
+sudo install -d /usr/local/bin
+sudo install -m 0755 "capybara-$version-arm64/bin/capybara" /usr/local/bin/capybara
+sudo xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
+<h2 id="源码编译">源码编译</h2>
+<pre><code>git clone https://github.com/NezhaCyber/capybara
+cd capybara
+make
+make sign
+sudo make install</code></pre>
+<p>只跑 <code>make</code>，得到的是一个没有签名的二进制：它能构造出虚拟机配置，然后被框架 拒绝。<code>make sign</code> 才是把 <code>com.apple.security.virtualization</code> 打进去的那一步。 重新编译会让签名失效，所以每次改完都要重新签。</p>
+<h2 id="验证">验证</h2>
+<pre><code>capybara version
+codesign --display --entitlements - "$(command -v capybara)"</code></pre>
+<p>第二条命令应该打印出一个包含 <code>com.apple.security.virtualization</code> 的字典。如果 它说 <code>code object is not signed at all</code>，就把那个二进制重新 <code>make sign</code> 一次。</p>
+<h2 id="gatekeeper">Gatekeeper</h2>
+<p>二进制是临时签名（<code>codesign -s -</code>），没有经过公证。macOS 会给任何下载来的文件 打上隔离属性，而临时签名过不了 Gatekeeper 的公证检查，所以下载来的副本需要手动 清掉：</p>
+<pre><code>xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
+<p><code>install.sh</code> 会帮你做这一步。Homebrew 不需要，因为它是从源码编译的。</p>
+<p>真正的公证需要 Developer ID 证书和 Apple 账号。如果哪天这个项目要发给"不该读 这一节"的人，那就是要改的地方 —— 发布流程里签名那一步已经是独立的，替换掉就行。</p>
+<h2 id="我们不发布的包">我们不发布的包</h2>
+<table><thead><tr><th>包管理器</th><th>为什么不行</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标</td></tr><tr><td>Chocolatey、winget、scoop</td><td>同理，Windows 上没有</td></tr><tr><td>MacPorts、Nix</td><td>可行，都会像 Homebrew formula 一样从源码编译；目前还没有</td></tr></tbody></table>
+<p>访客机也不是拿来装的东西。<code>guest/init.s</code> 编译成启动虚拟机用的 initramfs，它 从来不在宿主机上运行。</p>
+<h3 id="termux-与-android">Termux 与 Android</h3>
+<p>Termux 是 Linux arm64 用户态，capybara 的访客机那一半也是 Linux arm64，所以 误会很好理解 —— 但宿主这一半驱动的是 Virtualization.framework，而它只存在于 macOS。Android 上没有这个项目能驱动的 VMM，所以那边没有守护进程可装，安装脚本 也会主动拒绝，而不是留一个跑不起来的二进制。</p>
+<p>真要支持 Termux，需要的是：把 CLI 拆成一个可移植的客户端，通过 TCP 或 SSH 连到 仍然跑在 Mac 上的守护进程。控制协议每条连接只有一行文本，客户端可以做得很小 —— 但今天没有远程传输层，加一层属于设计变更，不是打包变更。在 Mac 这边做完 之前，它不在计划里。</p>
+<h2 id="升级">升级</h2>
+<pre><code>brew upgrade capybara</code></pre>
+<p>或者重跑安装脚本，它总是取最新版本。状态目录 <code>~/.capybara</code> 不会被动，所以正在 用的配置能活过升级。</p>
+<h2 id="卸载">卸载</h2>
+<pre><code>brew uninstall capybara        # 或者：sudo rm /usr/local/bin/capybara
+rm -rf ~/.capybara             # pid 文件、套接字、日志、内核镜像</code></pre>
+<h2 id="发版维护者">发版（维护者）</h2>
+<p>确认 <code>src/cli/main.s</code> 里的版本号就是你要发的版本之后：</p>
+<pre><code>make test
+git tag -a v0.1.0 -m v0.1.0
+git push origin v0.1.0</code></pre>
+<p>发布流程会：</p>
+<ol><li>在 arm64 运行器上编译并签名</li><li>标签和二进制里的版本号对不上就拒绝继续</li><li>跑测试套件</li><li>打包 <code>capybara-&lt;version&gt;-arm64.tar.gz</code> 并生成 <code>SHA256SUMS</code></li><li>建 GitHub Release 并把两个文件挂上去</li><li>在任务摘要里打印源码包的 <code>sha256</code>，给 Homebrew formula 用</li></ol>
+<p>把那个哈希填进 <code>packaging/homebrew/capybara.rb</code>，推进 tap，<code>brew</code> 用户就能拿到 新版本了。</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

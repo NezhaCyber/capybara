@@ -248,3 +248,67 @@ footer {
   main { padding: 32px 20px 56px; }
   article > p:first-of-type { font-size: 1.05em; }
 }
+
+/* language and authorship ------------------------------------------------ */
+
+.lang-switch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.lang-switch a {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--fg-muted);
+}
+
+.lang-switch a:hover { border-color: var(--accent); color: var(--accent); }
+
+.sidebar nav a .en {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  vertical-align: 1px;
+}
+
+/* the hero blocks that come from the readme's raw html -------------------- */
+
+article div[align="center"] {
+  margin: 0 0 2em;
+  text-align: center;
+}
+
+article div[align="center"] h1 {
+  margin: 0 0 .35em;
+  font-size: 2.6em;
+  letter-spacing: -.03em;
+}
+
+article div[align="center"] p { margin: 0 0 1em; }
+
+article div[align="center"] code {
+  font-size: .82em;
+}
+
+article div[align="center"] img {
+  display: inline-block;
+  margin: 0 3px;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: none;
+  vertical-align: middle;
+}
+
+footer .author a { color: var(--fg-muted); }
+footer .author a:hover { color: var(--accent); }

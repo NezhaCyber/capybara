@@ -17,8 +17,10 @@
         <span class="tag">the Docker daemon, but in assembly</span>
       </span>
     </a>
+    <div class="lang-switch"><a href="zh/install.html">简体中文</a></div>
     <nav>
         <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
         <a href="install.html" class="active">Install</a>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
@@ -28,7 +30,7 @@
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
-      <a href="index.html#limitations">Limitations</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
     </div>
   </aside>
   <main>
@@ -77,6 +79,9 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <h2 id="what-we-do-not-ship">What we do not ship</h2>
 <table><thead><tr><th>Manager</th><th>Why not</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target</td></tr><tr><td>Chocolatey, winget, scoop</td><td>same reason, on Windows</td></tr><tr><td>MacPorts, Nix</td><td>possible, both would build from source like the Homebrew formula; nothing exists yet</td></tr></tbody></table>
 <p>The guest is not something you install either. <code>guest/init.s</code> compiles into the initramfs you boot the VM with; it never runs on the host.</p>
+<h3 id="termux-and-android">Termux and Android</h3>
+<p>Termux is a Linux arm64 userland. The guest half of capybara is also Linux arm64, which makes the confusion understandable — but the host half drives Virtualization.framework, and that exists only on macOS. Android has no VMM this project can talk to, so there is no daemon to install and the installer will refuse on purpose rather than leave a broken binary behind.</p>
+<p>What a real Termux story would need: the CLI split out as a portable client that reaches a daemon over TCP or SSH, with the daemon still running on a Mac. The control protocol is one line of text per connection, so that client would be small — but there is no remote transport today, and adding one is a design change, not a packaging change. It is not on the roadmap until the Mac side is finished.</p>
 <h2 id="upgrading">Upgrading</h2>
 <pre><code>brew upgrade capybara</code></pre>
 <p>or re-run the install script, which always takes the latest release. The state directory <code>~/.capybara</code> is left alone, so a running configuration survives an upgrade.</p>
@@ -94,7 +99,7 @@ git push origin v0.1.0</code></pre>
 <p>Copy that hash into <code>packaging/homebrew/capybara.rb</code>, push it to the tap, and <code>brew</code> users get the new version.</p>
     </article>
     <footer>
-      <span>capybara</span>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>

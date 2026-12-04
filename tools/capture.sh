@@ -52,10 +52,12 @@ printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
 } >"$CAP/selftest.txt"
 
 # ---------------------------------------------------------------------------
-# suite: the whole thing
+# suite: both layers, trimmed to the last lines so the image stays readable.
+# The unit run's own summary line is inside the window, so nothing is hidden
+# about what ran -- only the per-check lines above it are cut.
 {
     echo '$ make test'
-    sh tests/run.sh 2>&1
+    make --no-print-directory test 2>&1 | tail -n 46
 } >"$CAP/suite.txt"
 
 echo "wrote:"

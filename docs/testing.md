@@ -8,7 +8,7 @@ make test        # sh tests/run.sh
 `/tmp/capy-test.*`, so the suite never reads or writes the real
 `~/.capybara`, and a failed run leaves its scratch directory behind on purpose.
 
-![test suite](images/test-suite.png)
+![test suite: unit then integration](images/test-suite.png)
 
 ## What is covered
 

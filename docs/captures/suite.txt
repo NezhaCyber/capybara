@@ -1,4 +1,6 @@
 $ make test
+
+36 checks, 0 failed
 # cli surface
 ok   version exits 0
 ok   version prints a version
