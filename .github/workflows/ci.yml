@@ -9,18 +9,63 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Two classes of work, because they have different requirements.
+#
+# The docs job needs nothing but python3, so it runs on Linux in seconds and
+# catches the failures that are easy to introduce and cheap to catch: a stale
+# generated page, a broken link, a workflow file that no longer parses.
+#
+# The build job needs an Apple Silicon macOS runner, because Virtualization
+# framework exists nowhere else and the binary cannot be executed on anything
+# else either. The label is configurable so a repository that cannot schedule
+# the hosted arm64 image can point it at a self-hosted Mac without editing this
+# file:
+#
+#   Settings -> Secrets and variables -> Actions -> Variables
+#   CAPYBARA_MACOS_RUNNER = self-hosted        (or any label you run)
+#
+# Leave it unset to use a hosted image.
+
 jobs:
-  test:
-    # macos-14 and later are arm64; macos-13 is still x86_64 and cannot run
-    # Virtualization.framework, so it is not an option here.
-    runs-on: macos-14
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
-      - name: toolchain
+      - name: generated site is up to date
+        run: make site-check
+
+      - name: workflow files parse
         run: |
-          clang --version
+          python3 - <<'PY'
+          import glob, sys, yaml
+          bad = 0
+          for f in sorted(glob.glob(".github/workflows/*.yml")):
+              try:
+                  yaml.safe_load(open(f))
+                  print(f"ok   {f}")
+              except Exception as exc:
+                  print(f"FAIL {f}: {exc}")
+                  bad = 1
+          sys.exit(bad)
+          PY
+
+  build:
+    # macos-14 resolves to the arm64 image, which some organisations cannot
+    # schedule: the job is cancelled within a second with
+    # "configuration 'macos-14-arm64-us-default' is not supported".
+    # macos-15 and later queue normally, so that is the default here.
+    runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: host
+        run: |
+          uname -m
           sw_vers
+          clang --version | head -1
 
       - name: build
         run: make host
@@ -30,9 +75,6 @@ jobs:
 
       - name: guest objects assemble
         run: make guest-obj
-
-      - name: generated docs are up to date
-        run: make site-check
 
       - name: test
         run: make test

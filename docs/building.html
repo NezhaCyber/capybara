@@ -82,6 +82,20 @@ make install    # /usr/local/bin/capybara</code></pre>
 <ul><li><code>make site-check</code> compares the committed HTML against what would be generated</li></ul>
 <p>and fails on drift, which is the check worth running in CI.</p>
 <p>Edit the markdown, not the HTML. The HTML is an output.</p>
+<h2 id="continuous-integration">Continuous integration</h2>
+<p><code>.github/workflows/ci.yml</code> runs two jobs, split by what they actually need.</p>
+<table><thead><tr><th>Job</th><th>Runner</th><th>What it does</th></tr></thead><tbody><tr><td><code>docs</code></td><td><code>ubuntu-latest</code></td><td>rebuilds the site in check mode, and parses every workflow file</td></tr><tr><td><code>build</code></td><td>arm64 macOS</td><td>builds, signs, assembles the guest objects, runs the suite, packages</td></tr></tbody></table>
+<p>The <code>docs</code> job needs nothing but python3, so it answers in seconds and catches the cheap mistakes — a stale generated page, a link to a page that moved.</p>
+<h3 id="runner-labels">Runner labels</h3>
+<p>The build job needs Apple Silicon, and the label is indirect:</p>
+<pre><code>runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}</code></pre>
+<p><code>macos-14</code> is deliberately not the default. On organisations without access to that image the job is cancelled about a second after it starts, before any step runs, with a single annotation:</p>
+<pre><code>The configuration 'macos-14-arm64-us-default' is not supported</code></pre>
+<p><code>ubuntu-latest</code> in the same workflow run was unaffected, so this is a macOS arm64 entitlement, not a repository setting. <code>macos-15</code> and <code>macos-13</code> queue normally instead of being rejected.</p>
+<p>To point the job at a self-hosted Mac — which is the cheapest way to get real arm64 capacity — register it under <em>Settings → Actions → Runners</em> and set:</p>
+<pre><code>gh variable set CAPYBARA_MACOS_RUNNER --body self-hosted</code></pre>
+<h3 id="what-ci-cannot-check">What CI cannot check</h3>
+<p>Only an Apple Silicon machine can execute the arm64 binary. A job on <code>macos-13</code> (x86_64) can still cross-compile and package — <code>clang -arch arm64</code> works there — but <code>make test</code> cannot run, so the suite is only executed where it can mean something. Everything else in the pipeline works anywhere.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td><code>daemon did not come up</code></td><td>read <code>$HOME/.capybara/capybara.log</code></td></tr><tr><td><code>not entitled</code> in the log</td><td>binary was rebuilt without <code>make sign</code></td></tr><tr><td><code>no kernel image at ...</code></td><td><code>--kernel</code> path wrong, or the file is not a kernel</td></tr><tr><td><code>daemon is not running</code> on <code>status</code></td><td>no daemon, or it died; check the pid file</td></tr><tr><td><code>status</code> says <code>failed</code></td><td>VM refused; the reason is the last line of the log</td></tr><tr><td>guest connects but <code>docker ps</code> hangs</td><td>guest relay or <code>/var/run/docker.sock</code> inside the guest</td></tr></tbody></table>
 <p>The log is append-only and survives restarts, so the interesting failure is usually not the last line but the first one after the timestamp of the <code>start</code> you care about.</p>

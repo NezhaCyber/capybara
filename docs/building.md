@@ -126,6 +126,52 @@ markdown this repository uses and nothing else. Two details that matter:
 
 Edit the markdown, not the HTML. The HTML is an output.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs two jobs, split by what they actually need.
+
+| Job | Runner | What it does |
+| --- | --- | --- |
+| `docs` | `ubuntu-latest` | rebuilds the site in check mode, and parses every workflow file |
+| `build` | arm64 macOS | builds, signs, assembles the guest objects, runs the suite, packages |
+
+The `docs` job needs nothing but python3, so it answers in seconds and catches
+the cheap mistakes — a stale generated page, a link to a page that moved.
+
+### Runner labels
+
+The build job needs Apple Silicon, and the label is indirect:
+
+```
+runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
+```
+
+`macos-14` is deliberately not the default. On organisations without access to
+that image the job is cancelled about a second after it starts, before any step
+runs, with a single annotation:
+
+```
+The configuration 'macos-14-arm64-us-default' is not supported
+```
+
+`ubuntu-latest` in the same workflow run was unaffected, so this is a macOS
+arm64 entitlement, not a repository setting. `macos-15` and `macos-13` queue
+normally instead of being rejected.
+
+To point the job at a self-hosted Mac — which is the cheapest way to get real
+arm64 capacity — register it under *Settings → Actions → Runners* and set:
+
+```
+gh variable set CAPYBARA_MACOS_RUNNER --body self-hosted
+```
+
+### What CI cannot check
+
+Only an Apple Silicon machine can execute the arm64 binary. A job on `macos-13`
+(x86_64) can still cross-compile and package — `clang -arch arm64` works there —
+but `make test` cannot run, so the suite is only executed where it can mean
+something. Everything else in the pipeline works anywhere.
+
 ## Troubleshooting
 
 | Symptom | Cause |

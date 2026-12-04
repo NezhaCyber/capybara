@@ -19,7 +19,11 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-14
+    # Same label indirection as ci.yml: macos-14 resolves to an arm64 image some
+    # organisations cannot schedule, so the default is macos-15 and a
+    # self-hosted runner can be selected with the CAPYBARA_MACOS_RUNNER variable.
+    runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
