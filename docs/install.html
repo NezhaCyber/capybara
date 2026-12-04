@@ -29,6 +29,7 @@
         <a href="building.html">Building</a>
         <a href="testing.html">Testing</a>
         <a href="contributing.html">Contributing</a>
+        <a href="code-of-conduct.html">Code of conduct</a>
         <a href="security.html">Security</a>
         <a href="support.html">Support</a>
         <a href="abi-notes.html">ABI notes</a>
@@ -49,6 +50,9 @@
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
 brew install capybara</code></pre>
+<p>or, tapping and installing in one command:</p>
+<pre><code>brew install NezhaCyber/tap/capybara</code></pre>
+<p><strong><code>brew install capybara</code> alone does not work.</strong> The formula lives in <code>NezhaCyber/homebrew-tap</code>, not in homebrew-core, so Homebrew has no idea the name exists until the tap is added. It will answer <code>No available formula with the name "capybara"</code> and suggest <code>payara</code>, which is a different thing entirely.</p>
 <p>The formula builds from source on your machine and signs the result locally. That is not laziness — it is the only path that avoids Gatekeeper entirely, because a binary compiled locally was never downloaded and so was never quarantined.</p>
 <h2 id="release-tarball">Release tarball</h2>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>

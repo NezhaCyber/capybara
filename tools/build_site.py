@@ -89,6 +89,11 @@ PAGE_SET = [
         "zh": ("CONTRIBUTING.zh-CN.md", "zh/contributing.html", "贡献"),
     },
     {
+        "key": "code-of-conduct",
+        "en": ("CODE_OF_CONDUCT.md", "code-of-conduct.html", "Code of conduct"),
+        "zh": ("CODE_OF_CONDUCT.zh-CN.md", "zh/code-of-conduct.html", "行为准则"),
+    },
+    {
         "key": "security",
         "en": ("SECURITY.md", "security.html", "Security"),
         "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全"),
@@ -474,6 +479,9 @@ def build_page(entry: dict, lang: str) -> str:
 LINK = re.compile(r'(?:href|src)="([^"]+)"')
 
 
+GITHUB_ROUTE = re.compile(r"^\.\./(issues|discussions|blob|releases|security|pulls)/")
+
+
 def check_links(written: list[str]) -> list[str]:
     """Every relative link in a generated page has to resolve on disk.
 
@@ -485,6 +493,9 @@ def check_links(written: list[str]) -> list[str]:
         page = DOCS / name
         for target in LINK.findall(page.read_text()):
             if target.startswith(("http://", "https://", "#", "mailto:")):
+                continue
+            if "?" in target or GITHUB_ROUTE.match(target):
+                # routes into the repository on github.com, not files
                 continue
             path = target.split("#", 1)[0]
             if not path:

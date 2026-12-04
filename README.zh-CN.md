@@ -87,8 +87,15 @@ brew tap NezhaCyber/tap
 brew install capybara
 ```
 
-三条路 —— Homebrew、发布包、或者自己编译 —— 都写在
-[docs/install.zh-CN.md](docs/install.zh-CN.md)。
+或者一行搞定，它会自动 tap：
+
+```sh
+brew install NezhaCyber/tap/capybara
+```
+
+单独敲 `brew install capybara` 是不行的：homebrew-core 里没有这个 formula，
+必须先 tap 过，Homebrew 才知道这个名字。三条路 —— Homebrew、发布包、源码编译
+—— 都写在 [docs/install.zh-CN.md](docs/install.zh-CN.md)。
 
 ```sh
 # 或者直接从发布页安装

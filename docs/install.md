@@ -26,6 +26,18 @@ brew tap NezhaCyber/tap
 brew install capybara
 ```
 
+or, tapping and installing in one command:
+
+```
+brew install NezhaCyber/tap/capybara
+```
+
+**`brew install capybara` alone does not work.** The formula lives in
+`NezhaCyber/homebrew-tap`, not in homebrew-core, so Homebrew has no idea the
+name exists until the tap is added. It will answer
+`No available formula with the name "capybara"` and suggest `payara`, which is a
+different thing entirely.
+
 The formula builds from source on your machine and signs the result locally.
 That is not laziness — it is the only path that avoids Gatekeeper entirely,
 because a binary compiled locally was never downloaded and so was never

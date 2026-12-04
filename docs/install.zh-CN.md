@@ -25,6 +25,17 @@ brew tap NezhaCyber/tap
 brew install capybara
 ```
 
+或者一行完成 tap 与安装：
+
+```
+brew install NezhaCyber/tap/capybara
+```
+
+**只敲 `brew install capybara` 是不行的。** formula 放在
+`NezhaCyber/homebrew-tap`，不在 homebrew-core 里，所以没 tap 之前 Homebrew 根本
+不知道这个名字存在，只会回一句 `No available formula with the name "capybara"`
+并建议你装 `payara` —— 那是完全不同的东西。
+
 formula 会在你的机器上从源码编译并本地签名。这不是偷懒 —— 这是唯一完全绕开
 Gatekeeper 的路径，因为本地编译出来的二进制从来没有被下载过，也就从来没有被
 打上隔离属性。

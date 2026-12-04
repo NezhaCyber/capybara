@@ -91,8 +91,16 @@ brew tap NezhaCyber/tap
 brew install capybara
 ```
 
-Three ways in — Homebrew, the release tarball, or building it yourself — all
-covered in [docs/install.md](docs/install.md).
+Or in one line, which taps it for you:
+
+```sh
+brew install NezhaCyber/tap/capybara
+```
+
+`brew install capybara` on its own will not work: there is no formula in
+homebrew-core, so Homebrew only knows the name after the tap. Three ways in —
+Homebrew, release tarball, source — are covered in
+[docs/install.md](docs/install.md).
 
 ```sh
 # or, straight from a release

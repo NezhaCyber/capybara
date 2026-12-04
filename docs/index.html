@@ -29,6 +29,7 @@
         <a href="building.html">Building</a>
         <a href="testing.html">Testing</a>
         <a href="contributing.html">Contributing</a>
+        <a href="code-of-conduct.html">Code of conduct</a>
         <a href="security.html">Security</a>
         <a href="support.html">Support</a>
         <a href="abi-notes.html">ABI notes</a>
@@ -87,7 +88,9 @@ Under 120 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 <h2 id="install">📦 Install</h2>
 <pre><code class="language-sh">brew tap NezhaCyber/tap
 brew install capybara</code></pre>
-<p>Three ways in — Homebrew, the release tarball, or building it yourself — all covered in <a href="install.html">docs/install.md</a>.</p>
+<p>Or in one line, which taps it for you:</p>
+<pre><code class="language-sh">brew install NezhaCyber/tap/capybara</code></pre>
+<p><code>brew install capybara</code> on its own will not work: there is no formula in homebrew-core, so Homebrew only knows the name after the tap. Three ways in — Homebrew, release tarball, source — are covered in <a href="install.html">docs/install.md</a>.</p>
 <pre><code class="language-sh"># or, straight from a release
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>The installer verifies the published SHA-256 before it runs anything, and clears the quarantine bit that an ad-hoc signed binary needs.</p>
@@ -122,7 +125,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 35 integration checks"></p>
 <h2 id="documentation">📚 Documentation</h2>
 <p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML and CSS, no build step needed to read it, served straight out of the repository.</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="CODE_OF_CONDUCT.md">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="code-of-conduct.html">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table>
 <p>中文文档：<a href="zh/index.html">README.zh-CN.md</a> · <a href="zh/index.html">docs/zh/index.html</a></p>
 <h2 id="contributing">🤝 Contributing</h2>
 <p><a href="contributing.html">CONTRIBUTING.md</a> · <a href="security.html">SECURITY.md</a></p>
