@@ -48,7 +48,8 @@ matter. "Should not" is not "tested" — that is why this row says untested.
 | raw arm64 `Image` | **tested** | Debian 6.12 arm64 boots and reaches userspace |
 | EFI-stub kernels (`MZ`) | **fails** | `VZErrorDomain Code=1`, "the virtual machine failed to start"; the boot loader will not take a PE image |
 | gzip-compressed kernels | untested | accepted by the kernel check, never booted here |
-| initramfs with `/init` | untested | the kernel panics with `Requested init /init failed` because there is none |
+| initramfs with `/init` | **tested** | `make initramfs` builds one; the guest init runs as PID 1 and mounts `/proc`, `/sys`, `/dev` |
+| AF_VSOCK in the kernel | **fails on the test kernel** | `socket(AF_VSOCK)` returns an error on the Debian netboot kernel, which carries vsock as a module and has no `/lib/modules` here |
 | guest networking | **absent** | the VM has serial, virtiofs and vsock only; there is no network device, so no registry is reachable |
 
 The host side boots a kernel: `capybara start --foreground` with a raw arm64

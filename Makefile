@@ -37,7 +37,7 @@ VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9
 DIST      := build/dist
 DIST_NAME := capybara-$(VERSION)-arm64
 
-.PHONY: all host guest guest-obj sign test qa shots site site-check clean install version dist
+.PHONY: all host guest guest-obj initramfs sign test qa shots site site-check clean install version dist
 
 all: host
 

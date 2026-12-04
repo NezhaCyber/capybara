@@ -92,7 +92,20 @@ _start:
     mov     x0, #0
     b       .Lsleep_forever
 1:
+    // The serial console is fd 1 once the kernel execs this as init. Printing
+    // where we are is the difference between a working boot and a silent one.
+    LOADR   x1, s_banner
+    mov     x0, #1
+    mov     x2, #banner_len
+    SYSCALL NR_WRITE
+
     bl      mounts_init
+
+    LOADR   x1, s_mounted
+    mov     x0, #1
+    mov     x2, #mounted_len
+    SYSCALL NR_WRITE
+
     bl      relay_loop
 
 // mounts_init -- /proc, /sys, /dev and the host share.
@@ -155,6 +168,10 @@ relay_loop:
     SYSCALL NR_SOCKET
     cmp     x0, #0
     b.ge    2f
+    LOADR   x1, s_err_socket
+    mov     x0, #1
+    mov     x2, #err_socket_len
+    SYSCALL NR_WRITE
     mov     x0, #1
     b       .Lsleep_forever
 
@@ -176,12 +193,21 @@ relay_loop:
     SYSCALL NR_BIND
     cmp     x0, #0
     b.ge    3f
+    LOADR   x1, s_err_bind
+    mov     x0, #1
+    mov     x2, #err_bind_len
+    SYSCALL NR_WRITE
     mov     x0, x19
     SYSCALL NR_CLOSE
     mov     x0, #2
     b       .Lsleep_forever
 
-3:  mov     x0, x19
+3:  LOADR   x1, s_listening
+    mov     x0, #1
+    mov     x2, #listening_len
+    SYSCALL NR_WRITE
+
+    mov     x0, x19
     mov     x1, #VSOCK_BACKLOG
     SYSCALL NR_LISTEN
 
@@ -367,6 +393,24 @@ s_host_tag:     .asciz "capyfs"
 s_host_dir:     .asciz "/mnt/host"
 s_virtiofs:     .asciz "virtiofs"
 s_docker_sock:  .asciz "/var/run/docker.sock"
+
+s_err_socket:   .ascii "capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)\n"
+s_err_socket_end:
+s_err_bind:     .ascii "capybara guest init: vsock bind failed (no virtio-vsock device?)\n"
+s_err_bind_end:
+
+s_banner:       .ascii "capybara guest init: starting\n"
+s_banner_end:
+s_mounted:      .ascii "capybara guest init: mounts done\n"
+s_mounted_end:
+s_listening:    .ascii "capybara guest init: listening on vsock 2375\n"
+s_listening_end:
+
+.equ err_socket_len,  (s_err_socket_end - s_err_socket)
+.equ err_bind_len,    (s_err_bind_end - s_err_bind)
+.equ banner_len,     (s_banner_end - s_banner)
+.equ mounted_len,    (s_mounted_end - s_mounted)
+.equ listening_len,  (s_listening_end - s_listening)
 
 .section .bss
 .p2align 4
