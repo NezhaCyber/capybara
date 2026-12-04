@@ -221,16 +221,6 @@ step needed to read it, served straight out of the repository.
 Bugs and features have issue templates. Vulnerabilities go private, never into a
 public issue.
 
-## 👤 Author
-
-**钟智强 / ctkqiang**
-
-Eleven years of backend systems, network security research and cross-disciplinary
-engineering. Builds things from the bottom up — protocol stacks, database
-internals, assembly on the host.
-
-[github.com/ctkqiang](https://github.com/ctkqiang) · [@NezhaCyber](https://github.com/NezhaCyber)
-
 ## 📄 License
 
 Not chosen yet. Until it is, treat this as all rights reserved.

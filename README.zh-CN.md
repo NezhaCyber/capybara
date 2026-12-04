@@ -213,15 +213,6 @@ English: [README.md](README.md) · [docs/index.html](docs/index.html)
 
 bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公开 issue。
 
-## 👤 作者
-
-**钟智强 / ctkqiang**
-
-十一年一线研发经验，长期专注高性能后端系统、网络安全攻防与前沿工程交叉领域。
-习惯从最底层往上搭东西 —— 协议栈、数据库内核、宿主机上的汇编。
-
-[github.com/ctkqiang](https://github.com/ctkqiang) · [@NezhaCyber](https://github.com/NezhaCyber)
-
 ## 📄 许可证
 
 尚未选定。在选定之前，视为保留所有权利。

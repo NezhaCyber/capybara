@@ -36,8 +36,8 @@ The maintainer may edit, lock or delete anything that breaks these rules, and
 may block an account for repeat behaviour. There is no committee and no appeals
 process; there is a person who has to keep the issue tracker usable.
 
-Report a conduct problem privately through the maintainer's
-[GitHub profile](https://github.com/ctkqiang). Reports are read by the
+Report a conduct problem privately through the project's
+[organization account](https://github.com/NezhaCyber). Reports are read by the
 maintainer alone.
 
 ## Attribution

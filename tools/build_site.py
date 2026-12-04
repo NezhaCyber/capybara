@@ -33,7 +33,6 @@ CSS_SRC = ROOT / "tools" / "site.css"
 TAGLINE_EN = "the Docker daemon, but in assembly"
 TAGLINE_ZH = "Docker 守护进程，但用汇编写成"
 REPO = "https://github.com/NezhaCyber/capybara"
-AUTHOR = "https://github.com/ctkqiang"
 
 # One entry per page, with the source and output for each language. A missing
 # `zh` entry means the page is English-only and the Chinese nav links across.
@@ -475,7 +474,7 @@ TEMPLATE = """<!doctype html>
     </nav>
     <div class="side-foot">
       <a href="{repo}">GitHub</a>
-      <a href="{author}">@ctkqiang</a>
+      <a href="{repo}/releases">Releases</a>
     </div>
   </aside>
   <main>
@@ -483,7 +482,7 @@ TEMPLATE = """<!doctype html>
 {body}
     </article>
     <footer>
-      <span class="author"><a href="{author}">钟智强 / ctkqiang</a></span>
+      <span>capybara</span>
       <span>{credit}</span>
     </footer>
   </main>
@@ -538,7 +537,6 @@ def build_page(entry: dict, lang: str) -> str:
         nav=nav(out, lang),
         langswitch=lang_switch(entry, out, lang),
         repo=REPO,
-        author=AUTHOR,
         credit=CREDIT[lang],
         alternates=alternates,
         body=body,
