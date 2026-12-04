@@ -120,6 +120,12 @@ _capy_ipc_dispatch:
     cbnz    w0, .Lcmd_status
 
     mov     x0, x20
+    adrp    x1, L_ready@PAGE
+    add     x1, x1, L_ready@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_ready
+
+    mov     x0, x20
     adrp    x1, L_stat@PAGE
     add     x1, x1, L_stat@PAGEOFF
     bl      _cb_streq
@@ -205,6 +211,36 @@ _capy_ipc_dispatch:
     mov     x2, x0
     mov     w0, w19
     bl      _ipc_kv
+    b       9f
+
+.Lcmd_ready:
+    adrp    x9, _capy_vm_state@PAGE
+    add     x9, x9, _capy_vm_state@PAGEOFF
+    ldr     w9, [x9]
+
+    mov     w0, w19
+    cmp     w9, #VM_STATE_FAILED
+    b.eq    1f
+    cmp     w9, #VM_STATE_RUNNING
+    b.eq    2f
+    // idle is the answer when there is no VM to wait for
+    cmp     w9, #VM_STATE_IDLE
+    b.ne    3f
+    adrp    x9, _capy_no_vm@PAGE
+    add     x9, x9, _capy_no_vm@PAGEOFF
+    ldr     w9, [x9]
+    cbnz    w9, 2f
+3:  adrp    x1, L_ready_starting@PAGE
+    add     x1, x1, L_ready_starting@PAGEOFF
+    bl      _ipc_send
+    b       9f
+1:  adrp    x1, L_ready_failed@PAGE
+    add     x1, x1, L_ready_failed@PAGEOFF
+    bl      _ipc_send
+    b       9f
+2:  adrp    x1, L_ready_ok@PAGE
+    add     x1, x1, L_ready_ok@PAGEOFF
+    bl      _ipc_send
     b       9f
 
 .Lcmd_stat:
@@ -514,6 +550,7 @@ _ipc_state:
 .p2align 3
 L_ping:     .asciz "PING"
 L_stat:     .asciz "STAT"
+L_ready:    .asciz "READY"
 L_status:   .asciz "STATUS"
 L_ps:       .asciz "PS"
 L_stop:     .asciz "STOP"
@@ -521,6 +558,9 @@ L_pong:     .asciz "pong\n"
 L_ok:       .asciz "ok\n"
 L_eq:       .asciz "="
 L_nl:       .asciz "\n"
+L_ready_ok: .asciz "ok\n"
+L_ready_failed: .asciz "failed\n"
+L_ready_starting: .asciz "starting\n"
 L_unknown:  .asciz "error unknown command\n"
 
 L_k_state:  .asciz "state"

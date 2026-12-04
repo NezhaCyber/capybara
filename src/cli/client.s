@@ -135,6 +135,82 @@ _capy_ctl:
     ldp     x29, x30, [sp], #192
     ret
 
+// int capy_ctl_capture(const char *verb /x0/, char *buf /x1/, size_t cap /x2/)
+// Same as capy_ctl, but the reply lands in buf instead of stdout. Returns 0 on
+// success. Used by `start` to ask whether the guest actually came up.
+.globl  _capy_ctl_capture
+.p2align 2
+_capy_ctl_capture:
+    stp     x29, x30, [sp, #-192]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+
+    mov     x19, x0
+    mov     x20, x1
+    mov     x21, x2
+
+    mov     w0, #AF_UNIX
+    mov     w1, #SOCK_STREAM
+    mov     w2, #0
+    bl      _socket
+    cmp     w0, #0
+    b.lt    .Lcap_fail
+    mov     w22, w0
+
+    adrp    x9, _capy_control_sock@PAGE
+    add     x9, x9, _capy_control_sock@PAGEOFF
+    mov     x0, x9
+    add     x1, sp, #48
+    bl      _capy_fill_addr
+    cbz     x0, .Lcap_close
+
+    mov     x2, x0
+    mov     w0, w22
+    add     x1, sp, #48
+    bl      _connect
+    cbnz    w0, .Lcap_close
+
+    mov     x0, x19
+    bl      _cb_strlen
+    mov     x2, x0
+    mov     w0, w22
+    mov     x1, x19
+    bl      _cb_write_all
+
+    mov     w0, w22
+    adrp    x1, L_nl@PAGE
+    add     x1, x1, L_nl@PAGEOFF
+    mov     x2, #1
+    bl      _cb_write_all
+
+    sub     x2, x21, #1
+    mov     w0, w22
+    mov     x1, x20
+    bl      _read
+    mov     x21, x0
+
+    mov     w0, w22
+    bl      _close
+
+    cmp     x21, #0
+    b.le    .Lcap_fail
+    strb    wzr, [x20, x21]
+
+    mov     w0, #0
+    b       9f
+
+.Lcap_close:
+    mov     w0, w22
+    bl      _close
+.Lcap_fail:
+    mov     w0, #-1
+
+9:  ldp     x19, x20, [sp, #16]
+    ldp     x21, x22, [sp, #32]
+    ldp     x29, x30, [sp], #192
+    ret
+
 // int capy_wait_ready(int tries /w0/)
 // Polls the control socket every 50 ms. The daemon binds it before booting the
 // VM, so this is normally one or two iterations.

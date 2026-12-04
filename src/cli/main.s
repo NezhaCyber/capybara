@@ -300,6 +300,42 @@ _main:
     bl      _capy_wait_ready
     cbz     w0, .Lstart_slow
 
+    // Ask whether the guest actually came up. Reporting "started" while the VM
+    // failed is the least useful thing a start command can do.
+    mov     w19, #60                    // 60 x 250ms
+.Lstart_poll:
+    adrp    x0, L_verb_ready@PAGE
+    add     x0, x0, L_verb_ready@PAGEOFF
+    add     x1, sp, #32
+    mov     x2, #16
+    bl      _capy_ctl_capture
+    cbz     w0, 1f
+    b       .Lstart_report              // cannot ask; do not claim more than we know
+1:  add     x9, sp, #32
+    ldrb    w10, [x9]
+    cmp     w10, #'o'
+    b.eq    .Lstart_report
+    cmp     w10, #'f'
+    b.eq    .Lstart_guest_failed
+    movz    w0, #0xd090
+    movk    w0, #0x3, lsl #16           // 250000 us
+    bl      _usleep
+    subs    w19, w19, #1
+    b.ne    .Lstart_poll
+    b       .Lstart_report
+
+.Lstart_guest_failed:
+    mov     w0, #MSG_GUEST_FAILED
+    bl      _capy_msg
+    bl      _cb_note
+    adrp    x0, _capy_log_file@PAGE
+    add     x0, x0, _capy_log_file@PAGEOFF
+    bl      _cb_line
+    mov     w0, #1
+    b       .Lexit
+
+.Lstart_report:
+
     mov     w0, w21
     sxtw    x0, w0
     add     x1, sp, #32
@@ -315,6 +351,14 @@ _main:
     adrp    x0, L_nl@PAGE
     add     x0, x0, L_nl@PAGEOFF
     bl      _cb_out
+
+    // what to do next, without making the reader find the docs
+    mov     w0, #MSG_NEXT
+    bl      _capy_msg
+    adrp    x1, _capy_docker_sock@PAGE
+    add     x1, x1, _capy_docker_sock@PAGEOFF
+    bl      _cb_note2
+
     mov     w0, #0
     b       .Lexit
 
@@ -568,9 +612,10 @@ L_sfx_initrd:   .asciz "/initramfs.cpio.gz"
 L_verb_status:  .asciz "STATUS"
 L_verb_ps:      .asciz "PS"
 L_verb_stat:    .asciz "STAT"
+L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.1\n"
+L_version:      .asciz "capybara 0.1.2\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
 

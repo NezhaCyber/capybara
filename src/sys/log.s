@@ -142,6 +142,38 @@ _cb_log_errno:
     ldp     x29, x30, [sp], #144
     ret
 
+// void cb_note2(const char *a /x0/, const char *b /x1/)
+// stderr line assembled from two strings, no formatting. Used for messages
+// whose tail is a path.
+.globl  _cb_note2
+.p2align 2
+_cb_note2:
+    stp     x29, x30, [sp, #-48]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+
+    mov     x19, x0
+    mov     x20, x1
+
+    mov     w0, #STDERR_FILENO
+    adrp    x1, L_prefix@PAGE
+    add     x1, x1, L_prefix@PAGEOFF
+    bl      _cb_puts
+    mov     w0, #STDERR_FILENO
+    mov     x1, x19
+    bl      _cb_puts
+    mov     w0, #STDERR_FILENO
+    mov     x1, x20
+    bl      _cb_puts
+    mov     w0, #STDERR_FILENO
+    adrp    x1, L_nl@PAGE
+    add     x1, x1, L_nl@PAGEOFF
+    bl      _cb_puts
+
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #48
+    ret
+
 // void cb_die(const char *msg /x0/)
 // Last words before exit(1). No cleanup, no atexit handlers.
 .globl  _cb_die

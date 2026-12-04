@@ -13,7 +13,9 @@
 .equ MSG_KERNEL_HINT,   7
 .equ MSG_UNKNOWN,      8
 .equ MSG_NO_INITRD,     9
-.equ MSG_COUNT,         10
+.equ MSG_NEXT,         10
+.equ MSG_GUEST_FAILED, 11
+.equ MSG_COUNT,         12
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1

@@ -126,6 +126,7 @@ $ capybara start
 capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
 capybara: daemon up
 capybara: guest is running
+capybara: next: export DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
 
 capybara guest init: starting
 capybara guest init: mounts done
