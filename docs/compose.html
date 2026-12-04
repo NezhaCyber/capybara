@@ -68,7 +68,10 @@ capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)
 
 $ docker compose up --build
 error during connect: ... EOF</code></pre>
-<p><code>start</code> needs no arguments now — it fetches the kernel and initramfs, boots them, and the guest init runs as PID 1. What it cannot do is reach the host over vsock, which is the remaining link before an engine can be reached.</p>
+<p><code>start</code> needs no arguments now — it fetches the kernel and initramfs, boots them, and the guest init runs as PID 1. It also sets the Docker context, and then tells you the truth:</p>
+<pre><code>capybara: the docker socket is up but nothing answers behind it: the guest has
+no container engine yet, so docker compose will fail.</code></pre>
+<p><code>capybara doctor</code> reports the same thing as a failure against <code>docker version</code> over the capybara socket, because a running daemon with an empty socket passes every other check and still cannot build anything.</p>
 <p>The proxy accepts the connection, finds no guest on the other side, and closes it. Everything up to that point is real and tested; nothing beyond it exists.</p>
 <p>Three things are missing, and all of them are the guest:</p>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>initramfs with <code>/init</code></td><td>the kernel boots into nothing</td></tr><tr><td>containerd or dockerd in the guest</td><td>nothing to receive the build</td></tr><tr><td>a network device on the VM</td><td>no registry, no DNS, no package downloads</td></tr></tbody></table>

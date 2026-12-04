@@ -134,11 +134,13 @@ msg_en:
     .quad   L_en_guest_failed
     .quad   L_en_doctor
     .quad   L_en_context
+    .quad   L_en_noengine
     .quad   L_en_noinitrd
     .quad   L_en_next
     .quad   L_en_guest_failed
     .quad   L_en_doctor
     .quad   L_en_context
+    .quad   L_en_noengine
 
 msg_zh:
     .quad   L_zh_help
@@ -155,11 +157,13 @@ msg_zh:
     .quad   L_zh_guest_failed
     .quad   L_zh_doctor
     .quad   L_zh_context
+    .quad   L_zh_noengine
     .quad   L_zh_noinitrd
     .quad   L_zh_next
     .quad   L_zh_guest_failed
     .quad   L_zh_doctor
     .quad   L_zh_context
+    .quad   L_zh_noengine
 
 .section __TEXT,__const
 .p2align 3
@@ -192,6 +196,8 @@ L_en_next:      .asciz "next: export DOCKER_HOST=unix://"
 L_zh_next:      .asciz "下一步：export DOCKER_HOST=unix://"
 L_en_guest_failed: .asciz "the guest did not start, so the docker socket has nothing behind it yet. Log:"
 L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有。日志："
+L_en_noengine:  .asciz "the docker socket is up but nothing answers behind it: the guest has no container engine yet, so docker compose will fail. See docs/compose.md"
+L_zh_noengine:  .asciz "docker 套接字起来了，但后面没有东西应答：访客机里还没有容器引擎，所以 docker compose 会失败。见 docs/compose.md"
 L_en_context:   .asciz "docker context: capybara"
 L_zh_context:   .asciz "docker 上下文：capybara"
 L_en_doctor:    .asciz "capybara doctor\n"

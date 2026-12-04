@@ -143,6 +143,9 @@ L_checks:
     .quad   L_n_daemon
     .quad   L_p_daemon
     .quad   L_f_daemon
+    .quad   L_n_engine
+    .quad   L_p_engine
+    .quad   L_f_engine
     .quad   L_n_ctx
     .quad   L_p_ctx
     .quad   L_f_ctx
@@ -176,6 +179,13 @@ L_f_daemon:  .asciz "capybara start"
 
 L_cmd_create: .asciz "docker context create capybara --docker \"host=unix://$HOME/.capybara/docker.sock\" >/dev/null 2>&1"
 L_cmd_use:   .asciz "docker context use capybara >/dev/null 2>&1"
+
+// The only check that matters to a user with a compose file: does the docker
+// socket actually answer. A running daemon with nothing behind the socket
+// passes every other check and still fails `docker compose up`.
+L_n_engine:  .asciz "docker endpoint (docker version over the capybara socket)"
+L_p_engine:  .asciz "DOCKER_HOST=unix://$HOME/.capybara/docker.sock docker version >/dev/null 2>&1"
+L_f_engine:  .asciz "the guest has no container engine yet - see docs/compose.md"
 
 L_n_ctx:     .asciz "docker context 'capybara'"
 L_p_ctx:     .asciz "docker context inspect capybara >/dev/null 2>&1"

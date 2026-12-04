@@ -17,7 +17,8 @@
 .equ MSG_GUEST_FAILED, 11
 .equ MSG_DOCTOR_HEAD,  12
 .equ MSG_CONTEXT,      13
-.equ MSG_COUNT,         14
+.equ MSG_NO_ENGINE,    14
+.equ MSG_COUNT,         15
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1

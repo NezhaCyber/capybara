@@ -377,6 +377,16 @@ _main:
     add     x1, x1, _capy_docker_sock@PAGEOFF
     bl      _cb_note2
 2:
+    // A daemon that answers and a guest that cannot run containers look the
+    // same from the shell until compose fails. Say which one this is.
+    adrp    x0, L_probe_engine@PAGE
+    add     x0, x0, L_probe_engine@PAGEOFF
+    bl      _system
+    cbz     w0, 3f
+    mov     w0, #MSG_NO_ENGINE
+    bl      _capy_msg
+    bl      _cb_note
+3:
     mov     w0, #0
     b       .Lexit
 
@@ -634,7 +644,7 @@ L_verb_stat:    .asciz "STAT"
 L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.3\n"
+L_version:      .asciz "capybara 0.1.4\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
 
@@ -645,6 +655,7 @@ L_msg_started:  .asciz "capybara: started, pid "
 L_msg_stopped:  .asciz "stopped"
 L_msg_nokernel: .asciz "capybara: no kernel image at "
 L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
+L_probe_engine: .asciz "DOCKER_HOST=unix://$HOME/.capybara/docker.sock docker version >/dev/null 2>&1"
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:

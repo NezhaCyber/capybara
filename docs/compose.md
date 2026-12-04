@@ -21,8 +21,17 @@ error during connect: ... EOF
 ```
 
 `start` needs no arguments now — it fetches the kernel and initramfs, boots them,
-and the guest init runs as PID 1. What it cannot do is reach the host over
-vsock, which is the remaining link before an engine can be reached.
+and the guest init runs as PID 1. It also sets the Docker context, and then
+tells you the truth:
+
+```
+capybara: the docker socket is up but nothing answers behind it: the guest has
+no container engine yet, so docker compose will fail.
+```
+
+`capybara doctor` reports the same thing as a failure against
+`docker version` over the capybara socket, because a running daemon with an
+empty socket passes every other check and still cannot build anything.
 
 The proxy accepts the connection, finds no guest on the other side, and closes
 it. Everything up to that point is real and tested; nothing beyond it exists.
