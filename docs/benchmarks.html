@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measurements — capybara</title>
+<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="benchmarks.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/benchmarks.html">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      <span class="mark">cb</span>
+      <span class="brand-text">
+        <span class="name">capybara</span>
+        <span class="tag">the Docker daemon, but in assembly</span>
+      </span>
+    </a>
+    <div class="lang-switch"><a href="zh/benchmarks.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
+    <nav>
+        <div class="nav-group">
+        <span class="nav-title">Start</span>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="compatibility.html">Compatibility</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Reference</span>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="building.html">Building</a>
+        <a href="benchmarks.html" class="active">Measurements</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
+        <a href="contributing.html">Contributing</a>
+        <a href="code-of-conduct.html">Code of conduct</a>
+        <a href="security.html">Security</a>
+        <a href="support.html">Support</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/ctkqiang">@ctkqiang</a>
+    </div>
+  </aside>
+  <main>
+    <article>
+<h1 id="measurements">Measurements</h1>
+<p>Everything on this page came from running the binary, not from a design document. Reproduce it with:</p>
+<pre><code>make qa</code></pre>
+<p>One run on an Apple M2, macOS 26.7.2, arm64:</p>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>binary, signed</td><td>117 KiB</td></tr><tr><td>static memory reserved (<code>.bss</code>)</td><td>1,067 KiB</td></tr><tr><td>idle resident set, daemon running</td><td>1 MiB</td></tr><tr><td>daemon ready after <code>start</code></td><td>102 ms</td></tr><tr><td><code>capybara status</code> round trip</td><td>7.3 ms, including process spawn</td></tr><tr><td>proxy throughput</td><td>680–824 MiB/s</td></tr></tbody></table>
+<h2 id="tests">Tests</h2>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>unit checks</td><td>36, no failures</td></tr><tr><td>integration checks</td><td>35, no failures</td></tr><tr><td>proxy self-test</td><td>3 checks</td></tr></tbody></table>
+<p><code>make test</code> runs both suites. The unit layer links against the real objects, so a broken <code>memcpy</code> fails there rather than in a daemon that stops answering.</p>
+<h2 id="what-the-throughput-figure-is">What the throughput figure is</h2>
+<p><code>capybara bench</code> writes a chunk to a socketpair, runs the real <code>capy_fill</code> and <code>capy_flush</code> over the ring, and reads it back on the other side. It measures this:</p>
+<pre><code>write() -&gt; ring a -&gt; write()          syscalls in, syscalls out</code></pre>
+<p>It does <strong>not</strong> measure:</p>
+<ul><li>how fast <code>dockerd</code> unpacks a layer</li><li>how fast VirtioFS moves files</li><li>how fast the guest kernel boots</li><li>anything about Docker's protocol, which the proxy does not parse</li></ul>
+<p>The number moves between runs (680–824 MiB/s observed) because it is dominated by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.</p>
+<h2 id="what-the-memory-figures-mean">What the memory figures mean</h2>
+<ul><li><strong><code>.bss</code> 1 MiB</strong> — the ring pool (2 × 16 × 32 KiB) plus the connection table</li></ul>
+<p>and event batch. Reserved at load, touched on demand.</p>
+<ul><li><strong>RSS 1 MiB idle</strong> — with <code>--no-vm</code>, so no guest and no Foundation allocations</li></ul>
+<p>yet. A running VM adds the guest's memory, which is the number you configured with <code>--memory</code>.</p>
+<ul><li>The binary is 98 KiB before signing; the ad-hoc signature adds 19 KiB of code</li></ul>
+<p>directory and page hashes.</p>
+<h2 id="what-is-not-measured">What is not measured</h2>
+<p>There are no benchmarks for a booted guest, a container start, or an image pull. Those need a guest userspace that does not exist yet (see <a href="compatibility.html#guest">Compatibility</a>). Publishing a number for them now would mean inventing it.</p>
+<h2 id="reproducing-on-your-machine">Reproducing on your machine</h2>
+<pre><code>git clone https://github.com/NezhaCyber/capybara
+cd capybara
+make &amp;&amp; make sign
+make qa</code></pre>
+<p><code>make qa</code> starts a daemon with <code>--no-vm</code>, measures it, and stops it. It touches nothing under your real <code>$HOME</code>.</p>
+    </article>
+    <footer>
+      <span class="author"><a href="https://github.com/ctkqiang">钟智强 / ctkqiang</a></span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+<script>
+/* Pick the language the browser asks for, once, unless the reader has already
+   chosen. The switch stores that choice so a redirect never fights the user. */
+(function () {
+  var KEY = "capybara-lang", saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  var want = String(saved || navigator.language || "en").toLowerCase();
+  var other = document.querySelector("[data-lang]");
+  if (!other) return;
+  var hereZh = document.documentElement.lang === "zh-CN";
+  var otherZh = other.getAttribute("data-lang") === "zh";
+  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
+    location.replace(other.getAttribute("href"));
+    return;
+  }
+  other.addEventListener("click", function () {
+    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>

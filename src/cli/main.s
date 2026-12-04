@@ -78,6 +78,12 @@ _main:
     bl      _cb_streq
     cbnz    w0, .Lcmd_selftest
 
+    mov     x0, x19
+    adrp    x1, L_v_bench@PAGE
+    add     x1, x1, L_v_bench@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_bench
+
     // internal verb, the foreground daemon
     mov     x0, x19
     adrp    x1, L_v_daemon@PAGE
@@ -164,6 +170,10 @@ _main:
 
 .Lcmd_selftest:
     bl      _capy_selftest
+    b       .Lexit
+
+.Lcmd_bench:
+    bl      _capy_bench
     b       .Lexit
 
 .Lcmd_daemon:
@@ -468,6 +478,7 @@ L_v_status:     .asciz "status"
 L_v_ps:         .asciz "ps"
 L_v_version:    .asciz "version"
 L_v_selftest:   .asciz "selftest"
+L_v_bench:      .asciz "bench"
 L_v_daemon:     .asciz "__daemon"
 
 L_flag_cpus:    .asciz "--cpus"
@@ -497,4 +508,4 @@ L_msg_nokernel: .asciz "capybara: no kernel image at "
 L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
 
 L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  selftest     exercise the proxy engine without a VM\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"

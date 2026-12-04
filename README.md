@@ -165,6 +165,10 @@ make test
 | `tests/unit.c` | 36 | the primitives, linked against the real objects: `memcpy` at every length 0–100, `strlcpy` truncation, `utoa` against `snprintf`, ring wraparound and span clamping |
 | `tests/run.sh` | 35 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
 
+`make qa` runs both suites plus the measurements: 117 KiB binary, 1 MiB resident
+when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and
+what they do not mean are in [docs/benchmarks.md](docs/benchmarks.md).
+
 Nothing in the suite needs a VM. The guest path is the one thing this tree
 cannot prove on its own, and [docs/testing.md](docs/testing.md) says so plainly.
 
@@ -185,6 +189,7 @@ step needed to read it, served straight out of the repository.
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |
 | [Building](docs/building.md) | toolchain, signing, kernel image, CI runners |
 | [Testing](docs/testing.md) | what the suite covers, what it does not |
+| [Measurements](docs/benchmarks.md) | `make qa`: size, memory, startup, throughput |
 | [ABI notes](docs/abi-notes.md) | the arm64 Darwin traps worth writing down |
 | [Contributing](CONTRIBUTING.md) | build, conventions, tests, what gets turned down |
 | [Support](SUPPORT.md) | where to ask, what to include, what is out of scope |

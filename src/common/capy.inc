@@ -50,3 +50,7 @@
 
 // CLI buffer sizes
 .equ ARGS_MAX,          32
+
+// QA throughput run: large enough to be stable, small enough to finish fast.
+.equ BENCH_BYTES,       16777216
+.equ BENCH_CHUNK,       1024

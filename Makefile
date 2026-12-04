@@ -37,7 +37,7 @@ VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9
 DIST      := build/dist
 DIST_NAME := capybara-$(VERSION)-arm64
 
-.PHONY: all host guest guest-obj sign test shots site site-check clean install version dist
+.PHONY: all host guest guest-obj sign test qa shots site site-check clean install version dist
 
 all: host
 
@@ -89,6 +89,10 @@ UNIT := $(BUILD)/unittest
 $(UNIT): tests/unit.c $(BUILD)/host/sys/mem.o $(BUILD)/host/net/ringbuf.o
 	@mkdir -p $(dir $@)
 	$(CC) -arch $(ARCH) -O1 -Wall -Wextra -o $@ $^
+
+# QA: everything measured, in one report. Slow-ish (it starts a daemon).
+qa: $(BIN) $(UNIT)
+	@sh tools/qa.sh
 
 test: $(BIN) $(UNIT)
 	@$(UNIT)

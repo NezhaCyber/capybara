@@ -87,6 +87,12 @@ PAGE_SET = [
         "zh": None,
     },
     {
+        "key": "benchmarks",
+        "group": "Reference",
+        "en": ("docs/benchmarks.md", "benchmarks.html", "Measurements"),
+        "zh": ("docs/benchmarks.zh-CN.md", "zh/benchmarks.html", "实测数据"),
+    },
+    {
         "key": "testing",
         "group": "Reference",
         "en": ("docs/testing.md", "testing.html", "Testing"),

@@ -231,6 +231,195 @@ _st_nonblock:
     ldp     x29, x30, [sp], #32
     ret
 
+// int capy_bench(void)
+// Push a fixed number of bytes through the real fill/flush path over two
+// socketpairs and report the rate. What is measured is the proxy: syscalls into
+// the rings and back out. It says nothing about how fast a guest unpacks a
+// layer, and the output says so.
+.globl  _capy_bench
+.p2align 2
+_capy_bench:
+    stp     x29, x30, [sp, #-144]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+
+    adrp    x9, _st_fds@PAGE
+    add     x9, x9, _st_fds@PAGEOFF
+    mov     w0, #AF_UNIX
+    mov     w1, #SOCK_STREAM
+    mov     w2, #0
+    mov     x3, x9
+    bl      _socketpair
+    cbnz    w0, .Lbench_fail
+
+    adrp    x9, _st_fds@PAGE
+    add     x9, x9, _st_fds@PAGEOFF
+    mov     w0, #AF_UNIX
+    mov     w1, #SOCK_STREAM
+    mov     w2, #0
+    add     x3, x9, #8
+    bl      _socketpair
+    cbnz    w0, .Lbench_fail
+
+    mov     w0, #0
+    mov     w1, #0
+    bl      _capy_ring_at
+    adrp    x1, _capy_ring_pool@PAGE
+    add     x1, x1, _capy_ring_pool@PAGEOFF
+    mov     w2, #CAPY_RING_BYTES
+    bl      _cb_ring_init
+
+    mov     w0, #0
+    mov     w1, #1
+    bl      _capy_ring_at
+    adrp    x1, _capy_ring_pool@PAGE
+    add     x1, x1, _capy_ring_pool@PAGEOFF
+    mov     x9, #(CAPY_POOL_CONNS * CAPY_RING_BYTES)
+    add     x1, x1, x9
+    mov     w2, #CAPY_RING_BYTES
+    bl      _cb_ring_init
+
+    mov     w0, #0
+    bl      _capy_conn_at
+    mov     x21, x0
+    adrp    x9, _st_fds@PAGE
+    add     x9, x9, _st_fds@PAGEOFF
+    ldr     w10, [x9]
+    str     w10, [x21, #0]
+    add     x10, x9, #8
+    ldr     w11, [x10]
+    str     w11, [x21, #4]
+    mov     w9, #2
+    str     w9, [x21, #8]
+    str     wzr, [x21, #12]
+
+    adrp    x9, _st_fds@PAGE
+    add     x9, x9, _st_fds@PAGEOFF
+    ldr     w19, [x9, #4]               // client peer, we write here
+    ldr     w22, [x9, #12]              // guest peer, we drain here
+
+    // The pump loops on read until EAGAIN. On a blocking socket that second
+    // read would park the process, so the socket it reads from -- the client
+    // end at _st_fds[0], not the peer we write to -- goes non-blocking.
+    adrp    x9, _st_fds@PAGE
+    add     x9, x9, _st_fds@PAGEOFF
+    ldr     w0, [x9]
+    mov     w1, #F_SETFL
+    mov     w2, #O_NONBLOCK
+    bl      _cb_fcntl
+
+    mov     x11, #(BENCH_BYTES / BENCH_CHUNK)
+    str     x11, [sp, #48]              // chunks left
+    str     xzr, [sp, #56]              // bytes moved
+
+    mov     w0, #6                      // CLOCK_MONOTONIC
+    add     x1, sp, #64
+    bl      _clock_gettime
+
+.Lbench_loop:
+    ldr     x11, [sp, #48]
+    cbz     x11, .Lbench_done
+
+    mov     w0, w19
+    adrp    x1, _bench_src@PAGE
+    add     x1, x1, _bench_src@PAGEOFF
+    mov     x2, #BENCH_CHUNK
+    bl      _cb_write_all
+
+    mov     w0, #0
+    mov     w1, #0
+    bl      _capy_pump_dir
+
+    mov     w0, w22
+    adrp    x1, _bench_sink@PAGE
+    add     x1, x1, _bench_sink@PAGEOFF
+    mov     x2, #BENCH_CHUNK
+    bl      _read
+    cmp     x0, #BENCH_CHUNK
+    b.ne    .Lbench_done                // short or empty: stop rather than spin
+
+    ldr     x11, [sp, #56]
+    add     x11, x11, #BENCH_CHUNK
+    str     x11, [sp, #56]
+    ldr     x11, [sp, #48]
+    sub     x11, x11, #1
+    str     x11, [sp, #48]
+    b       .Lbench_loop
+
+.Lbench_done:
+    mov     w0, #6
+    add     x1, sp, #80
+    bl      _clock_gettime
+
+    // elapsed microseconds: ((ds * 1e9) + dns) / 1000
+    ldr     x9, [sp, #80]
+    ldr     x10, [sp, #64]
+    sub     x9, x9, x10
+    mov     x12, #15625
+    mov     x13, #64000
+    mul     x12, x12, x13               // 1e9 without a huge immediate
+    mul     x9, x9, x12
+    ldr     x13, [sp, #88]
+    ldr     x14, [sp, #72]
+    sub     x13, x13, x14
+    add     x9, x9, x13
+    mov     x10, #1000
+    udiv    x9, x9, x10
+
+    ldr     x10, [sp, #56]
+    mov     x11, #15625                 // 15625 << 6 == 1e6
+    lsl     x11, x11, #6
+    mul     x10, x10, x11
+    udiv    x10, x10, x9                // bytes per second
+    mov     x11, #1                     // 1 << 20 == 1 MiB
+    lsl     x11, x11, #20
+    udiv    x10, x10, x11               // MiB per second
+    str     x10, [sp, #96]
+
+    adrp    x0, L_bench_head@PAGE
+    add     x0, x0, L_bench_head@PAGEOFF
+    bl      _cb_out
+
+    ldr     x0, [sp, #56]
+    add     x1, sp, #112
+    bl      _cb_utoa
+    mov     x19, x0
+    add     x0, sp, #112
+    mov     x1, x19
+    bl      _cb_out_n
+
+    adrp    x0, L_bench_bytes@PAGE
+    add     x0, x0, L_bench_bytes@PAGEOFF
+    bl      _cb_out
+
+    ldr     x0, [sp, #96]
+    add     x1, sp, #112
+    bl      _cb_utoa
+    mov     x19, x0
+    add     x0, sp, #112
+    mov     x1, x19
+    bl      _cb_out_n
+
+    adrp    x0, L_bench_rate@PAGE
+    add     x0, x0, L_bench_rate@PAGEOFF
+    bl      _cb_out
+
+    mov     w0, #0
+    b       .Lbench_exit
+
+.Lbench_fail:
+    adrp    x0, L_bench_bad@PAGE
+    add     x0, x0, L_bench_bad@PAGEOFF
+    bl      _cb_out
+    mov     w0, #1
+
+.Lbench_exit:
+    ldp     x19, x20, [sp, #16]
+    ldp     x21, x22, [sp, #32]
+    ldp     x29, x30, [sp], #144
+    ret
+
 .section __TEXT,__const
 .p2align 3
 L_st_a:         .asciz "ping!\n"
@@ -242,7 +431,14 @@ L_st_bad_fwd:   .asciz "FAIL client to guest\n"
 L_st_bad_rev:   .asciz "FAIL guest to client\n"
 L_st_bad_cnt:   .asciz "FAIL byte accounting\n"
 L_st_bad_setup: .asciz "FAIL socketpair setup\n"
+L_bench_head:  .asciz "capybara bench: "
+L_bench_bytes: .asciz " bytes, "
+L_bench_rate:  .asciz " MiB/s through the pump\n"
+L_bench_bad:   .asciz "bench: socketpair setup failed\n"
 
 .bss
 .p2align 3
 _st_fds:        .space 16
+.p2align 12
+_bench_src:     .space 8192
+_bench_sink:    .space 8192
