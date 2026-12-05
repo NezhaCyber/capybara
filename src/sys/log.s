@@ -203,29 +203,97 @@ _cb_die:
     brk     #0
 
 // void cb_note(const char *msg /x0/)
-// Informal progress line, stderr without the failure framing.
+// INFO line: [capybara] INFO  :: message, colored when stderr is a terminal.
 .globl  _cb_note
 .p2align 2
 _cb_note:
-    stp     x29, x30, [sp, #-32]!
+    mov     x2, x0
+    adrp    x0, L_lvl_info@PAGE
+    add     x0, x0, L_lvl_info@PAGEOFF
+    adrp    x1, L_c_info@PAGE
+    add     x1, x1, L_c_info@PAGEOFF
+    b       _cb_emit
+
+// void cb_warn(const char *msg /x0/)
+.globl  _cb_warn
+.p2align 2
+_cb_warn:
+    mov     x2, x0
+    adrp    x0, L_lvl_warn@PAGE
+    add     x0, x0, L_lvl_warn@PAGEOFF
+    adrp    x1, L_c_warn@PAGE
+    add     x1, x1, L_c_warn@PAGEOFF
+    b       _cb_emit
+
+// void cb_fatal(const char *msg /x0/)
+.globl  _cb_fatal
+.p2align 2
+_cb_fatal:
+    mov     x2, x0
+    adrp    x0, L_lvl_fatal@PAGE
+    add     x0, x0, L_lvl_fatal@PAGEOFF
+    adrp    x1, L_c_fatal@PAGE
+    add     x1, x1, L_c_fatal@PAGEOFF
+    b       _cb_emit
+
+// void cb_debug(const char *msg /x0/)
+// Detail a person does not need unless they are chasing the proxy.
+.globl  _cb_debug
+.p2align 2
+_cb_debug:
+    mov     x2, x0
+    adrp    x0, L_lvl_debug@PAGE
+    add     x0, x0, L_lvl_debug@PAGEOFF
+    adrp    x1, L_c_debug@PAGE
+    add     x1, x1, L_c_debug@PAGEOFF
+    b       _cb_emit
+
+// void cb_emit(level /x0/, color /x1/, msg /x2/)
+// One line on stderr: colored "[capybara] LEVEL :: " when fd 2 is a tty,
+// plain otherwise, then the message and a newline.
+.p2align 2
+_cb_emit:
+    stp     x29, x30, [sp, #-64]!
     mov     x29, sp
-    str     x19, [sp, #16]
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
 
     mov     x19, x0
-    adrp    x1, L_prefix@PAGE
-    add     x1, x1, L_prefix@PAGEOFF
+    mov     x20, x1
+    mov     x21, x2
+
+    // Always color the level. The daemon writes the log to a file, not a tty,
+    // so gating on isatty would leave `tail -f capybara.log` colorless.
+    mov     w22, #0
+    cbz     x20, 2f
     mov     w0, #STDERR_FILENO
+    mov     x1, x20
+    bl      _cb_puts
+    mov     w22, #1
+
+2:  mov     w0, #STDERR_FILENO
+    adrp    x1, L_brand@PAGE
+    add     x1, x1, L_brand@PAGEOFF
     bl      _cb_puts
     mov     w0, #STDERR_FILENO
     mov     x1, x19
     bl      _cb_puts
+    mov     w0, #STDERR_FILENO
+    mov     x1, x21
+    bl      _cb_puts
+    cbz     w22, 3f
+    mov     w0, #STDERR_FILENO
+    adrp    x1, L_c_reset@PAGE
+    add     x1, x1, L_c_reset@PAGEOFF
+    bl      _cb_puts
+3:  mov     w0, #STDERR_FILENO
     adrp    x1, L_nl@PAGE
     add     x1, x1, L_nl@PAGEOFF
-    mov     w0, #STDERR_FILENO
     bl      _cb_puts
 
-    ldr     x19, [sp, #16]
-    ldp     x29, x30, [sp], #32
+    ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
     ret
 
 // void cb_out(const char *s /x0/)
@@ -250,6 +318,16 @@ _cb_out_n:
 .p2align 3
 L_prefix:
     .asciz "capybara: "
+L_brand:     .asciz "[capybara] "
+L_lvl_info:  .asciz "INFO  :: "
+L_lvl_warn:  .asciz "WARN  :: "
+L_lvl_fatal: .asciz "FATAL :: "
+L_lvl_debug: .asciz "DEBUG :: "
+L_c_info:    .asciz "\033[36m"
+L_c_warn:    .asciz "\033[33m"
+L_c_fatal:   .asciz "\033[31m"
+L_c_debug:   .asciz "\033[90m"
+L_c_reset:   .asciz "\033[0m"
 L_space:
     .asciz " "
 L_colon:

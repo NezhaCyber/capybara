@@ -688,23 +688,23 @@ s_mod_brnet:    .asciz "/mods/br_netfilter.ko"
 s_mod_veth:     .asciz "/mods/veth.ko"
 s_mod_manifest: .asciz "/mods/load.list"
 s_mod_sleeper:  .asciz ""
-s_mod_ok:       .ascii "capybara guest init: vsock and net modules loaded\n"
+s_mod_ok:       .ascii "[guest] INFO :: vsock and net modules loaded\n"
 s_mod_ok_end:
 s_mod_f1:       .ascii "1"
 s_mod_f2:       .ascii "2"
 s_mod_f3:       .ascii "3"
 .equ mod_ok_len,   (s_mod_ok_end - s_mod_ok)
 
-s_err_socket:   .ascii "capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)\n"
+s_err_socket:   .ascii "[guest] INFO :: AF_VSOCK socket failed (kernel has no vsock?)\n"
 s_err_socket_end:
-s_err_bind:     .ascii "capybara guest init: vsock bind failed (no virtio-vsock device?)\n"
+s_err_bind:     .ascii "[guest] INFO :: vsock bind failed (no virtio-vsock device?)\n"
 s_err_bind_end:
 
-s_banner:       .ascii "capybara guest init: starting\n"
+s_banner:       .ascii "[guest] INFO :: starting\n"
 s_banner_end:
-s_mounted:      .ascii "capybara guest init: mounts done\n"
+s_mounted:      .ascii "[guest] INFO :: mounts done\n"
 s_mounted_end:
-s_listening:    .ascii "capybara guest init: listening on vsock 2375\n"
+s_listening:    .ascii "[guest] INFO :: listening on vsock 2375\n"
 s_listening_end:
 
 .equ err_socket_len,  (s_err_socket_end - s_err_socket)

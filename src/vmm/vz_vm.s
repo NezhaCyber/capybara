@@ -690,13 +690,13 @@ _capy_vz_start:
     str     w10, [x9]
     adrp    x0, L_err_unsupported@PAGE
     add     x0, x0, L_err_unsupported@PAGEOFF
-    bl      _cb_note
+    bl      _cb_fatal
     b       .Lvz_fail
 
 .Lvz_nomem:
     adrp    x0, L_err_alloc@PAGE
     add     x0, x0, L_err_alloc@PAGEOFF
-    bl      _cb_note
+    bl      _cb_fatal
     b       .Lvz_fail
 
 .Lvz_invalid:
@@ -707,7 +707,7 @@ _capy_vz_start:
     b       2f
 1:  adrp    x0, L_err_invalid@PAGE
     add     x0, x0, L_err_invalid@PAGEOFF
-    bl      _cb_note
+    bl      _cb_fatal
 2:
     adrp    x9, _capy_vm_state@PAGE
     add     x9, x9, _capy_vm_state@PAGEOFF
@@ -936,7 +936,7 @@ _capy_on_vm_start:
 
     adrp    x0, L_err_boot@PAGE
     add     x0, x0, L_err_boot@PAGEOFF
-    bl      _cb_note
+    bl      _cb_fatal
     mov     x0, x19
     bl      _capy_nserr_desc
     cbz     x0, 1f
@@ -999,7 +999,7 @@ _capy_on_vsock_connect:
     // Docker CLI sees a clean EOF instead of a stall.
     adrp    x0, L_err_connect@PAGE
     add     x0, x0, L_err_connect@PAGEOFF
-    bl      _cb_note
+    bl      _cb_debug
     mov     x0, x21
     bl      _capy_nserr_desc
     cbz     x0, 1f
@@ -1122,7 +1122,7 @@ L_err_alloc:       .asciz "could not build the VM configuration"
 L_err_invalid:     .asciz "VM configuration rejected"
 L_err_boot:        .asciz "guest failed to boot"
 L_err_connect:     .asciz "vsock connection to the guest failed"
-L_vm_running:      .asciz "guest is running"
+L_vm_running:      .asciz "state :: guest running"
 
 .bss
 .p2align 4

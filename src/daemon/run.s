@@ -162,7 +162,7 @@ _capy_daemon_run:
     adrp    x9, L_run_fail@PAGE
     add     x9, x9, L_run_fail@PAGEOFF
     mov     x0, x9
-    bl      _cb_note
+    bl      _cb_fatal
     mov     w0, #EXIT_FAILURE
 
 8:  ldp     x19, x20, [sp, #16]
@@ -173,10 +173,10 @@ _capy_daemon_run:
 
 .section __TEXT,__const
 .p2align 3
-L_run_ready:    .asciz "daemon up"
-L_run_stopped:  .asciz "daemon stopped"
+L_run_ready:    .asciz "state :: daemon up"
+L_run_stopped:  .asciz "state :: stopped"
 L_run_fail:     .asciz "cannot create listening sockets"
-L_run_novm:     .asciz "VM start skipped (--no-vm)"
+L_run_novm:     .asciz "state :: VM start skipped (--no-vm)"
 
 .bss
 .p2align 4
