@@ -314,6 +314,18 @@ _main:
 
 .Lstart_parent:
     mov     w21, w0                     // daemon pid
+
+    // A marker left by the previous boot would make the engine wait return
+    // immediately, so remove it before waiting for the new guest.
+    adrp    x0, _capy_ready_path@PAGE
+    add     x0, x0, _capy_ready_path@PAGEOFF
+    adrp    x1, L_sfx_ready@PAGE
+    add     x1, x1, L_sfx_ready@PAGEOFF
+    bl      _capy_join_dir
+    adrp    x0, _capy_ready_path@PAGE
+    add     x0, x0, _capy_ready_path@PAGEOFF
+    bl      _unlink
+
     mov     w0, #40
     bl      _capy_wait_ready
     cbz     w0, .Lstart_slow
@@ -666,6 +678,7 @@ L_flag_fg:      .asciz "--foreground"
 L_flag_novm:    .asciz "--no-vm"
 
 L_sfx_kernel:   .asciz "/vmlinuz"
+L_sfx_ready:    .asciz "/engine-ready"
 L_sfx_initrd:   .asciz "/initramfs.cpio.gz"
 
 L_verb_status:  .asciz "STATUS"
@@ -689,4 +702,8 @@ L_probe_engine: .asciz "test -f \"$HOME/.capybara/engine-ready\""
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 8192)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+
+.section __DATA,__bss
+.p2align 4
+_capy_ready_path: .space 1024

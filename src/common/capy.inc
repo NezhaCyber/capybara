@@ -46,7 +46,7 @@
 
 // Guest defaults, overridable from the CLI.
 .equ DEFAULT_CPUS,      4
-.equ DEFAULT_MEM_MB,    4096
+.equ DEFAULT_MEM_MB,    8192
 
 // CLI buffer sizes
 .equ ARGS_MAX,          32
