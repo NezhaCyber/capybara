@@ -63,12 +63,15 @@
    +-- fork() ------------------------------+
    |                                        |
    v (parent)                               v (child)
- wait up to 2 s for the                setsid(), stdin /dev/null,
- control socket, print the pid,        stdout+stderr -&gt; capybara.log,
- exit 0                               write pid file, run the loop</code></pre>
+ poll the control socket in             setsid(), stdin /dev/null,
+ 1 ms steps (1 s ceiling), print        stdout+stderr -&gt; capybara.log,
+ the pid, select the docker             exec itself as __daemon, write
+ context, exit 0                       the pid file, run the loop</code></pre>
+<p><code>start</code> returns when the <strong>control socket</strong> answers, which is roughly 100 ms, not when the guest is ready. Everything after that — the boot, the engine, the disk — belongs to the daemon, and the docker clients that arrive in the meantime wait for it (see "Connection state machine" below).</p>
 <p><code>capybara start</code> forks and then <strong>execs itself as <code>__daemon</code></strong>. The exec is not decoration: a forked child inherits a mach task and a Foundation runtime that Virtualization.framework refuses to start in, and it fails with a bare <code>VZErrorDomain Code=1</code>. Only a process that never forked can own a VM.</p>
 <p>The configuration travels to the exec'd process as argv (<code>--kernel</code>, <code>--initrd</code>, <code>--cpus</code>, <code>--memory</code>, <code>--no-vm</code>), so the daemon re-parses it through the same code path the user's command used.</p>
 <p>Inside the daemon there is exactly one thread of ours. The kqueue loop owns it. Virtualization.framework gets its own serial dispatch queue (<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>) and runs completion blocks on libdispatch's worker threads. No pthreads are created by Capybara.</p>
+<p>The CLI side of <code>start</code> is also worth one line: it caches the docker context selection in <code>~/.capybara/context-ok</code> and only reruns <code>docker context use</code> when <code>~/.docker/config.json</code> is newer, so a warm start does not pay for two docker CLI launches.</p>
 <p>The consequence worth stating plainly: <strong>the connection table is only mutated on the kqueue thread.</strong> The VM completion block never touches it beyond storing a file descriptor and a state word, then ringing the doorbell.</p>
 <pre><code>VZ dispatch queue            kqueue thread
 -----------------            -------------
@@ -82,17 +85,21 @@ store fd, state    wake      scan slots, promote CONNECTING -&gt; ACTIVE,
 <p>slow happens, because the CLI is waiting on it.</p>
 <ol><li><code>listen_unix(docker.sock)</code> — the proxy also accepts before the guest exists.</li><li><code>kqueue</code> + <code>proxy_init</code> — registers both listeners and the user event.</li><li><code>vz_start</code> — builds the configuration and starts the guest; returns</li></ol>
 <p>immediately, the outcome arrives on the VM queue.</p>
-<p>A Docker client that connects during boot is accepted, its first request is buffered into ring a, and it is served the moment the guest channel appears. Nothing is refused because the VM was not ready.</p>
+<p>A Docker client that connects during boot is accepted, its first request is buffered into ring a, and it is served the moment the guest channel appears. Nothing is refused because the VM is not ready yet.</p>
+<p>One detail decides whether that works: the proxy does <strong>not</strong> dial the vsock port until the guest says its engine is up. The relay starts listening on 2375 in the first second of the boot, long before dockerd exists; a connect there succeeds and is closed at once, which arrives in the docker client as EOF. So the slot stays <code>CONNECTING</code> and a retry is queued every 300 ms until <code>&lt;dir&gt;/engine-ready</code> exists — the guest touches it only after <code>docker version</code> has answered. A guest that never gets there is closed after 90 s rather than held forever.</p>
+<p>The CLI removes the previous boot's <code>engine-ready</code> marker before the daemon is spawned, so no client can be served against a stale one.</p>
 <h2 id="connection-state-machine">Connection state machine</h2>
 <p>Slot struct, 48 bytes, 16 slots:</p>
-<table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr></tbody></table>
+<table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr><tr><td>40</td><td><code>retries</code></td><td>vsock dials while the engine boots, 300 max</td></tr></tbody></table>
 <pre><code>        accept                  vsock connect ok
 FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
-                     |                             |
-                     | connect failed              | both EOF, both rings empty
-                     v                             v
-                   DEAD ----------------------&gt; FREE</code></pre>
-<p><code>CONNECTING</code> is not a waiting room with no work: client reads are already armed and fill ring a. That is what lets a request sent during boot survive.</p>
+                     |  \                          |
+        engine not   |   \ connect failed          | both EOF, both rings empty
+        ready: retry |    \ after engine-ready     v
+        (300 ms)     |     v                     FREE
+                     |    DEAD
+                     +---&gt; back to CONNECTING, up to 300 times (90 s)</code></pre>
+<p><code>CONNECTING</code> is not a waiting room with no work: client reads are already armed and fill ring a. That is what lets a request sent during boot survive. A failed dial only ends the slot when the engine is ready — while the guest is booting it is the expected answer and the slot is retried.</p>
 <h2 id="data-path">Data path</h2>
 <p>Two rings per connection, 32 KiB each, cut from one static 1 MiB <code>.bss</code> pool at startup. A ring is <code>{buf, cap, mask, head, tail}</code> with monotonic 32-bit indices and a power-of-two mask; readable is <code>tail - head</code>, and wraparound is free.</p>
 <p>The pump never copies into a temporary:</p>
@@ -111,13 +118,15 @@ advance_tail / advance_head</code></pre>
 <p>Kinds are <code>CONTROL</code>, <code>DOCKER</code>, <code>USER</code>, <code>C_RX</code>, <code>V_RX</code>, <code>C_TX</code>, <code>V_TX</code>. A slot number alone is not enough: an event queued while a connection was alive can be delivered after that slot has been recycled, so the generation is compared on dispatch and stale events are dropped. This is the ABA problem that every connection-pooling proxy has to answer, answered with 16 bits.</p>
 <h2 id="memory">Memory</h2>
 <p>Nothing is allocated after startup. The binary's resident set is the Mach-O image plus:</p>
-<ul><li>1 MiB of ring pool</li><li>1 KiB of connection table</li><li>4 KiB event batch, 1 KiB event buffer</li></ul>
+<ul><li>1 MiB of ring pool</li><li>1 KiB of connection table</li><li>4 KiB event batch, 4 KiB control-reply and scratch buffers</li></ul>
 <p><code>malloc</code> is never called; the only heap in the process belongs to Foundation and libobjc, which allocate when the VM configuration is built and never again.</p>
 <h2 id="shutdown">Shutdown</h2>
 <p><code>STOP</code> on the control socket, SIGTERM or SIGHUP all set <code>_capy_stop</code>. The loop finishes the current event batch, then:</p>
-<ol><li><code>vz_stop</code> — asks the machine to stop, waits up to two seconds, stops waiting</li></ol>
-<p>either way.</p>
-<ol><li>unlink both sockets.</li><li>remove the pid file.</li></ol>
+<ol><li>unlink both sockets — a <code>status</code> that connects during the guest-exit wait</li></ol>
+<p>must get "not running" immediately, not a socket nobody is serving;</p>
+<ol><li><code>vz_stop</code> — if the machine is still <code>starting</code>, wait for it to settle first</li></ol>
+<p>(VZ raises "Invalid virtual machine state transition" otherwise), treat <code>failed</code> as already stopped, then ask it to stop and wait up to two seconds in 5 ms steps;</p>
+<ol><li>remove the pid file — it is the signal a following <code>start</code> waits on.</li></ol>
 <p>Sockets and pid file are removed by the daemon rather than the CLI, so a <code>kill -9</code> followed by a restart is the only case that leaves stale files, and <code>listen_unix</code> unlinks before binding to handle exactly that.</p>
     </article>
     <footer>

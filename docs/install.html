@@ -57,9 +57,9 @@
     <article>
 <h1 id="install">Install</h1>
 <p>capybara is a macOS host daemon. There is one supported target — Apple Silicon, macOS 13 or newer — and three ways to get it there: Homebrew, a release tarball, or building it yourself.</p>
-<p>None of them install a guest. The VM needs an arm64 Linux kernel image, which is a separate file you supply; see <a href="building.html#kernel-image">Building</a>.</p>
+<p>None of them install a guest: the first <code>capybara start</code> downloads the kernel and initramfs from the same release (about 110 MiB, once). There is no separate guest install step. <code>--kernel PATH</code> and <code>--initrd PATH</code> still boot your own images; see <a href="building.html#kernel-image">Building</a>.</p>
 <h2 id="requirements">Requirements</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon (arm64), macOS 13 or newer</td></tr><tr><td>For Homebrew / source</td><td>Xcode command line tools (<code>xcode-select --install</code>)</td></tr><tr><td>For the release tarball</td><td>nothing beyond <code>curl</code> and <code>tar</code></td></tr><tr><td>To boot a guest</td><td>an arm64 <code>Image</code>, or an EFI-stub kernel, or a gzip kernel archive</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon (arm64), macOS 13 or newer</td></tr><tr><td>For Homebrew / source</td><td>Xcode command line tools (<code>xcode-select --install</code>)</td></tr><tr><td>For the release tarball</td><td>nothing beyond <code>curl</code> and <code>tar</code></td></tr><tr><td>First start</td><td>network access, for the ~110 MiB guest image download</td></tr></tbody></table>
 <p>Intel Macs are not supported: Virtualization.framework needs Apple Silicon. Check with <code>uname -m</code>; it must print <code>arm64</code>.</p>
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
@@ -76,7 +76,7 @@ brew install NezhaCyber/tap/capybara</code></pre>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>The script resolves the latest release, downloads it, verifies the SHA-256 against the published <code>SHA256SUMS</code>, and only then installs. It clears the quarantine attribute afterwards, which is required for an ad-hoc signed binary and is not hidden.</p>
 <p>Doing it by hand, if you would rather see every step:</p>
-<pre><code>version=0.1.0
+<pre><code>version=0.1.6
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -105,7 +105,7 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p>Proper notarisation needs a Developer ID certificate and an Apple account. If this ever ships to people who should not have to read this section, that is the change to make — the release workflow already has the signing step isolated.</p>
 <h2 id="what-we-do-not-ship">What we do not ship</h2>
 <table><thead><tr><th>Manager</th><th>Why not</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target — <a href="platforms.html">docs/platforms.md</a> has the full argument</td></tr><tr><td>Chocolatey, winget, scoop</td><td>same reason, on Windows</td></tr><tr><td>MacPorts, Nix</td><td>possible, both would build from source like the Homebrew formula; nothing exists yet</td></tr></tbody></table>
-<p>The guest is not something you install either. <code>guest/init.s</code> compiles into the initramfs you boot the VM with; it never runs on the host.</p>
+<p>The guest is not something you install either. <code>guest/init.s</code> compiles into the initramfs the release ships, and <code>capybara start</code> fetches it into <code>~/.capybara</code>; it never runs on the host.</p>
 <h3 id="termux-and-android">Termux and Android</h3>
 <p>Termux is a Linux arm64 userland. The guest half of capybara is also Linux arm64, which makes the confusion understandable — but the host half drives Virtualization.framework, and that exists only on macOS. Android has no VMM this project can talk to, so there is no daemon to install and the installer will refuse on purpose rather than leave a broken binary behind.</p>
 <p>What a real Termux story would need: the CLI split out as a portable client that reaches a daemon over TCP or SSH, with the daemon still running on a Mac. The control protocol is one line of text per connection, so that client would be small — but there is no remote transport today, and adding one is a design change, not a packaging change. It is not on the roadmap until the Mac side is finished.</p>
@@ -114,12 +114,12 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p>or re-run the install script, which always takes the latest release. The state directory <code>~/.capybara</code> is left alone, so a running configuration survives an upgrade.</p>
 <h2 id="uninstalling">Uninstalling</h2>
 <pre><code>brew uninstall capybara        # or: sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid file, sockets, log, kernel image</code></pre>
+rm -rf ~/.capybara             # pid file, sockets, log, kernel, initramfs, disk image</code></pre>
 <h2 id="cutting-a-release">Cutting a release</h2>
 <p>Maintainers, once the version in <code>src/cli/main.s</code> is what you want to publish:</p>
 <pre><code>make test
-git tag -a v0.1.0 -m v0.1.0
-git push origin v0.1.0</code></pre>
+git tag -a v0.1.6 -m v0.1.6
+git push origin v0.1.6</code></pre>
 <p>The release workflow then:</p>
 <ol><li>builds and signs on an arm64 runner (<code>macos-14</code>),</li><li>refuses to continue if the tag and the compiled version disagree,</li><li>runs the test suite,</li><li>packages <code>capybara-&lt;version&gt;-arm64.tar.gz</code> with <code>SHA256SUMS</code>,</li><li>publishes a GitHub release with both attached,</li><li>prints the source-archive <code>sha256</code> for the Homebrew formula in the job</li></ol>
 <p>summary.</p>

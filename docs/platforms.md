@@ -125,13 +125,15 @@ run, which is worse than shipping nothing.
 
 ## Roadmap
 
-1. macOS 1.0 — a guest that boots, and the proxy carrying Docker traffic
-2. remote control protocol over TCP
-3. client packages: `apt`, `choco`, Termux
-4. KVM backend for Linux
-5. WHPX backend for Windows
+1. macOS — **shipped**: the guest boots, dockerd runs, compose works, the proxy
+   carries Docker traffic
+2. a host-side port forwarder, so published ports answer on `localhost`
+3. remote control protocol over TCP
+4. client packages: `apt`, `choco`, Termux
+5. KVM backend for Linux
+6. WHPX backend for Windows
 
-Steps 1 and 2 are the ones that matter, and 2 is small enough to be the next
+Steps 2 and 3 are the ones that matter, and 3 is small enough to be the next
 thing worth building.
 
 ## What we will not do

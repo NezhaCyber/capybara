@@ -57,6 +57,20 @@ def classify(line: str) -> str:
         return OK
     if line.startswith("FAIL"):
         return FAIL
+    if line.startswith("\u2714"):          # the CLI's success rows
+        return OK
+    if line.startswith("\u2716"):          # and its failure rows
+        return FAIL
+    if line.startswith("capybara \u00b7"):
+        return ACCENT                 # the command banner
+    if line.startswith("capybara "):
+        return DIM                    # daemon log lines
+    if line.startswith("[guest]"):
+        return DIM
+    if line.startswith("\u00b7"):
+        return DIM                    # dim notes ("guest booting ...")
+    if line and set(line) <= set("\u2500-"):
+        return DIM                    # the rule under a banner
     if line.startswith("capybara:"):
         return DIM
     if line.startswith("#"):

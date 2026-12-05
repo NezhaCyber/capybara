@@ -57,9 +57,9 @@
     <article>
 <h1 id="安装">安装</h1>
 <p>capybara 是一个 macOS 宿主守护进程。只有一个受支持的目标 —— Apple Silicon、 macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew、发布包、自己编译。</p>
-<p>三种方式都不会安装访客机。虚拟机需要一份 arm64 Linux 内核镜像，那是另外一个 文件，得你自己提供；见<a href="../building.html#kernel-image">构建</a>。</p>
+<p>三种方式都不装访客机：第一次 <code>capybara start</code> 会从同一个发布页下载内核和 initramfs（约 110 MiB，只下一次）。没有单独的"装访客机"步骤。想把内核换回自己 的，仍然可以用 <code>--kernel PATH</code> 和 <code>--initrd PATH</code>；见<a href="../building.html#kernel-image">构建</a>。</p>
 <h2 id="环境要求">环境要求</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（arm64），macOS 13 以上</td></tr><tr><td>Homebrew / 源码</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包</td><td>只要有 <code>curl</code> 和 <code>tar</code></td></tr><tr><td>要启动访客机</td><td>一份 arm64 <code>Image</code>，或 EFI-stub 内核，或 gzip 压缩的内核包</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（arm64），macOS 13 以上</td></tr><tr><td>Homebrew / 源码</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包</td><td>只要有 <code>curl</code> 和 <code>tar</code></td></tr><tr><td>第一次启动</td><td>能联网，用来下载约 110 MiB 的访客机镜像</td></tr></tbody></table>
 <p>不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 <code>uname -m</code> 确认，输出必须是 <code>arm64</code>。</p>
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
@@ -76,7 +76,7 @@ brew install NezhaCyber/tap/capybara</code></pre>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>脚本会找到最新版本、下载、用发布页上的 <code>SHA256SUMS</code> 校验，全部通过之后才安装。 装完会清掉隔离属性 —— 临时签名的二进制必须这一步，脚本也不会把这步藏起来。</p>
 <p>想自己一步一步做：</p>
-<pre><code>version=0.1.0
+<pre><code>version=0.1.6
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -114,12 +114,12 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p>或者重跑安装脚本，它总是取最新版本。状态目录 <code>~/.capybara</code> 不会被动，所以正在 用的配置能活过升级。</p>
 <h2 id="卸载">卸载</h2>
 <pre><code>brew uninstall capybara        # 或者：sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid 文件、套接字、日志、内核镜像</code></pre>
+rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、initramfs、磁盘镜像</code></pre>
 <h2 id="发版维护者">发版（维护者）</h2>
 <p>确认 <code>src/cli/main.s</code> 里的版本号就是你要发的版本之后：</p>
 <pre><code>make test
-git tag -a v0.1.0 -m v0.1.0
-git push origin v0.1.0</code></pre>
+git tag -a v0.1.6 -m v0.1.6
+git push origin v0.1.6</code></pre>
 <p>发布流程会：</p>
 <ol><li>在 arm64 运行器上编译并签名</li><li>标签和二进制里的版本号对不上就拒绝继续</li><li>跑测试套件</li><li>打包 <code>capybara-&lt;version&gt;-arm64.tar.gz</code> 并生成 <code>SHA256SUMS</code></li><li>建 GitHub Release 并把两个文件挂上去</li><li>在任务摘要里打印源码包的 <code>sha256</code>，给 Homebrew formula 用</li></ol>
 <p>把那个哈希填进 <code>packaging/homebrew/capybara.rb</code>，推进 tap，<code>brew</code> 用户就能拿到 新版本了。</p>

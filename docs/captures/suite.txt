@@ -1,14 +1,5 @@
 $ make test
-
-36 checks, 0 failed
-# cli surface
-ok   version exits 0
-ok   version prints a version
-ok   help exits 0
-ok   help shows usage
-ok   help names the docker socket
-ok   unknown verb exits 2
-ok   no verb exits 2
+ok   LANG=zh localizes the not-running message
 # paths
 ok   created $HOME/.capybara
 ok   state directory is 0700
@@ -24,6 +15,8 @@ ok   stop without a daemon exits 1
 # start refuses a bad kernel
 ok   start rejects a non-kernel file
 ok   error names the kernel path
+# guest readiness
+ok   start says why the guest will panic
 # daemon lifecycle
 ok   start detaches
 ok   second start is a no-op
@@ -35,6 +28,13 @@ ok   status reports a pid
 ok   status reports the default cpu count
 ok   status reports the default memory size
 ok   ps lists the machine
+ok   stat reports resident memory
+ok   stat reports peak memory
+ok   stat reports uptime
+ok   stat reports the connection table size
+ok   stat reports the kernel path
+ok   --stat is the same report
+ok   the daemon survives a stat
 ok   stop exits 0
 ok   pid file removed on stop
 ok   control socket removed on stop
@@ -44,4 +44,4 @@ ok   status after stop exits 1
 ok   daemon logged its startup
 ok   log records --no-vm
 
-35 passed, 0 failed
+48 passed, 0 failed

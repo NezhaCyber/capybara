@@ -622,7 +622,13 @@ def main(argv: list[str]) -> int:
             for item in stale:
                 print(f"  {item}", file=sys.stderr)
             return 1
-        print(f"  {len(written)} pages up to date")
+        broken = check_links(written)
+        if broken:
+            print("\nbroken links:", file=sys.stderr)
+            for item in broken:
+                print(f"  {item}", file=sys.stderr)
+            return 1
+        print(f"  {len(written)} pages up to date, no broken links")
         return 0
 
     (DOCS / "assets").mkdir(exist_ok=True)

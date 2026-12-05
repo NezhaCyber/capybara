@@ -4,8 +4,10 @@ capybara is a macOS host daemon. There is one supported target — Apple Silicon
 macOS 13 or newer — and three ways to get it there: Homebrew, a release tarball,
 or building it yourself.
 
-None of them install a guest. The VM needs an arm64 Linux kernel image, which is
-a separate file you supply; see [Building](building.html#kernel-image).
+None of them install a guest: the first `capybara start` downloads the kernel
+and initramfs from the same release (about 110 MiB, once). There is no separate
+guest install step. `--kernel PATH` and `--initrd PATH` still boot your own
+images; see [Building](building.html#kernel-image).
 
 ## Requirements
 
@@ -14,7 +16,7 @@ a separate file you supply; see [Building](building.html#kernel-image).
 | Host | Apple Silicon (arm64), macOS 13 or newer |
 | For Homebrew / source | Xcode command line tools (`xcode-select --install`) |
 | For the release tarball | nothing beyond `curl` and `tar` |
-| To boot a guest | an arm64 `Image`, or an EFI-stub kernel, or a gzip kernel archive |
+| First start | network access, for the ~110 MiB guest image download |
 
 Intel Macs are not supported: Virtualization.framework needs Apple Silicon.
 Check with `uname -m`; it must print `arm64`.
@@ -67,7 +69,7 @@ and is not hidden.
 Doing it by hand, if you would rather see every step:
 
 ```
-version=0.1.0
+version=0.1.6
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -132,7 +134,8 @@ change to make — the release workflow already has the signing step isolated.
 | MacPorts, Nix | possible, both would build from source like the Homebrew formula; nothing exists yet |
 
 The guest is not something you install either. `guest/init.s` compiles into the
-initramfs you boot the VM with; it never runs on the host.
+initramfs the release ships, and `capybara start` fetches it into `~/.capybara`;
+it never runs on the host.
 
 ### Termux and Android
 
@@ -163,7 +166,7 @@ upgrade.
 
 ```
 brew uninstall capybara        # or: sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid file, sockets, log, kernel image
+rm -rf ~/.capybara             # pid file, sockets, log, kernel, initramfs, disk image
 ```
 
 ## Cutting a release
@@ -172,8 +175,8 @@ Maintainers, once the version in `src/cli/main.s` is what you want to publish:
 
 ```
 make test
-git tag -a v0.1.0 -m v0.1.0
-git push origin v0.1.0
+git tag -a v0.1.6 -m v0.1.6
+git push origin v0.1.6
 ```
 
 The release workflow then:

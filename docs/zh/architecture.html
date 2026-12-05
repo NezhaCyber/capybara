@@ -63,10 +63,13 @@
    +-- fork() ------------------------------+
    |                                        |
    v (父进程)                                v (子进程)
- 最多等 2 秒，等控制套接字               setsid()，stdin 接 /dev/null，
- 起来，打印 pid，退出 0                  stdout/stderr 接 capybara.log，
-                                        写 pid 文件，进入循环</code></pre>
-<p><code>capybara start</code> 不会重新 exec 自己。fork 发生在任何 Objective-C 对象存在之前、 任何调度队列创建之前，所以子进程是从一张白纸开始，自己把虚拟机搭起来。</p>
+ 1 ms 轮询控制套接字（上限 1 秒），        setsid()，stdin 接 /dev/null，
+ 打印 pid、选择 docker 上下文，            stdout/stderr 接 capybara.log，
+ 退出 0                                   exec 自己成 __daemon、写 pid、
+                                          进入循环</code></pre>
+<p><code>start</code> 在<strong>控制套接字</strong>能应答时就返回（约 100 ms），不是等访客机就绪。之后的 启动、引擎、磁盘都归守护进程；这期间来的 docker 客户端会等它（见下面的状态机）。</p>
+<p>"exec 自己"不是装饰：fork 出来的子进程会继承一个 mach task 和一套 Foundation 运行时，Virtualization.framework 拒绝在那种进程里启动虚拟机，报一个光秃秃的 <code>VZErrorDomain Code=1</code>。只有从没 fork 过的进程才能拥有虚拟机。</p>
+<p>配置通过 argv 传给 exec 出来的进程（<code>--kernel</code>、<code>--initrd</code>、<code>--cpus</code>、 <code>--memory</code>、<code>--no-vm</code>），所以守护进程用的是和用户命令完全同一条解析路径。</p>
 <p>守护进程里我们只有一个线程，kqueue 循环占着它。Virtualization.framework 有自己 的串行调度队列（<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>），完成回调跑在 libdispatch 的工作线程上。capybara 自己不创建任何 pthread。</p>
 <p>值得直接说清楚的结论是：<strong>连接表只在 kqueue 线程上被修改。</strong> 虚拟机的完成回调 除了写入一个文件描述符和一个状态字、再敲一下门铃之外，从不碰它。</p>
 <pre><code>VZ 调度队列                    kqueue 线程
@@ -75,20 +78,25 @@
 写 fd、状态   敲门铃           扫描槽位，CONNECTING -&gt; ACTIVE，
                               给访客机 fd 挂上 EVFILT_READ</code></pre>
 <p>门铃是一个 kqueue 用户事件，由 <code>capy_kq_arm_user</code> 注册一次。带 <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> 的 <code>kevent</code> 可以从任何线程调用，也是数据路径里唯一的跨线程操作。</p>
+<p>命令行这一侧还有一行值得记：docker 上下文的选择缓存在 <code>~/.capybara/context-ok</code>，只有 <code>~/.docker/config.json</code> 更新过才会重跑 <code>docker context use</code>，所以热启动不用付两次 docker CLI 的启动钱。</p>
 <h2 id="启动顺序">启动顺序</h2>
 <p>顺序很重要，而且不是最直觉的那种：</p>
 <ol><li><code>signals_install</code> —— 忽略 SIGPIPE，SIGTERM 和 SIGHUP 置上 <code>_capy_stop</code></li><li><code>listen_unix(control.sock)</code> —— 控制面必须先能应答，因为命令行正在等它</li><li><code>listen_unix(docker.sock)</code> —— 代理也要在访客机存在之前就开始接受连接</li><li><code>kqueue</code> + <code>proxy_init</code> —— 注册两个监听和用户事件</li><li><code>vz_start</code> —— 构造配置并启动访客机；立即返回，结果稍后从虚拟机队列回来</li></ol>
+<p>命令行在 spawn 守护进程<strong>之前</strong>会删掉上一次启动留下的 <code>engine-ready</code>，这样没有 客户端会被一个过期的标记服务。</p>
 <p>启动过程中连上来的 Docker 客户端会被接受，它的第一个请求先缓冲进 a 环，等访客机 通道一出现就立刻服务。不会因为虚拟机没就绪就拒绝。</p>
+<p>但有一件事决定这套能不能成立：代理<strong>不会</strong>在访客机说引擎就绪之前去拨 vsock 端口。 中继在启动第一秒就开始监听 2375，那时 dockerd 还不存在；连过去会成功，然后立刻被 挂断 —— Docker 客户端看到的就是 EOF。所以槽位保持 <code>CONNECTING</code>，每 300 ms 排一次 重试，直到 <code>&lt;目录&gt;/engine-ready</code> 出现；那个文件由访客机在 <code>docker version</code> 有应答 之后才写。一直等不到的客户端在 90 秒后收到 EOF，而不是永远挂着。</p>
 <h2 id="连接状态机">连接状态机</h2>
 <p>槽位结构 48 字节，共 16 个：</p>
-<table><thead><tr><th>偏移</th><th>字段</th><th>含义</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>接受的宿主套接字，未使用时为 -1</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>访客机通道，连上之前为 -1</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF 与背压标志</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>客户端到访客机，供 <code>status</code> 使用</td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>访客机到客户端</td></tr><tr><td>32</td><td><code>gen</code></td><td>代数，槽位复用时递增</td></tr></tbody></table>
+<table><thead><tr><th>偏移</th><th>字段</th><th>含义</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>接受的宿主套接字，未使用时为 -1</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>访客机通道，连上之前为 -1</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF、背压和"连接在途"标志</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>客户端到访客机，供 <code>status</code> 使用</td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>访客机到客户端</td></tr><tr><td>32</td><td><code>gen</code></td><td>代数，槽位复用时递增</td></tr><tr><td>40</td><td><code>retries</code></td><td>引擎启动期间的 vsock 拨号次数，上限 300</td></tr></tbody></table>
 <pre><code>        accept                  vsock 连接成功
 FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
-                     |                             |
-                     | 连接失败                     | 双向 EOF 且两个环都空
-                     v                             v
-                   DEAD ----------------------&gt; FREE</code></pre>
-<p><code>CONNECTING</code> 不是干等的候车室：客户端的读事件已经挂上了，数据正在往 a 环里填。 这就是启动期间发出的请求能活下来的原因。</p>
+                     |  \                          |
+        引擎未就绪：  |   \ 引擎就绪后连接失败        | 双向 EOF 且两个环都空
+        重试(300ms)  |    \                        v
+                     |     v                     FREE
+                     |    DEAD
+                     +---&gt; 回到 CONNECTING，最多 300 次（90 秒）</code></pre>
+<p><code>CONNECTING</code> 不是干等的候车室：客户端的读事件已经挂上了，数据正在往 a 环里填。 这就是启动期间发出的请求能活下来的原因。拨号失败只有在引擎就绪之后才意味着槽位 结束；访客机还在启动时，它只是预期内的答案，槽位会重试。</p>
 <h2 id="数据路径">数据路径</h2>
 <p>每条连接两个环形缓冲区，各 32 KiB，启动时从一块静态的 1 MiB <code>.bss</code> 里切出来。 环的结构是 <code>{buf, cap, mask, head, tail}</code>，索引是 32 位单调递增的，容量取 2 的 幂，可读量就是 <code>tail - head</code>，回绕自动成立。</p>
 <p>数据泵从不往临时缓冲区里拷：</p>
@@ -107,11 +115,15 @@ advance_tail / advance_head</code></pre>
 <p>种类有 <code>CONTROL</code>、<code>DOCKER</code>、<code>USER</code>、<code>C_RX</code>、<code>V_RX</code>、<code>C_TX</code>、<code>V_TX</code>。光有槽位号 不够：连接还活着时排队的事件，可能在那条连接释放之后才被投递，所以派发时会比对 代数，过期的直接丢掉。这是每个做连接复用的代理都必须回答的 ABA 问题，这里的答案 是 16 个比特。</p>
 <h2 id="内存">内存</h2>
 <p>启动之后不再分配。进程的常驻集就是 Mach-O 镜像加上：</p>
-<ul><li>1 MiB 环形池</li><li>1 KiB 连接表</li><li>4 KiB 事件批次、1 KiB 事件缓冲</li></ul>
+<ul><li>1 MiB 环形池</li><li>1 KiB 连接表</li><li>4 KiB 事件批次，4 KiB 控制回复与临时缓冲</li></ul>
 <p>从不调用 <code>malloc</code>；进程里唯一的堆属于 Foundation 和 libobjc，它们在构造虚拟机配置 时分配一次，之后再也不分配。</p>
 <h2 id="关闭">关闭</h2>
 <p>控制套接字上的 <code>STOP</code>、SIGTERM、SIGHUP 都会置上 <code>_capy_stop</code>。循环跑完当前这一批 事件，然后：</p>
-<ol><li><code>vz_stop</code> —— 请虚拟机停下，最多等两秒，等不到也继续</li><li>删掉两个套接字文件</li><li>删掉 pid 文件</li></ol>
+<ol><li>先删掉两个套接字文件 —— 访客机退出等待期间连上来的 <code>status</code> 必须立刻拿到</li></ol>
+<p>"没在运行"，而不是连到一个没人服务的套接字；</p>
+<ol><li><code>vz_stop</code> —— 如果机器还在 <code>starting</code>，先等它落定（否则 VZ 会抛</li></ol>
+<p>"Invalid virtual machine state transition"），把 <code>failed</code> 当成已经停下，然后 请求停机，按 5 ms 步进最多等两秒；</p>
+<ol><li>删掉 pid 文件 —— 后面的 <code>start</code> 就是等它消失。</li></ol>
 <p>套接字和 pid 文件由守护进程自己清理，而不是命令行，所以只有 <code>kill -9</code> 之后再 启动这一种情况会留下残留文件，而 <code>listen_unix</code> 在 bind 之前会先 unlink，正好处理 这种情况。</p>
     </article>
     <footer>

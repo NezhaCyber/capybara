@@ -827,7 +827,7 @@ L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
 L_version:      .asciz "capybara 0.1.6\n"
-L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
+L_msg_fetching: .asciz "no guest image yet, downloading the kernel and initramfs (about 110 MiB, once)"
 
 .section __DATA,__bss
 .p2align 4

@@ -1,108 +1,156 @@
 # Running a project with a Dockerfile and docker-compose
 
 A project with a `Dockerfile` and a `docker-compose.yml` needs one thing from
-the host: a Docker endpoint that can build and run it. This page is about where
-that stands.
+the host: a Docker endpoint that can build and run it. capybara is that
+endpoint. `capybara start` brings up a guest with dockerd in it and points the
+Docker context at `$HOME/.capybara/docker.sock`; `docker compose up -d` works
+from there.
 
-## Today: the VM starts, the project does not
+## The normal flow
 
 ```
 $ capybara start
-capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
-capybara: daemon up
-capybara: guest is running
+capybara · start
+──────────────────────────────
+✔ started, pid 34649
+✔ docker context: capybara
+· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
+· log: /Users/you/.capybara/capybara.log
 
-capybara guest init: starting
-capybara guest init: mounts done
-capybara guest init: AF_VSOCK socket failed (kernel has no vsock?)
-
-$ docker compose up --build
-error during connect: ... EOF
+$ cd ~/projects/my-service
+$ docker compose up -d
+[+] up 2/2
+ ✔ Network my-service_default  Created
+ ✔ Container my-service-app    Started
 ```
 
-`start` needs no arguments now — it fetches the kernel and initramfs, boots them,
-and the guest init runs as PID 1. It also sets the Docker context, and then
-tells you the truth:
+Two things are worth knowing about the order:
+
+* `start` returns as soon as the daemon answers on its control socket, in
+  roughly 100 ms. Booting the guest continues in the daemon.
+* the first `docker` command after `start` **waits** for the guest engine. The
+  proxy holds the client while the guest boots and retries the vsock connection
+  every 300 ms. On a warm disk the engine answers in about 15–20 s; a client
+  that never sees an engine is given EOF after 90 s instead of hanging forever.
+
+That wait is what the [demo recording](video/demo.gif) shows. Start with the
+[full MP4](video/demo.mp4) if you want the console tour.
+
+## First run
+
+`start` needs no arguments. On the first run it:
+
+1. downloads `vmlinuz` and `initramfs.cpio.gz` from the current release into
+   `~/.capybara` (about 110 MiB, once),
+2. creates a 32 GiB sparse disk image, `~/.capybara/disk.img`,
+3. boots the guest; `/etc/capybara-boot.sh` formats the disk on first use,
+   mounts it at `/var/lib/docker`, and starts `dockerd`,
+4. waits for `docker version` to answer inside the guest and touches
+   `~/.capybara/engine-ready` — that file is what the host proxy waits for.
+
+Later starts reuse all of it, so they skip the download and the provisioning.
+
+Pass `--kernel PATH` or `--initrd PATH` to boot your own images instead, and
+`--cpus N` / `--memory MB` to size the guest (defaults: 4 vCPU, 4096 MiB).
+
+## How a request gets there
 
 ```
-capybara: the docker socket is up but nothing answers behind it: the guest has
-no container engine yet, so docker compose will fail.
+docker CLI ──► ~/.capybara/docker.sock ──► kqueue proxy ──► vsock 2375
+                                                              │
+                                              guest relay ────┘
+                                                    │
+                                                    ▼
+                                           /var/run/docker.sock
 ```
 
-`capybara doctor` reports the same thing as a failure against
-`docker version` over the capybara socket, because a running daemon with an
-empty socket passes every other check and still cannot build anything.
+Each accepted client gets its own vsock connection, so Docker's stream
+multiplexing is preserved end to end. The proxy does not parse HTTP; it moves
+bytes through two fixed 32 KiB rings and accounts for them.
 
-The proxy accepts the connection, finds no guest on the other side, and closes
-it. Everything up to that point is real and tested; nothing beyond it exists.
+The guest has its own NAT network device, so `docker pull` reaches a registry
+and the guest keeps its own Docker cache and layers on `/var/lib/docker`
+(the engine disk). On a 32 GiB disk that is the partition to watch.
 
-Three things are missing, and all of them are the guest:
+## Ports and files
+
+Published ports are bound **inside the guest**, on the guest's address. There is
+no host-side port forwarder, so `docker run -p 8080:80` is not on
+`127.0.0.1:8080`; the address is the one in the log:
+
+```
+[guest] INFO :: guest network 192.168.64.131/24
+```
+
+so from the host:
+
+```
+$ docker run -d -p 18080:80 nginx:alpine
+$ curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/
+200
+```
+
+The host `$HOME` is shared with the guest at the same absolute path, which is
+why bind mounts in a compose file resolve to paths that exist on both sides.
+`~/.capybara` is a second share, tag `capyfs`, and the guest mounts it at
+`/mnt/host`.
+
+## Working with the context
+
+`start` creates the `capybara` Docker context and selects it. That selection is
+cached in `~/.capybara/context-ok`: later starts skip the `docker` CLI unless
+`~/.docker/config.json` has changed since (which is what any
+`docker context use` does). `stop` leaves the context on `capybara`, like
+Colima does, so a `docker` command after a stop fails with a missing socket
+instead of silently going somewhere else. Hand it back with:
+
+```
+docker context use default
+```
+
+## When it does not work
+
+`capybara doctor` checks the chain from the CLI to the engine in one pass:
+
+```
+$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'
+```
+
+If a docker command waits and then fails with EOF, the guest never reached its
+engine within 90 s. What to look at, in order:
 
 | | |
 | --- | --- |
-| initramfs with `/init` | the kernel boots into nothing |
-| containerd or dockerd in the guest | nothing to receive the build |
-| a network device on the VM | no registry, no DNS, no package downloads |
+| `capybara status` | `running` / `starting` / `failed`; `failed` means the VM refused |
+| `~/.capybara/capybara.log` | host and guest logs; look for `engine ready`, `provisioning engine disk`, or a kernel panic |
+| `~/.capybara/dockerd.log` | the tail of the guest's `/var/log/dockerd.log` |
+| `~/.capybara/engine-ready` | exists once `docker version` answered inside the guest |
+| `~/.capybara/disk.img` | 32 GiB sparse; first boot formats it as ext4 |
 
-The VM configuration has a serial console, a virtiofs share and a vsock socket.
-It has no NIC, so even a guest with a working engine could not pull a base
-image.
+`capybara stat` is the machine-readable version of the same picture: state, pid,
+uptime, RSS, connection slots, byte counters, kernel and initramfs paths.
 
-## The flow this is being built for
+## Limits
 
-The target is the same shape as Colima, with no setup step:
+One VM and one daemon. No multiple instances, no `capybara ssh`, no Kubernetes,
+no Rosetta (the guest is arm64 only), and no per-project isolation — every
+compose project shares the same guest, the same engine and the same disk. There
+is no host-side port forwarder and no configurable mount list: the shares are
+`$HOME` and `~/.capybara`.
 
-```
-$ capybara start
-  downloading guest image ............ 68 MiB
-  creating disk ...................... 20 GiB
-  booting ............................. 3.1 s
-  waiting for the engine .............. 0.8 s
-  DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
+The guest's own limits are the Docker defaults plus whatever `--memory` gives
+it; containers run inside that.
 
-$ cd ~/projects/my-service
-$ docker compose up --build
-```
+## Related
 
-For that to be true, `capybara start` has to do what it does not do yet:
-
-1. fetch or build a guest image, and cache it under `~/.capybara`
-2. create or resize the disk image
-3. boot the VM and wait until the container engine answers over vsock
-4. only then report started, and set the Docker context
-
-Step 4 is the one that matters for the user experience: `start` returning before
-the engine is ready is how you get `docker compose up` racing a boot.
-
-## What to use in the meantime
-
-Colima, and this is not a joke at its expense — it does the job today:
-
-```
-brew install colima docker docker-compose
-colima start
-cd ~/projects/my-service
-docker compose up --build
-```
-
-Capybara is not a drop-in replacement for that yet. When it is, the commands in
-this section will be identical apart from the first line.
-
-## What has to be built, in order
-
-1. link `guest/init.s`, package an initramfs, boot until it prints over vsock
-
-   Verified starting point: the shipped kernel reports itself as
-   `6.12.117+deb13-arm64` and `socket(AF_VSOCK)` fails in the guest. Debian's
-   `linux-image-6.12.107+deb13-arm64` package (92 MB, from trixie arm64) carries
-   both `/boot/vmlinuz-...` and `/lib/modules/<ver>/kernel/net/vmw_vsock/*.ko`.
-   Shipping that kernel plus those modules in the initramfs, and calling
-   `finit_module` from `guest/init.s` before `socket()`, is the shortest route
-   to a guest that can reach the host.
-2. add a network device and a minimal guest userspace with an engine
-3. provisioning: image, disk, boot, wait, context — the step that makes
-   `capybara start` enough on its own
-
-Until step 1 lands, this page is a specification rather than a guide. It is
-linked from the error message the CLI prints, so nobody has to guess why their
-compose project does not run.
+* [Compatibility](compatibility.md) — what has actually been run
+* [Compared to Colima](comparison.md) — including the rows capybara does not have
+* [Protocol](protocol.md) — the control socket and the data socket wire format

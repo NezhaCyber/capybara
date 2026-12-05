@@ -60,7 +60,7 @@
 <p><code>$HOME/.capybara/control.sock</code>, <code>AF_UNIX</code>, <code>SOCK_STREAM</code>, mode from <code>umask</code>.</p>
 <p>One command per connection. The client connects, writes one newline-terminated line and reads until EOF. The daemon closes after replying, so EOF is the end of the reply — there is no length prefix and nothing to parse beyond lines.</p>
 <p>Commands are uppercase and at most 63 bytes. Anything longer is truncated and therefore matches no verb, which fails safe: no command is recognised by a prefix.</p>
-<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then shutdown</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
+<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code> when the guest is running, <code>starting</code> while it boots, <code>failed</code> when it refused</td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then the daemon exits</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
 <p>Example:</p>
 <pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
 state=running
@@ -72,24 +72,26 @@ rx=118420
 tx=942113</code></pre>
 <p><code>state</code> is one of <code>idle</code>, <code>starting</code>, <code>running</code>, <code>stopping</code>, <code>stopped</code>, <code>failed</code>. With <code>--no-vm</code> the daemon stays at <code>idle</code> because no guest was attempted.</p>
 <p><code>rx</code> and <code>tx</code> are cumulative bytes across all connections since the daemon started, counted at delivery time (<code>tx</code> is what left the host toward the guest).</p>
-<p><code>STAT</code> is the report <code>capybara stat</code> prints. <code>rss_kb</code> and <code>rss_peak_kb</code> come from <code>task_info(TASK_BASIC_INFO_64)</code> and <code>getrusage</code> inside the daemon, so they are the daemon's own numbers and not a guess made from outside:</p>
+<p><code>STAT</code> is the report <code>capybara stat</code> prints. <code>rss_kb</code> and <code>rss_peak_kb</code> come from <code>task_info(TASK_BASIC_INFO_64)</code> and <code>getrusage</code> inside the daemon, so they are the daemon's own numbers and not a guess made from outside. The wire form is <code>key=value</code>, one per line; the CLI renders that as a table:</p>
 <pre><code>$ capybara stat
-state=running
-pid=40231
-uptime_s=5307
-cpus=4
-mem=4096
-rss_kb=1072
-rss_peak_kb=1088
-slots=16
-active=2
-rx=118420
-tx=942113
-kernel=/Users/you/.capybara/vmlinuz
-initrd=/Users/you/.capybara/initramfs.cpio.gz</code></pre>
-<p>There is deliberately no per-container section: without a guest userspace there is no container to enumerate, and a zero there would read as "no containers running" instead of "cannot know".</p>
+capybara · stat
+──────────────────────────────
+state         : running
+pid           : 40231
+uptime_s      : 5307
+cpus          : 4
+mem           : 4096
+rss_kb        : 10000
+rss_peak_kb   : 16144
+slots         : 16
+active        : 2
+rx            : 118420
+tx            : 942113
+kernel        : /Users/you/.capybara/vmlinuz
+initrd        : /Users/you/.capybara/initramfs.cpio.gz</code></pre>
+<p>There is deliberately no per-container section: the control plane reports the host daemon, and containers are the engine's business (<code>docker ps</code> over the data socket). A zero here would read as "no containers running" instead of "this socket does not answer that question".</p>
 <h3 id="client-behaviour">Client behaviour</h3>
-<p>The CLI treats "cannot connect" as "not running", not as an error to retry. <code>start</code> is the exception: after forking it polls the control socket every 50 ms for up to two seconds so that "started" means "answering".</p>
+<p>The CLI treats "cannot connect" as "not running", not as an error to retry. <code>start</code> is the exception: after forking it polls the control socket every millisecond (1 s ceiling) so that "started" means "answering". It stops there — the guest is the daemon's problem. A <code>start</code> that finds a live pid but no answering socket reads <code>STATUS</code>: if the machine is <code>stopping</code>, it waits for the pid file to disappear (up to 3 s) instead of reporting a stale "already running".</p>
 <h3 id="daemon-behaviour">Daemon behaviour</h3>
 <p>The accepted socket is set non-blocking and the command is gathered with a budget of fifty one-millisecond rounds. A client that connects and says nothing therefore costs 50 ms and one slot, not the whole event loop. This is not theoretical: before that budget existed, a half-open control connection could stall the data plane, and the test suite caught it about one run in fifteen.</p>
 <h2 id="data-socket">Data socket</h2>
@@ -97,13 +99,16 @@ initrd=/Users/you/.capybara/initramfs.cpio.gz</code></pre>
 <pre><code>DOCKER_HOST=unix://$HOME/.capybara/docker.sock</code></pre>
 <p>Each accepted client gets its own vsock connection, because Docker's stream multiplexing happens above the socket, not below it:</p>
 <pre><code>docker CLI -&gt; docker.sock -&gt; proxy slot -&gt; vsock 2375 -&gt; guest relay -&gt; /var/run/docker.sock</code></pre>
-<p><code>ECONNRESET</code> and <code>EPIPE</code> close the slot; both directions must reach EOF with both rings empty before the slot is released, so a truncated transfer is not reported as a clean close.</p>
+<p>The proxy does not dial the guest until <code>&lt;dir&gt;/engine-ready</code> exists. The guest relay listens on 2375 in the first second of the boot, before dockerd exists; connecting there would succeed and be closed at once, which the client reads as EOF. While the marker is absent the slot stays <code>CONNECTING</code>, the request stays in ring a, and a retry is queued every 300 ms. After 300 retries (90 s) the client is closed rather than held forever.</p>
+<p><code>ECONNRESET</code> and <code>EPIPE</code> close the slot; both directions must reach EOF with both rings empty before the slot is released, so a truncated transfer is not reported as a clean close. A guest that hangs up before the engine is ready is treated as "not ready yet" and retried; one that hangs up after <code>engine-ready</code> is a real failure.</p>
 <h2 id="guest-side">Guest side</h2>
 <p>The guest init binds <code>AF_VSOCK</code> port 2375 on <code>VMADDR_CID_ANY</code> and, per accepted connection, connects to <code>/var/run/docker.sock</code> and copies bytes both ways.</p>
 <p>Kernel command line, set by <code>src/vmm/vz_vm.s</code>:</p>
-<pre><code>console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet</code></pre>
-<p>The virtiofs tag is <code>capyfs</code> on both sides and must stay in step:</p>
-<table><thead><tr><th>Where</th><th>Value</th></tr></thead><tbody><tr><td><code>src/net/proxy.s</code> / <code>vz_vm.s</code></td><td>host exports <code>$HOME/.capybara</code></td></tr><tr><td><code>guest/init.s</code></td><td><code>mount("capyfs", "/mnt/host", "virtiofs", ...)</code></td></tr></tbody></table>
+<pre><code>console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you</code></pre>
+<p>Two virtiofs shares are attached:</p>
+<table><thead><tr><th>Tag</th><th>Host path</th><th>Guest use</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>the engine-ready marker, <code>dockerd.log</code>, the rootfs the guest chroots into</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>mounted at the same absolute path, so compose bind mounts resolve on both sides</td></tr></tbody></table>
+<p><code>capyhome=</code> tells the guest which absolute path that second share belongs at. The guest touches <code>&lt;capyfs&gt;/engine-ready</code> once <code>docker version</code> answers inside the VM; that is the flag the host proxy waits for.</p>
+<p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
 <p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
 <h2 id="language">Language</h2>
 <p>The CLI answers in the device language (<code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, then the macOS locale, then English). Protocol keys are <strong>not</strong> translated: <code>state=</code>, <code>rss_kb=</code>, <code>pid=</code> and the rest stay English so a parser does not depend on the machine it happens to run against. Only what a person reads — help, errors, notes — follows the locale.</p>
@@ -111,7 +116,7 @@ initrd=/Users/you/.capybara/initramfs.cpio.gz</code></pre>
 <table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table>
 <p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>
 <h2 id="failure-surfaces">Failure surfaces</h2>
-<table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>vsock connect refused</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table>
+<table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>guest engine never answers</td><td>docker clients wait 90 s, then get EOF; <code>status</code> stays <code>running</code>, the log has no <code>engine ready</code></td></tr><tr><td>vsock connect refused after the engine is ready</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table>
     </article>
     <footer>
       <span>capybara</span>

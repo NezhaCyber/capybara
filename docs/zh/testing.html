@@ -56,11 +56,11 @@
   <main>
     <article>
 <h1 id="测试">测试</h1>
-<pre><code>make test</code></pre>
-<p>83 项检查，分三层。</p>
+<pre><code>make test        # 先 tests/unit.c，再 sh tests/run.sh</code></pre>
+<p>84 项检查：36 项单元检查、48 项集成检查。每个集成用例都在自己的 <code>/tmp/capy-test.*</code> 目录下当 <code>$HOME</code> 跑，所以套件永远不读写真实的 <code>~/.capybara</code>；失败的用例会故意留下目录方便查。</p>
 <p><img src="../images/test-suite.png" alt="测试套件：单元测试与集成测试"></p>
 <h2 id="覆盖了什么">覆盖了什么</h2>
-<table><thead><tr><th>层次</th><th>数量</th><th>覆盖内容</th></tr></thead><tbody><tr><td>单元测试 <code>tests/unit.c</code></td><td>36</td><td>基础函数，链接真实目标文件</td></tr><tr><td>集成测试 <code>tests/run.sh</code></td><td>47</td><td>二进制本身的行为</td></tr><tr><td>CLI 表面</td><td>7</td><td>version、help、未知命令、无命令</td></tr><tr><td>路径</td><td>2</td><td><code>$HOME/.capybara</code> 是否创建、权限是否 0700</td></tr><tr><td>数据面</td><td>4</td><td><code>capybara selftest</code>，双向传输与字节统计</td></tr><tr><td>控制面（未启动）</td><td>3</td><td>status / ps / stop 在没有守护进程时退出码为 1</td></tr><tr><td>内核校验</td><td>2</td><td>非内核文件被拒绝，并给出预期提示</td></tr><tr><td>守护进程生命周期</td><td>22</td><td>启动、重复启动、两个套接字、pid 文件、status 字段、ps、stat 字段、<code>--stat</code>、停止、清理、停止后再查</td></tr><tr><td>日志</td><td>2</td><td>启动行存在、<code>--no-vm</code> 被记录</td></tr><tr><td>多语言</td><td>5</td><td><code>LANG=en</code> 英文帮助、<code>LANG=zh</code> 中文帮助、错误信息本地化、未设置时按设备语言</td></tr></tbody></table>
+<table><thead><tr><th>层次</th><th>数量</th><th>覆盖内容</th></tr></thead><tbody><tr><td>单元测试 <code>tests/unit.c</code></td><td>36</td><td>基础函数，链接真实目标文件：<code>memcpy</code> 0–100 每种长度、<code>strlcpy</code> 截断、<code>utoa</code> 对拍 <code>snprintf</code>、环形缓冲区回绕与区间截断</td></tr><tr><td>CLI 表面</td><td>7</td><td>version、help、未知命令、无命令、用法里写清套接字路径</td></tr><tr><td>多语言</td><td>5</td><td><code>LANG=en</code> 英文帮助、<code>LANG=zh</code> 中文帮助、错误信息本地化、未设置时按设备语言</td></tr><tr><td>路径</td><td>2</td><td><code>$HOME/.capybara</code> 是否创建、权限是否 0700</td></tr><tr><td>数据面</td><td>4</td><td><code>capybara selftest</code> 通过、双向传输、字节统计一致</td></tr><tr><td>控制面（未启动）</td><td>3</td><td>status / ps / stop 在没有守护进程时退出码为 1</td></tr><tr><td>内核校验</td><td>2</td><td>非内核文件被拒绝，并给出预期提示</td></tr><tr><td>访客机就绪</td><td>1</td><td>没有 initramfs 时 <code>start</code> 说清楚为什么访客机会 panic</td></tr><tr><td>守护进程生命周期</td><td>22</td><td>启动、重复启动、两个套接字、pid 文件、status 字段、ps、stat 字段、<code>--stat</code>、停止、清理、停止后再查</td></tr><tr><td>日志</td><td>2</td><td>启动行存在、<code>--no-vm</code> 被记录</td></tr></tbody></table>
 <h2 id="单元测试测什么">单元测试测什么</h2>
 <p><code>tests/unit.c</code> 链接的是真实的目标文件，不是用 C 重写一遍 —— 汇编写错了它就挂。</p>
 <ul><li><code>memcpy</code> 在 0 到 100 每一种长度上都精确，且不越界写</li><li><code>strlcpy</code> 在截断时仍然以 NUL 结尾，只留一个字节时也一样</li><li><code>utoa</code> 与 <code>snprintf</code> 对拍 11 个值，包含 <code>UINT64_MAX</code></li><li><code>atou</code> 遇到换行停止</li><li>环形缓冲区：回绕后顺序不变、区间在缓冲区末尾被正确截断、满了不覆盖、reset 清空</li></ul>
@@ -71,18 +71,19 @@
 <p>跑完还会把字节计数器读回来，所以"搬了数据但没记账"也会失败。</p>
 <p>整个过程不涉及 kqueue：六字节的传输不会产生背压，事件记账那部分跑不到。两个远端 设成 <code>O_NONBLOCK</code>，这样泵坏了是测试失败，而不是进程卡在 <code>read</code> 里。</p>
 <h2 id="没有覆盖什么">没有覆盖什么</h2>
-<table><thead><tr><th>区域</th><th>原因</th><th>怎么手工验证</th></tr></thead><tbody><tr><td>访客机启动</td><td>需要内核镜像</td><td><code>--foreground</code>，看 <code>capybara.log</code></td></tr><tr><td>vsock 连接</td><td>需要运行中的访客机</td><td><code>DOCKER_HOST=...</code> 之后 <code>docker info</code></td></tr><tr><td>访客机 init 执行</td><td>需要链接好的 init 和 initramfs</td><td>串口输出</td></tr><tr><td>授权（entitlement）</td><td>需要签名</td><td><code>codesign --display --entitlements -</code></td></tr><tr><td>ELF 链接</td><td>没有装 <code>ld.lld</code></td><td><code>make guest-obj</code> 能证明可以汇编</td></tr></tbody></table>
-<p>最后一条是这套代码最诚实的缺口：<code>guest/init.s</code> 汇编通过了，但从没在这个仓库里 真正执行过。请把它当作"已审阅"，而不是"已测试"。</p>
+<table><thead><tr><th>区域</th><th>原因</th><th>怎么手工验证</th></tr></thead><tbody><tr><td>访客机启动</td><td>需要发布页的内核和 initramfs</td><td><code>--foreground</code>，看 <code>capybara.log</code></td></tr><tr><td>vsock 连接与引擎等待</td><td>需要运行中的访客机</td><td>启动虚拟机后 <code>docker version</code></td></tr><tr><td>带 compose 的真实项目</td><td>需要访客机里的引擎</td><td><a href="../video/demo.gif">演示</a> 就是一次真实运行</td></tr><tr><td>授权（entitlement）</td><td>需要签名</td><td><code>codesign --display --entitlements -</code></td></tr><tr><td>ELF 链接</td><td>没有装 <code>ld.lld</code></td><td><code>make guest-obj</code> 能证明可以汇编</td></tr></tbody></table>
+<p>套件只跑宿主机这一侧是有意的：不需要下载访客机镜像就能跑，失败一定出在这棵树的 代码里，而不是环境里。访客机这一半由发布镜像和手工运行覆盖 —— 演示录制的就是其中 一次，不是摆拍。</p>
+<p>最后一个诚实的缺口：<code>guest/init.s</code> 会汇编，但 <code>make test</code> 不执行它；演示里启动的 镜像，是发布流程用同一份源码打出来的。所以访客机这一半请当成"已审阅 + 已演示"， 而不是"有单元测试"。</p>
 <h2 id="新增一项检查">新增一项检查</h2>
 <p><code>tests/run.sh</code> 顶部那两个函数就是全部 API：</p>
 <pre><code class="language-sh">check_status 1 "status without a daemon exits 1" "$BIN" status
-check_grep '^pid=' "status reports a pid" /tmp/capy-test-out</code></pre>
+check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p><code>check_status</code> 接收期望退出码、描述和命令。<code>check_grep</code> 接收模式、描述和文件， 失败时会把文件前八行打出来 —— 通常够看清发生什么了。</p>
 <p>任何启动守护进程的用例都必须把它停掉。套件不会留下进程：如果留下了，下一次运行的 <code>start</code> 就会连到上一次的守护进程，失败看起来像产品 bug 而不是测试 bug。写这些 检查的时候确实发生过一次。</p>
 <h2 id="重新生成图片">重新生成图片</h2>
 <pre><code>make shots</code></pre>
-<p>把二进制真实输出录进 <code>docs/captures/*.txt</code>，再用 <code>tools/render_terminal.py</code> 渲染成 <code>docs/images/*.png</code>。文本文件也提交，所以文档改动在 diff 里是可读的，而不是一团 二进制；图片也随时可以从它们重建。</p>
-<p><code>docs/images/help.png</code> 是例外：那是 <code>capybara help</code> 在终端里的真实截图，帮助文本 变了就手工换掉。其余都是生成的。</p>
+<p>把二进制真实输出录进 <code>docs/captures/*.txt</code>，再用 <code>tools/render_terminal.py</code> 渲染成 <code>docs/images/*.png</code>。文本文件也提交，所以文档改动在 diff 里是可读的，而不是一团 二进制；图片也随时可以从它们重建。<code>tools/capture.sh</code> 会固定 <code>LANG=en_US.UTF-8</code>，这样截图不会因为跑它的机器语言不同而变样。</p>
+<p>所有图片都由捕获文件生成，<code>help.png</code> 也一样 —— 没有手工截图会被忘掉：帮助文本一改， <code>docs/captures/help.txt</code> 的 diff 会先出现，图片紧随其后。捕获会固定 <code>LANG=en_US.UTF-8</code>，并剥掉命令行的 ANSI 转义，所以提交的文本是干净可读的。</p>
     </article>
     <footer>
       <span>capybara</span>

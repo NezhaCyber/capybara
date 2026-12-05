@@ -11,12 +11,13 @@ One run on an Apple M2, macOS 26.7.2, arm64:
 
 | | |
 | --- | --- |
-| binary, signed | 127 KiB |
-| static memory reserved (`.bss`) | 1,067 KiB |
-| idle resident set, daemon running | 1 MiB |
-| daemon ready after `start` | 102 ms |
-| `capybara status` round trip | 7.3 ms, including process spawn |
-| proxy throughput | 680–824 MiB/s |
+| binary, signed | 137 KiB |
+| binary, before signing | 118 KiB (the ad-hoc signature adds ~19 KiB) |
+| static memory reserved (`.bss`) | 1,078 KiB |
+| idle resident set, daemon with `--no-vm` | ~8 MiB |
+| daemon ready after `start` | 115 ms |
+| `capybara status` round trip | 10.5 ms, including process spawn |
+| proxy throughput | roughly 600–870 MiB/s |
 
 ## Tests
 
@@ -46,25 +47,27 @@ It does **not** measure:
 * how fast the guest kernel boots
 * anything about Docker's protocol, which the proxy does not parse
 
-The number moves between runs (680–824 MiB/s observed) because it is dominated
+The number moves between runs (585–868 MiB/s observed) because it is dominated
 by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.
 
 ## What the memory figures mean
 
 * **`.bss` 1 MiB** — the ring pool (2 × 16 × 32 KiB) plus the connection table
   and event batch. Reserved at load, touched on demand.
-* **RSS 1 MiB idle** — with `--no-vm`, so no guest and no Foundation allocations
-  yet. A running VM adds the guest's memory, which is the number you configured
-  with `--memory`.
-* The binary is 109 KiB before signing; the ad-hoc signature adds 18 KiB of code
-  directory and page hashes.
+* **RSS ~8 MiB idle** — the daemon with `--no-vm`. The binary links Foundation
+  and Virtualization at load, so the frameworks are mapped even when no guest
+  runs; that is most of the 8 MiB. A running VM adds the guest's memory, which
+  is the number you configured with `--memory`.
+* **137 KiB on disk** — 118 KiB of code and data; the ad-hoc signature adds
+  ~19 KiB of code directory and page hashes.
 
 ## What is not measured
 
-There are no benchmarks for a booted guest, a container start, or an image pull.
-Those need a guest userspace that does not exist yet (see
-[Compatibility](compatibility.md#guest)). Publishing a number for them now would
-mean inventing it.
+The host path above is what `make qa` measures. Not benchmarked: guest boot to
+`engine-ready` (observed at roughly 15–20 s on a warm disk, longer on the first
+start while the disk is provisioned), image pulls, container start and compose
+builds. Those depend on the guest image, the network and the disk, so a single
+number would be a story rather than a measurement.
 
 ## Reproducing on your machine
 

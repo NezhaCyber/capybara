@@ -17,6 +17,14 @@ mkdir -p "$CAP"
 
 [ -x "$BIN" ] || { echo "no binary at $BIN; run make first" >&2; exit 1; }
 
+# The captures are part of the English documentation, so pin the locale: on a
+# Chinese machine the CLI would otherwise answer in Chinese and the images
+# would flip language. Menlo has no CJK glyphs either. LANG only: setting
+# LC_ALL would override the per-case LANG=zh_CN.UTF-8 the localization tests
+# pass to the binary and turn three of them into failures.
+unset LC_ALL LC_MESSAGES
+export LANG=en_US.UTF-8
+
 # A throwaway home so nothing here can read or write the real ~/.capybara.
 DEMO_HOME=$(mktemp -d /tmp/capybara-demo.XXXXXX)
 export HOME="$DEMO_HOME"
@@ -42,7 +50,7 @@ printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
     "$BIN" ps 2>&1
     echo '$ ./build/capybara stop'
     "$BIN" stop 2>&1
-} >"$CAP/quickstart.txt"
+} | perl -pe 's/\e\[[0-9;]*m//g' >"$CAP/quickstart.txt"
 
 # ---------------------------------------------------------------------------
 # selftest: the proxy data plane without a VM
@@ -59,6 +67,14 @@ printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
     echo '$ make test'
     make --no-print-directory test 2>&1 | tail -n 46
 } >"$CAP/suite.txt"
+
+# ---------------------------------------------------------------------------
+# help: the hero image. Generated like the rest now, so the screenshot cannot
+# drift from the binary's actual help text.
+{
+    echo '$ ./build/capybara help'
+    "$BIN" help 2>&1
+} >"$CAP/help.txt"
 
 echo "wrote:"
 for f in "$CAP"/*.txt; do

@@ -3,8 +3,9 @@
 capybara 是一个 macOS 宿主守护进程。只有一个受支持的目标 —— Apple Silicon、
 macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew、发布包、自己编译。
 
-三种方式都不会安装访客机。虚拟机需要一份 arm64 Linux 内核镜像，那是另外一个
-文件，得你自己提供；见[构建](building.md#kernel-image)。
+三种方式都不装访客机：第一次 `capybara start` 会从同一个发布页下载内核和
+initramfs（约 110 MiB，只下一次）。没有单独的"装访客机"步骤。想把内核换回自己
+的，仍然可以用 `--kernel PATH` 和 `--initrd PATH`；见[构建](building.md#kernel-image)。
 
 ## 环境要求
 
@@ -13,7 +14,7 @@ macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew�
 | 宿主机 | Apple Silicon（arm64），macOS 13 以上 |
 | Homebrew / 源码 | Xcode 命令行工具（`xcode-select --install`） |
 | 发布包 | 只要有 `curl` 和 `tar` |
-| 要启动访客机 | 一份 arm64 `Image`，或 EFI-stub 内核，或 gzip 压缩的内核包 |
+| 第一次启动 | 能联网，用来下载约 110 MiB 的访客机镜像 |
 
 不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 `uname -m`
 确认，输出必须是 `arm64`。
@@ -60,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 想自己一步一步做：
 
 ```
-version=0.1.0
+version=0.1.6
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -148,7 +149,7 @@ brew upgrade capybara
 
 ```
 brew uninstall capybara        # 或者：sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid 文件、套接字、日志、内核镜像
+rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、initramfs、磁盘镜像
 ```
 
 ## 发版（维护者）
@@ -157,8 +158,8 @@ rm -rf ~/.capybara             # pid 文件、套接字、日志、内核镜像
 
 ```
 make test
-git tag -a v0.1.0 -m v0.1.0
-git push origin v0.1.0
+git tag -a v0.1.6 -m v0.1.6
+git push origin v0.1.6
 ```
 
 发布流程会：

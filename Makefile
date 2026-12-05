@@ -111,6 +111,7 @@ site-check:
 # text under docs/captures, so a diff on them shows what actually changed.
 shots: $(BIN)
 	@sh tools/capture.sh
+	@python3 tools/render_terminal.py docs/captures/help.txt docs/images/help.png
 	@python3 tools/render_terminal.py docs/captures/quickstart.txt docs/images/quickstart.png
 	@python3 tools/render_terminal.py docs/captures/selftest.txt docs/images/selftest.png
 	@python3 tools/render_terminal.py docs/captures/suite.txt docs/images/test-suite.png

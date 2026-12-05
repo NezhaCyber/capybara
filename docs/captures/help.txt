@@ -1,0 +1,26 @@
+$ ./build/capybara help
+capybara -- Linux containers on a lightweight arm64 VM
+──────────────────────────────────────────────────────
+
+usage: capybara <command> [options]
+
+commands:
+  start        boot the VM and start the socket proxy
+  stop         shut the VM down
+  status       report VM state
+  ps           list the VM
+  stat         memory, uptime, connections, paths
+  selftest     exercise the proxy engine without a VM
+  bench        push 16 MiB through the proxy and report MiB/s
+  version      print the version
+  help         this text
+
+start options:
+  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)
+  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)
+  --cpus N        vcpu count (default 4)
+  --memory MB     guest memory in MiB (default 4096)
+  --foreground    do not detach; log to stderr
+  --no-vm         run the proxy without a guest (testing)
+
+The Docker CLI talks to $HOME/.capybara/docker.sock

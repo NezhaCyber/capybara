@@ -69,8 +69,8 @@
 <p>敲一下门铃；它从不加锁，因为从不碰共享状态。</p>
 <ul><li><strong>没有需要预热的东西。</strong> 没有 JIT、没有解释器、没有"第一次请求之前先跑一遍"的路径。</li></ul>
 <h2 id="它不解决什么">它不解决什么</h2>
-<ul><li><strong>解压镜像层仍然是 <code>dockerd</code> 的活</strong>，在访客机里，按访客机磁盘的速度跑。</li><li><strong>访客机内核仍然是 Linux 内核。</strong> 启动快是因为设备集被裁到最小，不是内核特殊。</li><li><strong>VirtioFS 仍然是一道边界。</strong> 大目录树该多慢还是多慢。</li><li><strong>没有发布过跑分。</strong> 这一页是结构性论证，不是图表。等有图了，图上会写清楚机器、</li></ul>
-<p>内核和负载。</p>
+<ul><li><strong>解压镜像层仍然是 <code>dockerd</code> 的活</strong>，在访客机里，按访客机磁盘的速度跑。</li><li><strong>访客机内核仍然是 Linux 内核。</strong> 启动快是因为设备集被裁到最小，不是内核特殊。</li><li><strong>VirtioFS 仍然是一道边界。</strong> 大目录树该多慢还是多慢。</li><li><strong>数字只覆盖宿主这一侧。</strong> <a href="benchmarks.html">实测数据</a> 有二进制、内存、启动和</li></ul>
+<p>代理的数字，机器是写明的。那一页不包含解压镜像层、启动或容器启动的跑分。</p>
 <h2 id="形状">形状</h2>
 <p>容器引擎留在访客机里，不做修改。capybara 替换的是宿主侧：虚拟机管理、套接字转发、 控制面。<code>docker ps</code> 的行为和预期一致，<code>docker run</code> 跑的仍然是真正的 Linux 容器， 底下仍然是真正的 <code>runc</code>。</p>
 <p>更小的一层包装，不是新的引擎。</p>

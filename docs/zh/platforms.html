@@ -62,7 +62,7 @@
 <h2 id="为什么-linux-不是重新编译一下">为什么 Linux 不是重新编译一下</h2>
 <p>这个项目的宿主那一半，本质是一个虚拟机监控器。在 macOS 上，整套虚拟化是一个 用消息调用的框架；在 Linux 上，是一套要自己实现的 ioctl 协议：</p>
 <table><thead><tr><th>要做的事</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>创建虚拟机</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>映射访客机内存</td><td>配置对象上的一个属性</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>跑 vcpu</td><td>框架自己的线程</td><td><code>mmap</code> vcpu，然后循环 <code>ioctl(KVM_RUN)</code>，逐个解码退出原因</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>自己实现一个 virtio 设备：队列对、描述符，或者接 <code>vhost-vsock</code></td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>、FUSE over virtio 协议，再加一个守护进程</td></tr><tr><td>访客机串口</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>又是一个 virtio 设备</td></tr></tbody></table>
-<p>右边那一列，这个仓库一行都还没写。macOS 后端大约是 3,600 行汇编，分布在 <code>src/vmm</code> 和 <code>src/net</code>；KVM 后端是同样规模的一份，不是重新编译一次。</p>
+<p>右边那一列，这个仓库一行都还没写。macOS 后端大约是 3,800 行汇编，分布在 <code>src/vmm</code> 和 <code>src/net</code>；KVM 后端是同样规模的一份，不是重新编译一次。</p>
 <p>Windows 是同一件事的另一个版本：WHPX 和 Hyper-V 取代 KVM，再加上完全不同的进程、 套接字和控制台模型。</p>
 <blockquote><p>还有一个理由，说明 Linux 上其实不该有人需要它：Linux 本来就原生跑 Linux 容器。 这个项目存在的意义是砍掉那摞包装层 —— 虚拟机、管理进程、套接字转发 —— 而这摞 东西在 Linux 上根本不存在。在 Linux 上做一个守护进程，是在和直接跑在裸内核上的 <code>dockerd</code> 竞争，而后者比任何虚拟机都快。</p></blockquote>
 <h2 id="现在哪些代码是可移植的">现在哪些代码是可移植的</h2>
@@ -95,8 +95,10 @@ docker ps</code></pre>
 <p>Windows 同理：一个 Chocolatey 用的 <code>.nuspec</code>、一个把二进制放进 <code>ProgramData</code> 的 安装脚本，以及一个服务注册。</p>
 <p>这两样现在都不存在。现在做出来，等于发一个"装完跑不起来"的安装包，那比不发更糟。</p>
 <h2 id="路线">路线</h2>
-<ol><li>macOS 1.0 —— 访客机能启动，代理能扛住 Docker 流量</li><li>基于 TCP 的远程控制协议</li><li>客户端包：<code>apt</code>、<code>choco</code>、Termux</li><li>Linux 的 KVM 后端</li><li>Windows 的 WHPX 后端</li></ol>
-<p>第 1 步和第 2 步才是要紧的，而第 2 步小到可以当作下一件该做的事。</p>
+<ol><li>macOS —— <strong>已完成</strong>：访客机能启动，dockerd 能跑，compose 能用，代理扛得住</li></ol>
+<p>Docker 流量</p>
+<ol><li>宿主侧的端口转发，让发布端口在 <code>localhost</code> 上可用</li><li>基于 TCP 的远程控制协议</li><li>客户端包：<code>apt</code>、<code>choco</code>、Termux</li><li>Linux 的 KVM 后端</li><li>Windows 的 WHPX 后端</li></ol>
+<p>第 2 步和第 3 步才是要紧的，而第 3 步小到可以当作下一件该做的事。</p>
 <h2 id="我们不会做的事">我们不会做的事</h2>
 <p>发布一个 <code>apt</code> 或 <code>choco</code> 包，装完之后第一次运行就失败。如果 <code>brew install capybara</code> 能用、而 <code>apt install capybara</code> 明确拒绝并给出原因， 那这一对结果才是诚实的。</p>
     </article>

@@ -1,4 +1,6 @@
 $ ./build/capybara selftest
+capybara · selftest
+──────────────────────────────
 ok   client to guest
 ok   guest to client
 ok   byte accounting

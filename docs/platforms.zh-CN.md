@@ -25,7 +25,7 @@ capybara 只跑在 Apple Silicon 的 macOS 上。这一页讲的是：为什么�
 | virtio-fs | `VZVirtioFileSystemDeviceConfiguration` | `virtiofsd`、FUSE over virtio 协议，再加一个守护进程 |
 | 访客机串口 | `VZVirtioConsoleDeviceSerialPortConfiguration` | 又是一个 virtio 设备 |
 
-右边那一列，这个仓库一行都还没写。macOS 后端大约是 3,600 行汇编，分布在
+右边那一列，这个仓库一行都还没写。macOS 后端大约是 3,800 行汇编，分布在
 `src/vmm` 和 `src/net`；KVM 后端是同样规模的一份，不是重新编译一次。
 
 Windows 是同一件事的另一个版本：WHPX 和 Hyper-V 取代 KVM，再加上完全不同的进程、
@@ -113,13 +113,15 @@ Windows 同理：一个 Chocolatey 用的 `.nuspec`、一个把二进制放进 `
 
 ## 路线
 
-1. macOS 1.0 —— 访客机能启动，代理能扛住 Docker 流量
-2. 基于 TCP 的远程控制协议
-3. 客户端包：`apt`、`choco`、Termux
-4. Linux 的 KVM 后端
-5. Windows 的 WHPX 后端
+1. macOS —— **已完成**：访客机能启动，dockerd 能跑，compose 能用，代理扛得住
+   Docker 流量
+2. 宿主侧的端口转发，让发布端口在 `localhost` 上可用
+3. 基于 TCP 的远程控制协议
+4. 客户端包：`apt`、`choco`、Termux
+5. Linux 的 KVM 后端
+6. Windows 的 WHPX 后端
 
-第 1 步和第 2 步才是要紧的，而第 2 步小到可以当作下一件该做的事。
+第 2 步和第 3 步才是要紧的，而第 3 步小到可以当作下一件该做的事。
 
 ## 我们不会做的事
 

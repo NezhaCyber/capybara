@@ -59,7 +59,7 @@
 <ul><li>macOS on Apple Silicon, 13 or newer (Virtualization.framework and</li></ul>
 <p><code>VZVirtualMachine socketDevices</code>)</p>
 <ul><li>Command line tools: <code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code></li><li><code>python3</code> with Pillow, only for <code>make shots</code></li></ul>
-<p>No package manager, no Swift toolchain, no Rust. <code>make</code> is the whole build system: 19 assembly files and one link step.</p>
+<p>No package manager, no Swift toolchain, no Rust. <code>make</code> is the whole build system: 21 assembly files and one link step.</p>
 <pre><code>make            # build/capybara, a Mach-O arm64 executable
 make sign       # ad-hoc sign with the virtualization entitlement
 make test       # the suite
@@ -81,12 +81,12 @@ make install    # /usr/local/bin/capybara</code></pre>
 <pre><code>The process doesn't have the "com.apple.security.virtualization" entitlement.</code></pre>
 <p>which is a surprisingly late place for that check to live, and the reason it is documented here rather than left to be discovered.</p>
 <p>Re-signing is required after every rebuild: linking rewrites the binary and drops the signature.</p>
-<p>The linked binary is 109 KiB; the ad-hoc signature adds 18 KiB of code directory and per-page hashes, for 127 KiB on disk.</p>
+<p>The linked binary is 118 KiB; the ad-hoc signature adds 19 KiB of code directory and per-page hashes, for 137 KiB on disk.</p>
 <h2 id="kernel-image">Kernel image</h2>
-<p><code>start</code> wants an arm64 Linux kernel at <code>$HOME/.capybara/vmlinuz</code> or wherever <code>--kernel</code> points. The first 64 bytes are checked before forking:</p>
+<p><code>start</code> wants an arm64 Linux kernel at <code>$HOME/.capybara/vmlinuz</code> or wherever <code>--kernel</code> points. It is fetched from the release on the first run, so a normal install does not have to care; the check below runs before forking on whatever file ended up there. The first 64 bytes are checked before forking:</p>
 <table><thead><tr><th>Magic</th><th>Accept</th></tr></thead><tbody><tr><td><code>1f 8b</code></td><td>gzip compressed kernel</td></tr><tr><td><code>MZ</code></td><td>EFI stub kernel</td></tr><tr><td><code>41 52 4d 64</code> at offset 0x38</td><td>arm64 <code>Image</code> header</td></tr></tbody></table>
 <p>Anything else is refused with the path and what was expected. This check exists because <code>VZLinuxBootLoader</code> raises an Objective-C exception for a file it cannot parse rather than returning an error, and an uncaught raise kills the daemon with nothing in the log.</p>
-<p><code>--initrd</code> is optional; when the file is absent the boot loader simply has no ramdisk.</p>
+<p><code>--initrd</code> is fetched the same way. It is optional for the kernel, but a guest without one has no <code>/init</code> to run: <code>start</code> says so before forking, and the guest boots a kernel and panics.</p>
 <h2 id="guest-build">Guest build</h2>
 <p><code>guest/init.s</code> targets <code>aarch64-unknown-linux-gnu</code> and assembles with the same clang:</p>
 <pre><code>make guest-obj     # build/guest/init.o, ELF 64-bit LSB relocatable ARM aarch64</code></pre>
@@ -108,7 +108,7 @@ make install    # /usr/local/bin/capybara</code></pre>
 <ul><li>the archive needs a <code>mods</code> directory entry, not just <code>mods/foo.ko</code>. Without the</li></ul>
 <p>parent name the kernel cannot create the file, and the init prints <code>EE7</code> — <code>E</code> plus its openat sentinel, 999 &amp; 0xff. Give <code>--dirs</code> the name as well.</p>
 <h2 id="documentation-site">Documentation site</h2>
-<p><code>docs/index.html</code> and the five pages beside it are generated from the markdown by <code>tools/build_site.py</code> and committed, so the site is readable straight out of a clone and GitHub Pages can serve it from <code>/docs</code> with no action beyond picking that folder. <code>docs/.nojekyll</code> stops Jekyll from touching the assets.</p>
+<p><code>docs/index.html</code> and the pages beside it are generated from the markdown by <code>tools/build_site.py</code> and committed, so the site is readable straight out of a clone and GitHub Pages can serve it from <code>/docs</code> with no action beyond picking that folder. <code>docs/.nojekyll</code> stops Jekyll from touching the assets.</p>
 <p>The generator is deliberately small and dependency-free: it understands the markdown this repository uses and nothing else. Two details that matter:</p>
 <ul><li>every build verifies that each relative <code>href</code> and <code>src</code> resolves on disk, so</li></ul>
 <p>a renamed page fails the build instead of shipping a 404;</p>
@@ -116,9 +116,9 @@ make install    # /usr/local/bin/capybara</code></pre>
 <p>and fails on drift, which is the check worth running in CI.</p>
 <p>Edit the markdown, not the HTML. The HTML is an output.</p>
 <h2 id="continuous-integration">Continuous integration</h2>
-<p><code>.github/workflows/ci.yml</code> runs two jobs, split by what they actually need.</p>
-<table><thead><tr><th>Job</th><th>Runner</th><th>What it does</th></tr></thead><tbody><tr><td><code>docs</code></td><td><code>ubuntu-latest</code></td><td>rebuilds the site in check mode, and parses every workflow file</td></tr><tr><td><code>build</code></td><td>arm64 macOS</td><td>builds, signs, assembles the guest objects, runs the suite, packages</td></tr></tbody></table>
-<p>The <code>docs</code> job needs nothing but python3, so it answers in seconds and catches the cheap mistakes — a stale generated page, a link to a page that moved.</p>
+<p><code>.github/workflows/ci.yml</code> runs three jobs, split by what they actually need.</p>
+<table><thead><tr><th>Job</th><th>Runner</th><th>What it does</th></tr></thead><tbody><tr><td><code>changes</code></td><td><code>ubuntu-latest</code></td><td>decides whether anything other than markdown changed, so a docs-only commit does not queue a scarce Mac</td></tr><tr><td><code>docs</code></td><td><code>ubuntu-latest</code></td><td><code>make site-check</code>: generated pages are current, every relative link resolves, every workflow file parses</td></tr><tr><td><code>build</code></td><td>arm64 macOS</td><td>builds, signs, assembles the guest objects, runs the suite, packages</td></tr></tbody></table>
+<p>The <code>docs</code> job needs nothing but python3, so it answers in seconds and catches the cheap mistakes — a stale generated page, a link to a page that moved. <code>make site-check</code> verifies links as well as freshness; <code>make site</code> refuses to leave a page with a <code>href</code> or <code>src</code> that does not resolve.</p>
 <h3 id="runner-labels">Runner labels</h3>
 <p>The build job needs Apple Silicon, and the label is indirect:</p>
 <pre><code>runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}</code></pre>
@@ -130,7 +130,7 @@ make install    # /usr/local/bin/capybara</code></pre>
 <h3 id="what-ci-cannot-check">What CI cannot check</h3>
 <p>Only an Apple Silicon machine can execute the arm64 binary. A job on <code>macos-13</code> (x86_64) can still cross-compile and package — <code>clang -arch arm64</code> works there — but <code>make test</code> cannot run, so the suite is only executed where it can mean something. Everything else in the pipeline works anywhere.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
-<table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td><code>daemon did not come up</code></td><td>read <code>$HOME/.capybara/capybara.log</code></td></tr><tr><td><code>not entitled</code> in the log</td><td>binary was rebuilt without <code>make sign</code></td></tr><tr><td><code>no kernel image at ...</code></td><td><code>--kernel</code> path wrong, or the file is not a kernel</td></tr><tr><td><code>daemon is not running</code> on <code>status</code></td><td>no daemon, or it died; check the pid file</td></tr><tr><td><code>status</code> says <code>failed</code></td><td>VM refused; the reason is the last line of the log</td></tr><tr><td>guest connects but <code>docker ps</code> hangs</td><td>guest relay or <code>/var/run/docker.sock</code> inside the guest</td></tr></tbody></table>
+<table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td><code>daemon did not come up</code></td><td>read <code>$HOME/.capybara/capybara.log</code></td></tr><tr><td><code>not entitled</code> in the log</td><td>binary was rebuilt without <code>make sign</code></td></tr><tr><td><code>no kernel image at ...</code></td><td><code>--kernel</code> path wrong, or the file is not a kernel</td></tr><tr><td><code>daemon is not running</code> on <code>status</code></td><td>no daemon, or it died; check the pid file</td></tr><tr><td><code>status</code> says <code>failed</code></td><td>VM refused; the reason is the last line of the log</td></tr><tr><td>docker waits ~15 s then works</td><td>normal: the proxy is waiting for the guest engine</td></tr><tr><td>docker waits, then EOF after 90 s</td><td>the guest never wrote <code>engine-ready</code>; the log has no <code>engine ready</code> line</td></tr><tr><td><code>status</code> says <code>stopping</code></td><td>a previous <code>stop</code> is still waiting for the guest to exit; a following <code>start</code> waits it out</td></tr></tbody></table>
 <p>The log is append-only and survives restarts, so the interesting failure is usually not the last line but the first one after the timestamp of the <code>start</code> you care about.</p>
     </article>
     <footer>

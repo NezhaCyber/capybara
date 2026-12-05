@@ -41,9 +41,9 @@ the thing running your containers is too heavy.
 * **The guest kernel is still a Linux kernel.** Boot is faster because the
   device set is minimal, not because the kernel is special.
 * **VirtioFS is still a boundary.** Large trees cost what they cost.
-* **There are no published benchmarks.** This page is a structural argument,
-  not a graph. When there is a graph it will name the machine, the kernel and
-  the workload.
+* **The numbers are the host's.** [Measurements](benchmarks.md) has the binary,
+  memory, startup and proxy figures from a named machine. Nothing there
+  benchmarks a layer unpack, a boot or a container start.
 
 ## Shape
 

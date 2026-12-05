@@ -6,7 +6,7 @@
 
 | | 状态 | 说明 |
 | --- | --- | --- |
-| macOS 26 arm64 | **已测** | 开发用的就是这台 |
+| macOS 26 arm64 | **已测** | 开发用的就是这台（26.7.2，M2） |
 | macOS 14、15 arm64 | 预期可用 | 只用到 macOS 13 起就有的 API |
 | macOS 13 arm64 | 预期可用 | 下限：`VZVirtioConsoleDeviceSerialPortConfiguration` 从 macOS 13 开始 |
 | macOS 11、12 | 不支持 | 那时还没有控制台设备 |
@@ -29,26 +29,36 @@
 
 | | 状态 | 说明 |
 | --- | --- | --- |
-| 通过 `docker.sock` 的 Docker CLI | 端到端未测 | 代理只是字节流，对协议没有意见 |
-| dockerd 24、25、26 | 未测 | 跑在访客机里，不做修改 |
-| containerd 1.7、2.x | 未测 | 同上 |
+| 通过 `docker.sock` 的 Docker CLI | **已测** | Docker 29.10 客户端、API 1.57：`version`、`ps`、`pull`、`run -p`、`rm`、`compose up -d` |
+| 访客机里的 dockerd | **已测** | 29.10.0，未做修改，由启动脚本拉起 |
+| containerd | **已测**（版本未记录） | dockerd 跑在它上面；访客机镜像里两个都有 |
 | Podman | 大概率不行 | 它期望不同的套接字布局，不是目标 |
-| Docker Compose | 预期可用 | 走同一个套接字、同一套 API |
+| Docker Compose | **已测** | 演示录制的就是真实项目的 `docker compose up -d` |
+| `docker build` | 预期可用 | 构建在访客机里由 dockerd 完成，层落在引擎磁盘上 |
 
-代理不解析 Docker 协议，所以 CLI 版本理论上无所谓。"理论上"不等于"测过" —— 这一行
-写的就是未测。
+代理不解析 Docker 协议，所以换一个 CLI 版本理论上无所谓。"理论上"不等于"测过" ——
+上面这一列写的就是哪些测过。
 
 ## 访客机
 
 | | 状态 | 说明 |
 | --- | --- | --- |
-| 裸 arm64 `Image` | **已测** | Debian 6.12 arm64 能启动并进入用户态 |
+| 裸 arm64 `Image` | **已测** | 发布页的 `vmlinuz` 经串口控制台启动并进入用户态 |
 | EFI-stub 内核（`MZ`） | **失败** | `VZErrorDomain Code=1`、"the virtual machine failed to start"；引导器不接受 PE 镜像 |
-| gzip 压缩内核 | 未测 | 内核检查会放行，但这里从没启动过 |
-| 带 `/init` 的 initramfs | 未测 | 因为没有，内核停在 `Requested init /init failed` |
+| gzip 压缩内核 | 未测 | 启动前检查会放行，但这里从没启动过 |
+| 带 `/init` 的 initramfs | **已测** | 发布页的镜像；访客机 init 是 PID 1，挂载 `/proc`、`/sys`、`/dev` 后 chroot 进 Alpine |
+| 内核里的 AF_VSOCK | **已测** | 中继在 2375 上监听，Docker 流量走这条通道 |
+| 访客机网络 | **已测** | `VZNATNetworkDeviceAttachment` + DHCP；拉镜像成功 |
+| 引擎磁盘 | **已测** | 32 GiB 稀疏 virtio-blk，首次启动格式化成 ext4，挂到 `/var/lib/docker` |
+| 宿主 home 共享 | **已测** | `$HOME` 以相同绝对路径共享，另外 `~/.capybara` 以 `capyfs` 标签共享 |
+| 引擎就绪信号 | **已测** | 访客机里 `docker version` 有应答后，写入 `~/.capybara/engine-ready` |
 
-访客机这一列是如实的空白：这个仓库构建并测试的是宿主侧，从它启动过的访客机数量为零。
-见[测试](testing.zh-CN.md)。
+一个踩出来的细节：发行版给的 **EFI-stub PE** 内核（例如 Alpine netboot 的
+`vmlinuz-virt`）能通过启动前检查，然后被引导器用一个光秃秃的
+`VZErrorDomain Code=1` 拒绝。裸 `Image` 可以。见[测试](testing.zh-CN.md)。
+
+访客机用户态是真实的、能跑容器，但也刻意很薄：没有 `ssh`、没有端口转发、没有多实例。
+这些缺项和其余缺项一起列在[与 Colima 对比](comparison.md#where-the-distance-is)里。
 
 ## 报告你的配置
 

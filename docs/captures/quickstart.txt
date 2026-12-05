@@ -2,20 +2,28 @@ $ make
 <clang> -Isrc/common -c -Wall -Wextra -Wno-u ... s -o build/host/sys/mem.o
 <clang> -o build/capybara build/host/cli/arg ... ork Virtualization -lobjc
 $ ./build/capybara start --no-vm
-capybara: started, pid 28413
+capybara INFO  no initramfs, so the guest has nothing to exec; it will boot a kernel and panic. There is no guest userspace yet -- see docs/comparison.md
+capybara · start
+──────────────────────────────
+✔ started, pid 34542
 $ ./build/capybara status
-state=idle
-pid=28413
-cpus=4
-mem=4096
-active=0
-rx=0
-tx=0
+capybara · status
+──────────────────────────────
+state         : idle
+pid           : 34542
+cpus          : 4
+mem           : 4096
+active        : 0
+rx            : 0
+tx            : 0
 $ ./build/capybara ps
-name=capybara
-state=idle
-cpus=4
-mem=4096
+capybara · ps
+──────────────────────────────
+name          : capybara
+state         : idle
+cpus          : 4
+mem           : 4096
 $ ./build/capybara stop
-ok
-capybara: stopped
+capybara · stop
+──────────────────────────────
+✔ stopped

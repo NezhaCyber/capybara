@@ -59,12 +59,12 @@
 <h1>capybara</h1>
 <p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
 没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
-从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 130 KiB 的 AArch64。</p>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间不到 140 KiB 的 AArch64。</p>
 <p>
   <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
   <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
-  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
+  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-137%20KiB-2ea44f?style=for-the-badge" alt="体积">
   <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
   <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
@@ -93,7 +93,7 @@
 <blockquote><p>守护进程，比它要跑的东西还重。</p></blockquote>
 <p>macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾 回收器，外加每个容器一个管理进程。一天两次还行；本地跑模型、跑长期项目就不是 一天两次了 —— 镜像、镜像层、构建缓存越攒越多，负责管道的那部分内存跟着一起涨。 最能说明问题的是：大家给的标准答案是"重启一下虚拟机"。</p>
 <p>守护进程更小，容器还是那些容器：</p>
-<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 127 KiB、无状态</li></ul>
+<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 137 KiB、无状态</li></ul>
 <p>不声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。那些仍然是 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 <code>docker</code> 命令都要经过的 那段套接字路径。</p>
 <p><a href="why.html">docs/why.zh-CN.md</a></p>
 <h2 id="快在哪里">⚡ 快在哪里</h2>
@@ -128,7 +128,7 @@ capybara · start
 <p>它从 <code>/mods</code> 里加载 vsock、virtio-net，以及后者依赖的 failover，然后 chroot 进 Alpine 根文件系统，把启动交给 <code>/etc/capybara-boot.sh</code>。宿主机这边挂的是 <code>VZNATNetworkDeviceAttachment</code>，所以发行版里的 DHCP 客户端能拿到地址 —— 控制台上 是 <code>[guest] INFO :: guest network 192.168.64.11/24</code> —— <code>apk</code> 也连得上镜像站。 拉镜像要的就是这条出口。</p>
 <p>内核起来之后，引擎还要一会儿才就绪。这时 <code>start</code> 早就返回了，于是第一条 docker 命令会等它 —— 上面演示里那段等待就是这件事 —— 之后 <code>docker compose up -d</code> 就把 项目跑起来。</p>
 <p><code>--kernel</code> 和 <code>--initrd</code> 仍然保留，用于指定自己的镜像。</p>
-<p>还没有内核镜像？<code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。 测试套件就是用它来跑控制面的：</p>
+<p><code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。测试套件就是用它 来跑控制面的，这样不用下载镜像：</p>
 <pre><code class="language-sh">capybara start --no-vm
 capybara status
 capybara ps
@@ -153,12 +153,12 @@ tools/          站点生成器、终端录制与图片渲染</code></pre>
 <pre><code>make test</code></pre>
 <p>84 项检查，两层：</p>
 <table><thead><tr><th>层次</th><th>数量</th><th>覆盖什么</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>基础函数，直接链接真实目标文件：0–100 每种长度的 <code>memcpy</code>、<code>strlcpy</code> 截断、<code>utoa</code> 与 <code>snprintf</code> 对拍、环形缓冲区的回绕与区间截断</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 <code>capybara selftest</code> 用 socketpair 驱动代理</td></tr></tbody></table>
-<p><code>make qa</code> 会把两套测试和实测数据一起跑一遍：127 KiB 二进制、空闲 1 MiB 常驻、 102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
-<p>测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径， <a href="testing.html">docs/testing.zh-CN.md</a> 里对此说得很直白。</p>
-<p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，42 项集成检查"></p>
+<p><code>make qa</code> 会把两套测试和实测数据一起跑一遍：137 KiB 二进制、空闲约 8 MiB 常驻、 约 115 ms 就绪、代理 585–868 MiB/s。这些数字是什么、不是什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
+<p>测试套件完全不需要虚拟机，所以随便哪台机器都能跑，不用先下载访客机镜像。访客机 那一半由手工运行和发布镜像覆盖 —— 上面的演示就是其中一次。 <a href="testing.html">docs/testing.zh-CN.md</a> 分得很清楚。</p>
+<p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，48 项集成检查"></p>
 <h2 id="文档">📚 文档</h2>
 <p>渲染版：<strong><a href="index.html">docs/zh/index.html</a></strong> —— 纯 HTML 加 CSS，不需要 构建、直接可读，就放在仓库里。</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植 Linux 或 Windows 的代价</td></tr><tr><td><a href="../comparison.html">与 Colima 对比</a></td><td>逐项对比，包括还没做的部分</td></tr><tr><td><a href="../compose.html">Dockerfile 与 compose</a></td><td>今天会发生什么，以及正在做的流程</td></tr><tr><td><a href="compatibility.html">兼容性</a></td><td>跑过什么、预期可用什么、什么没测过</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="benchmarks.html">实测数据</a></td><td><code>make qa</code>：体积、内存、启动、吞吐</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr><tr><td><a href="contributing.html">贡献指南</a></td><td>构建、约定、测试、什么会被拒绝</td></tr><tr><td><a href="support.html">支持</a></td><td>去哪儿问、要带什么、什么不管</td></tr><tr><td><a href="security.html">安全策略</a></td><td>私密报告、支持版本、威胁模型</td></tr><tr><td><a href="code-of-conduct.html">行为准则</a></td><td>很短，而且会执行</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植 Linux 或 Windows 的代价</td></tr><tr><td><a href="../comparison.html">与 Colima 对比</a></td><td>逐项对比，包括还没做的部分</td></tr><tr><td><a href="../compose.html">Dockerfile 与 compose</a></td><td>引擎等待、compose up、端口与排错</td></tr><tr><td><a href="compatibility.html">兼容性</a></td><td>跑过什么、预期可用什么、什么没测过</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="benchmarks.html">实测数据</a></td><td><code>make qa</code>：体积、内存、启动、吞吐</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr><tr><td><a href="contributing.html">贡献指南</a></td><td>构建、约定、测试、什么会被拒绝</td></tr><tr><td><a href="support.html">支持</a></td><td>去哪儿问、要带什么、什么不管</td></tr><tr><td><a href="security.html">安全策略</a></td><td>私密报告、支持版本、威胁模型</td></tr><tr><td><a href="code-of-conduct.html">行为准则</a></td><td>很短，而且会执行</td></tr></tbody></table>
 <p>English: <a href="../index.html">README.md</a> · <a href="../index.html">docs/index.html</a></p>
 <h2 id="参与贡献">🤝 参与贡献</h2>
 <p><a href="contributing.html">CONTRIBUTING.zh-CN.md</a> · <a href="security.html">SECURITY.zh-CN.md</a></p>

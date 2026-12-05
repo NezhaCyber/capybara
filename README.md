@@ -4,13 +4,13 @@
 
 <p><b>Imagine the Docker daemon, but in assembly.</b><br>
 No Go runtime. No garbage collector. No wrapper binary.<br>
-Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
+Under 140 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
 
 <p>
   <img src="https://img.shields.io/badge/host-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Host platform">
   <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
   <img src="https://img.shields.io/badge/language-ARM64%20Assembly-ff6600?style=for-the-badge" alt="Language">
-  <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
+  <img src="https://img.shields.io/badge/binary-137%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
   <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
   <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
@@ -72,9 +72,8 @@ Smaller daemon, same containers:
 
 * **no runtime to warm up** — no GC pause, no heap that only grows
 * **no wrapper layers** — one process, one kqueue, one connection table
-* **nothing allocated after startup** — two fixed rings per connection, from a
-  1 MiB static pool
-* **restart is free** — 127 KiB and no state
+* **nothing allocated after startup** — two fixed rings per connection, from a 1 MiB static pool
+* **restart is free** — 137 KiB and no state
 
 Not claimed: this does not make `dockerd` unpack layers faster and it does not
 make the guest kernel faster. Those are still the bottlenecks. What gets cheap
@@ -169,8 +168,8 @@ the demo above — and `docker compose up -d` runs the project from there.
 
 `--kernel` and `--initrd` still exist for pointing at your own images.
 
-No kernel image yet? `--no-vm` brings the daemon and both sockets up without a
-guest, which is how the test suite exercises the control plane:
+`--no-vm` brings the daemon and both sockets up without a guest. That is how
+the test suite exercises the control plane without downloading an image:
 
 ```sh
 capybara start --no-vm
@@ -223,14 +222,16 @@ make test
 | `tests/unit.c` | 36 | the primitives, linked against the real objects: `memcpy` at every length 0–100, `strlcpy` truncation, `utoa` against `snprintf`, ring wraparound and span clamping |
 | `tests/run.sh` | 48 | the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and `capybara selftest` driving the proxy over socketpairs |
 
-`make qa` runs both suites plus the measurements: 127 KiB binary, 1 MiB resident
-when idle, 102 ms to ready, 680–824 MiB/s through the proxy. The numbers and
-what they do not mean are in [docs/benchmarks.md](docs/benchmarks.md).
+`make qa` runs both suites plus the measurements: 137 KiB binary, about 8 MiB
+resident when idle, ~115 ms to ready, 585–868 MiB/s through the proxy. The
+numbers and what they do not mean are in [docs/benchmarks.md](docs/benchmarks.md).
 
-Nothing in the suite needs a VM. The guest path is the one thing this tree
-cannot prove on its own, and [docs/testing.md](docs/testing.md) says so plainly.
+Nothing in the suite needs a VM, so it runs anywhere without downloading a guest
+image. The guest half is exercised by hand and by the released image — the demo
+above is one of those runs. [docs/testing.md](docs/testing.md) is explicit about
+which half is which.
 
-![test suite: 36 unit checks then 35 integration checks](docs/images/test-suite.png)
+![test suite: 36 unit checks then 48 integration checks](docs/images/test-suite.png)
 
 ## 📚 Documentation
 
@@ -243,7 +244,7 @@ step needed to read it, served straight out of the repository.
 | [Install](docs/install.md) | Homebrew, release tarball, source, Gatekeeper, releases |
 | [Platforms](docs/platforms.md) | macOS only, and what Linux or Windows would cost |
 | [Compared to Colima](docs/comparison.md) | feature by feature, including what is missing |
-| [Dockerfile & compose](docs/compose.md) | what happens today, and the flow being built |
+| [Dockerfile & compose](docs/compose.md) | the engine wait, compose up, ports and troubleshooting |
 | [Compatibility](docs/compatibility.md) | what has been run, what is expected, what is untested |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |

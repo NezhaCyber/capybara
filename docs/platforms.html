@@ -95,8 +95,10 @@ docker ps</code></pre>
 <p>Windows the same with a <code>.nuspec</code> for Chocolatey, an install script that puts the binary in <code>ProgramData</code>, and a service registration.</p>
 <p>Neither exists. Adding them now would ship an installer for a binary that cannot run, which is worse than shipping nothing.</p>
 <h2 id="roadmap">Roadmap</h2>
-<ol><li>macOS 1.0 — a guest that boots, and the proxy carrying Docker traffic</li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
-<p>Steps 1 and 2 are the ones that matter, and 2 is small enough to be the next thing worth building.</p>
+<ol><li>macOS — <strong>shipped</strong>: the guest boots, dockerd runs, compose works, the proxy</li></ol>
+<p>carries Docker traffic</p>
+<ol><li>a host-side port forwarder, so published ports answer on <code>localhost</code></li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
+<p>Steps 2 and 3 are the ones that matter, and 3 is small enough to be the next thing worth building.</p>
 <h2 id="what-we-will-not-do">What we will not do</h2>
 <p>Ship an <code>apt</code> or <code>choco</code> package that installs a binary which fails on first run. If <code>brew install capybara</code> works and <code>apt install capybara</code> refuses with a clear reason, that is the honest pair of outcomes.</p>
     </article>

@@ -4,13 +4,13 @@
 
 <p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
 没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
-从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 130 KiB 的 AArch64。</p>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间不到 140 KiB 的 AArch64。</p>
 
 <p>
   <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
   <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
-  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
+  <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-137%20KiB-2ea44f?style=for-the-badge" alt="体积">
   <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
   <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
@@ -70,7 +70,7 @@ macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守�
 * **没有需要预热的运行时** —— 没有 GC 停顿，没有只涨不落的堆
 * **没有包装层** —— 一个进程、一个 kqueue、一张连接表
 * **启动之后不再分配** —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来
-* **重启是免费的** —— 127 KiB、无状态
+* **重启是免费的** —— 137 KiB、无状态
 
 不声称的：它不会让 `dockerd` 解压镜像层更快，也不会让访客机内核更快。那些仍然是
 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 `docker` 命令都要经过的
@@ -161,8 +161,8 @@ Alpine 根文件系统，把启动交给 `/etc/capybara-boot.sh`。宿主机这�
 
 `--kernel` 和 `--initrd` 仍然保留，用于指定自己的镜像。
 
-还没有内核镜像？`--no-vm` 会把守护进程和两个套接字都拉起来，只是不启动访客机。
-测试套件就是用它来跑控制面的：
+`--no-vm` 会把守护进程和两个套接字都拉起来，只是不启动访客机。测试套件就是用它
+来跑控制面的，这样不用下载镜像：
 
 ```sh
 capybara start --no-vm
@@ -213,14 +213,15 @@ make test
 | `tests/unit.c` | 36 | 基础函数，直接链接真实目标文件：0–100 每种长度的 `memcpy`、`strlcpy` 截断、`utoa` 与 `snprintf` 对拍、环形缓冲区的回绕与区间截断 |
 | `tests/run.sh` | 48 | 二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 `capybara selftest` 用 socketpair 驱动代理 |
 
-`make qa` 会把两套测试和实测数据一起跑一遍：127 KiB 二进制、空闲 1 MiB 常驻、
-102 ms 就绪、代理 680–824 MiB/s。这些数字是什么、不是什么，都写在
+`make qa` 会把两套测试和实测数据一起跑一遍：137 KiB 二进制、空闲约 8 MiB 常驻、
+约 115 ms 就绪、代理 585–868 MiB/s。这些数字是什么、不是什么，都写在
 [docs/benchmarks.zh-CN.md](docs/benchmarks.zh-CN.md)。
 
-测试套件完全不需要虚拟机。这套代码里唯一无法自证的是访客机那条路径，
-[docs/testing.zh-CN.md](docs/testing.zh-CN.md) 里对此说得很直白。
+测试套件完全不需要虚拟机，所以随便哪台机器都能跑，不用先下载访客机镜像。访客机
+那一半由手工运行和发布镜像覆盖 —— 上面的演示就是其中一次。
+[docs/testing.zh-CN.md](docs/testing.zh-CN.md) 分得很清楚。
 
-![测试套件：36 项单元检查，42 项集成检查](docs/images/test-suite.png)
+![测试套件：36 项单元检查，48 项集成检查](docs/images/test-suite.png)
 
 ## 📚 文档
 
@@ -233,7 +234,7 @@ make test
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
 | [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
 | [与 Colima 对比](docs/comparison.md) | 逐项对比，包括还没做的部分 |
-| [Dockerfile 与 compose](docs/compose.md) | 今天会发生什么，以及正在做的流程 |
+| [Dockerfile 与 compose](docs/compose.md) | 引擎等待、compose up、端口与排错 |
 | [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |

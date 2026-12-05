@@ -59,7 +59,7 @@
 <p>Everything on this page came from running the binary, not from a design document. Reproduce it with:</p>
 <pre><code>make qa</code></pre>
 <p>One run on an Apple M2, macOS 26.7.2, arm64:</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>binary, signed</td><td>127 KiB</td></tr><tr><td>static memory reserved (<code>.bss</code>)</td><td>1,067 KiB</td></tr><tr><td>idle resident set, daemon running</td><td>1 MiB</td></tr><tr><td>daemon ready after <code>start</code></td><td>102 ms</td></tr><tr><td><code>capybara status</code> round trip</td><td>7.3 ms, including process spawn</td></tr><tr><td>proxy throughput</td><td>680–824 MiB/s</td></tr></tbody></table>
+<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>binary, signed</td><td>137 KiB</td></tr><tr><td>binary, before signing</td><td>118 KiB (the ad-hoc signature adds ~19 KiB)</td></tr><tr><td>static memory reserved (<code>.bss</code>)</td><td>1,078 KiB</td></tr><tr><td>idle resident set, daemon with <code>--no-vm</code></td><td>~8 MiB</td></tr><tr><td>daemon ready after <code>start</code></td><td>115 ms</td></tr><tr><td><code>capybara status</code> round trip</td><td>10.5 ms, including process spawn</td></tr><tr><td>proxy throughput</td><td>roughly 600–870 MiB/s</td></tr></tbody></table>
 <h2 id="tests">Tests</h2>
 <table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>unit checks</td><td>36, no failures</td></tr><tr><td>integration checks</td><td>48, no failures</td></tr><tr><td>proxy self-test</td><td>3 checks</td></tr></tbody></table>
 <p><code>make test</code> runs both suites. The unit layer links against the real objects, so a broken <code>memcpy</code> fails there rather than in a daemon that stops answering.</p>
@@ -68,16 +68,16 @@
 <pre><code>write() -&gt; ring a -&gt; write()          syscalls in, syscalls out</code></pre>
 <p>It does <strong>not</strong> measure:</p>
 <ul><li>how fast <code>dockerd</code> unpacks a layer</li><li>how fast VirtioFS moves files</li><li>how fast the guest kernel boots</li><li>anything about Docker's protocol, which the proxy does not parse</li></ul>
-<p>The number moves between runs (680–824 MiB/s observed) because it is dominated by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.</p>
+<p>The number moves between runs (585–868 MiB/s observed) because it is dominated by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.</p>
 <h2 id="what-the-memory-figures-mean">What the memory figures mean</h2>
 <ul><li><strong><code>.bss</code> 1 MiB</strong> — the ring pool (2 × 16 × 32 KiB) plus the connection table</li></ul>
 <p>and event batch. Reserved at load, touched on demand.</p>
-<ul><li><strong>RSS 1 MiB idle</strong> — with <code>--no-vm</code>, so no guest and no Foundation allocations</li></ul>
-<p>yet. A running VM adds the guest's memory, which is the number you configured with <code>--memory</code>.</p>
-<ul><li>The binary is 109 KiB before signing; the ad-hoc signature adds 18 KiB of code</li></ul>
-<p>directory and page hashes.</p>
+<ul><li><strong>RSS ~8 MiB idle</strong> — the daemon with <code>--no-vm</code>. The binary links Foundation</li></ul>
+<p>and Virtualization at load, so the frameworks are mapped even when no guest runs; that is most of the 8 MiB. A running VM adds the guest's memory, which is the number you configured with <code>--memory</code>.</p>
+<ul><li><strong>137 KiB on disk</strong> — 118 KiB of code and data; the ad-hoc signature adds</li></ul>
+<p>~19 KiB of code directory and page hashes.</p>
 <h2 id="what-is-not-measured">What is not measured</h2>
-<p>There are no benchmarks for a booted guest, a container start, or an image pull. Those need a guest userspace that does not exist yet (see <a href="compatibility.html#guest">Compatibility</a>). Publishing a number for them now would mean inventing it.</p>
+<p>The host path above is what <code>make qa</code> measures. Not benchmarked: guest boot to <code>engine-ready</code> (observed at roughly 15–20 s on a warm disk, longer on the first start while the disk is provisioned), image pulls, container start and compose builds. Those depend on the guest image, the network and the disk, so a single number would be a story rather than a measurement.</p>
 <h2 id="reproducing-on-your-machine">Reproducing on your machine</h2>
 <pre><code>git clone https://github.com/NezhaCyber/capybara
 cd capybara

@@ -76,8 +76,8 @@
 <p>speed.</p>
 <ul><li><strong>The guest kernel is still a Linux kernel.</strong> Boot is faster because the</li></ul>
 <p>device set is minimal, not because the kernel is special.</p>
-<ul><li><strong>VirtioFS is still a boundary.</strong> Large trees cost what they cost.</li><li><strong>There are no published benchmarks.</strong> This page is a structural argument,</li></ul>
-<p>not a graph. When there is a graph it will name the machine, the kernel and the workload.</p>
+<ul><li><strong>VirtioFS is still a boundary.</strong> Large trees cost what they cost.</li><li><strong>The numbers are the host's.</strong> <a href="benchmarks.html">Measurements</a> has the binary,</li></ul>
+<p>memory, startup and proxy figures from a named machine. Nothing there benchmarks a layer unpack, a boot or a container start.</p>
 <h2 id="shape">Shape</h2>
 <p>The container engine stays in the guest, unmodified. Capybara replaces the host side: VM supervision, socket forwarding, control plane. <code>docker ps</code> behaves as expected and <code>docker run</code> still runs a real Linux container under a real <code>runc</code>.</p>
 <p>A smaller wrapper, not a new engine.</p>

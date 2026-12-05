@@ -8,7 +8,7 @@
 * `python3` with Pillow, only for `make shots`
 
 No package manager, no Swift toolchain, no Rust. `make` is the whole build
-system: 19 assembly files and one link step.
+system: 21 assembly files and one link step.
 
 ```
 make            # build/capybara, a Mach-O arm64 executable
@@ -65,13 +65,15 @@ documented here rather than left to be discovered.
 Re-signing is required after every rebuild: linking rewrites the binary and
 drops the signature.
 
-The linked binary is 109 KiB; the ad-hoc signature adds 18 KiB of code directory
-and per-page hashes, for 127 KiB on disk.
+The linked binary is 118 KiB; the ad-hoc signature adds 19 KiB of code directory
+and per-page hashes, for 137 KiB on disk.
 
 ## Kernel image
 
 `start` wants an arm64 Linux kernel at `$HOME/.capybara/vmlinuz` or wherever
-`--kernel` points. The first 64 bytes are checked before forking:
+`--kernel` points. It is fetched from the release on the first run, so a normal
+install does not have to care; the check below runs before forking on whatever
+file ended up there. The first 64 bytes are checked before forking:
 
 | Magic | Accept |
 | --- | --- |
@@ -84,8 +86,9 @@ because `VZLinuxBootLoader` raises an Objective-C exception for a file it cannot
 parse rather than returning an error, and an uncaught raise kills the daemon
 with nothing in the log.
 
-`--initrd` is optional; when the file is absent the boot loader simply has no
-ramdisk.
+`--initrd` is fetched the same way. It is optional for the kernel, but a guest
+without one has no `/init` to run: `start` says so before forking, and the guest
+boots a kernel and panics.
 
 ## Guest build
 
@@ -132,7 +135,7 @@ Two details that cost an afternoon each if they are wrong:
 
 ## Documentation site
 
-`docs/index.html` and the five pages beside it are generated from the markdown
+`docs/index.html` and the pages beside it are generated from the markdown
 by `tools/build_site.py` and committed, so the site is readable straight out of
 a clone and GitHub Pages can serve it from `/docs` with no action beyond picking
 that folder. `docs/.nojekyll` stops Jekyll from touching the assets.
@@ -149,15 +152,18 @@ Edit the markdown, not the HTML. The HTML is an output.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs two jobs, split by what they actually need.
+`.github/workflows/ci.yml` runs three jobs, split by what they actually need.
 
 | Job | Runner | What it does |
 | --- | --- | --- |
-| `docs` | `ubuntu-latest` | rebuilds the site in check mode, and parses every workflow file |
+| `changes` | `ubuntu-latest` | decides whether anything other than markdown changed, so a docs-only commit does not queue a scarce Mac |
+| `docs` | `ubuntu-latest` | `make site-check`: generated pages are current, every relative link resolves, every workflow file parses |
 | `build` | arm64 macOS | builds, signs, assembles the guest objects, runs the suite, packages |
 
 The `docs` job needs nothing but python3, so it answers in seconds and catches
 the cheap mistakes — a stale generated page, a link to a page that moved.
+`make site-check` verifies links as well as freshness; `make site` refuses to
+leave a page with a `href` or `src` that does not resolve.
 
 ### Runner labels
 
@@ -202,7 +208,9 @@ something. Everything else in the pipeline works anywhere.
 | `no kernel image at ...` | `--kernel` path wrong, or the file is not a kernel |
 | `daemon is not running` on `status` | no daemon, or it died; check the pid file |
 | `status` says `failed` | VM refused; the reason is the last line of the log |
-| guest connects but `docker ps` hangs | guest relay or `/var/run/docker.sock` inside the guest |
+| docker waits ~15 s then works | normal: the proxy is waiting for the guest engine |
+| docker waits, then EOF after 90 s | the guest never wrote `engine-ready`; the log has no `engine ready` line |
+| `status` says `stopping` | a previous `stop` is still waiting for the guest to exit; a following `start` waits it out |
 
 The log is append-only and survives restarts, so the interesting failure is
 usually not the last line but the first one after the timestamp of the `start`
