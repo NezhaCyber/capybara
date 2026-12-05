@@ -63,17 +63,7 @@ echo "capybara: guest network $(ip -4 addr show eth0 2>/dev/null | awk '/inet /{
 # Modules the host image carries. virtio_blk exposes the engine disk, the bridge
 # stack gives dockerd its default network, and the netfilter set gives containers
 # egress; without it apk inside a build fails on DNS.
-[ -f /mods/virtio_blk.ko ] && insmod /mods/virtio_blk.ko 2>/dev/null && echo "capybara: loaded virtio_blk"
-[ -f /mods/overlay.ko ] && insmod /mods/overlay.ko 2>/dev/null && echo "capybara: loaded overlay"
-for m in llc stp bridge br_netfilter veth; do
-    [ -f "/mods/$m.ko" ] && insmod "/mods/$m.ko" 2>/dev/null && echo "capybara: loaded $m"
-done
-for pass in 1 2 3; do
-    for f in /mods/nf/*.ko; do
-        [ -e "$f" ] && insmod "$f" 2>/dev/null
-    done
-done
-echo "capybara: netfilter modules loaded ($(ls /mods/nf 2>/dev/null | wc -l) files)"
+echo "capybara: kernel modules loaded by init"
 
 if [ ! -x /usr/bin/dockerd ] || [ ! -x /usr/bin/containerd ]; then
     echo "capybara: installing docker and containerd"

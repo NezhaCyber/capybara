@@ -420,10 +420,10 @@ _main:
     bl      _capy_msg
     bl      _cb_note
 
-    // Probe at once. The probe is a file test now, so it cannot block; one dot
-    // per second is the progress a person can watch.
+    // Probe at once; the probe is a file test, so it cannot block. No spinner:
+    // a fast boot says nothing extra, and a slow one prints genuine stages
+    // instead of dots that make a short wait look like a build.
     mov     w19, #400                   // 400 x 250 ms, up to 100 s
-    mov     w20, #4
 .Lstart_engine_poll:
     adrp    x0, L_probe_engine@PAGE
     add     x0, x0, L_probe_engine@PAGEOFF
@@ -432,14 +432,21 @@ _main:
     movz    w0, #0xd090
     movk    w0, #0x3, lsl #16           // 250000 us
     bl      _usleep
-    subs    w20, w20, #1
+
+    // 5 s in: still not up, so the guest is booting.
+    cmp     w19, #380
     b.ne    2f
-    mov     w20, #4
-    adrp    x0, L_dot@PAGE
-    add     x0, x0, L_dot@PAGEOFF
-    mov     x1, #1
-    bl      _cb_out_n
-2:  subs    w19, w19, #1
+    mov     w0, #MSG_BOOTING
+    bl      _capy_msg
+    bl      _cb_note
+    b       3f
+    // 15 s in: kernel is up, the engine is what is taking time.
+2:  cmp     w19, #340
+    b.ne    3f
+    mov     w0, #MSG_STARTING_ENGINE
+    bl      _capy_msg
+    bl      _cb_note
+3:  subs    w19, w19, #1
     b.ne    .Lstart_engine_poll
 
     adrp    x0, L_nl@PAGE

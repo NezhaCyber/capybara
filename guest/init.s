@@ -152,7 +152,38 @@ _start:
 3:  mov     x0, x19
     bl      print_errno
 
+
 4:
+    // Storage and network modules the userspace needs. Loading them here, in
+    // process, avoids one fork/exec per module: 700 insmod runs cost 12 s.
+    LOADR   x0, s_mod_virtblk
+    bl      load_one
+    LOADR   x0, s_mod_overlay
+    bl      load_one
+    LOADR   x0, s_mod_jbd2
+    bl      load_one
+    LOADR   x0, s_mod_mbcache
+    bl      load_one
+    LOADR   x0, s_mod_crc16
+    bl      load_one
+    LOADR   x0, s_mod_ext4
+    bl      load_one
+    LOADR   x0, s_mod_llc
+    bl      load_one
+    LOADR   x0, s_mod_stp
+    bl      load_one
+    LOADR   x0, s_mod_bridge
+    bl      load_one
+    LOADR   x0, s_mod_brnet
+    bl      load_one
+    LOADR   x0, s_mod_veth
+    bl      load_one
+
+    // netfilter set, listed one path per line; three passes resolve the
+    // dependency order without needing a topological sort at build time.
+    bl      load_manifest
+    bl      load_manifest
+    bl      load_manifest
 
     LOADR   x1, s_mounted
     mov     x0, #1
@@ -291,6 +322,68 @@ nibble:
     b.le    1f
     add     w11, w11, #7
 1:  ret
+
+
+// load_manifest -- load every module path listed in /mods/load.list,
+// one path per line. Errors are ignored, as with load_one: a module that is
+// already there or whose symbols are not ready yet is retried on the next pass.
+load_manifest:
+    stp     x29, x30, [sp, #-64]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+
+    mov     x0, #AT_FDCWD
+    LOADR   x1, s_mod_manifest
+    mov     x2, #O_RDONLY
+    mov     x3, #0
+    SYSCALL NR_OPENAT
+    cmp     x0, #0
+    b.lt    9f
+    mov     x19, x0
+
+    mov     x0, x19
+    LOADR   x1, manifest_buf
+    mov     x2, #16384
+    SYSCALL NR_READ
+    mov     x21, x0
+    mov     x0, x19
+    SYSCALL NR_CLOSE
+    cmp     x21, #0
+    b.le    9f
+
+    LOADR   x20, manifest_buf
+    add     x21, x20, x21
+
+1:  cmp     x20, x21
+    b.hs    9f
+    ldrb    w9, [x20]
+    cmp     w9, #47                      // '/'
+    b.eq    2f
+    add     x20, x20, #1
+    b       1b
+
+2:  mov     x22, x20
+3:  cmp     x22, x21
+    b.hs    4f
+    ldrb    w9, [x22]
+    cmp     w9, #10
+    b.eq    4f
+    cmp     w9, #13
+    b.eq    4f
+    add     x22, x22, #1
+    b       3b
+
+4:  strb    wzr, [x22]
+    mov     x0, x20
+    bl      load_one
+    add     x20, x22, #1
+    b       1b
+
+9:  ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
+    ret
 
 // load_one(path /x0/) -- openat + finit_module, errors ignored. A module that
 // is already loaded, or missing, is not a reason to stop the boot.
@@ -582,6 +675,19 @@ s_mod_virtio:   .asciz "/mods/vmw_vsock_virtio_transport.ko"
 s_mod_failover: .asciz "/mods/failover.ko"
 s_mod_netfail:  .asciz "/mods/net_failover.ko"
 s_mod_net:      .asciz "/mods/virtio_net.ko"
+s_mod_overlay:  .asciz "/mods/overlay.ko"
+s_mod_virtblk:  .asciz "/mods/virtio_blk.ko"
+s_mod_jbd2:     .asciz "/mods/jbd2.ko"
+s_mod_mbcache:  .asciz "/mods/mbcache.ko"
+s_mod_crc16:    .asciz "/mods/crc16.ko"
+s_mod_ext4:     .asciz "/mods/ext4.ko"
+s_mod_llc:      .asciz "/mods/llc.ko"
+s_mod_stp:      .asciz "/mods/stp.ko"
+s_mod_bridge:   .asciz "/mods/bridge.ko"
+s_mod_brnet:    .asciz "/mods/br_netfilter.ko"
+s_mod_veth:     .asciz "/mods/veth.ko"
+s_mod_manifest: .asciz "/mods/load.list"
+s_mod_sleeper:  .asciz ""
 s_mod_ok:       .ascii "capybara guest init: vsock and net modules loaded\n"
 s_mod_ok_end:
 s_mod_f1:       .ascii "1"
@@ -609,6 +715,7 @@ s_listening_end:
 
 .section .bss
 .p2align 4
+manifest_buf:   .space 16384
 vm_addr:        .space 16
 hexbuf:         .space 8
 un_addr:        .space 110

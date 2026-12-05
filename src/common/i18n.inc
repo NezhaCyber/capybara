@@ -21,7 +21,9 @@
 .equ MSG_CONTEXT_BACK, 15
 .equ MSG_LEFT_DEFAULT, 16
 .equ MSG_WAITING,      17
-.equ MSG_COUNT,         18
+.equ MSG_BOOTING,      18
+.equ MSG_STARTING_ENGINE, 19
+.equ MSG_COUNT,         20
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1
