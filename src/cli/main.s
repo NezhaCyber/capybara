@@ -373,10 +373,28 @@ _main:
     // Only point docker at us if something is actually listening. Repointing
     // the context at a dead socket breaks every other docker command on the
     // machine, which is worse than leaving it alone.
+    // The guest needs a moment to bring its engine up (about 15 s on first
+    // boot: kernel, init, dockerd). Probe for up to 30 s before deciding the
+    // engine is absent, otherwise a healthy start is reported as engine-less
+    // and the docker context is left pointing somewhere else.
+    // Give the guest userspace time to start its relay before the first
+    // probe: a probe issued earlier parks the proxy slot in CONNECTING, and
+    // docker version then waits for an answer that never comes.
+    movz    w0, #0x9680
+    movk    w0, #0x98, lsl #16          // 10 s in microseconds
+    bl      _usleep
+
+    mov     w19, #120                   // 120 x 250 ms, 30 s after the delay
+.Lstart_engine_poll:
     adrp    x0, L_probe_engine@PAGE
     add     x0, x0, L_probe_engine@PAGEOFF
     bl      _system
     cbz     w0, 5f
+    movz    w0, #0xd090
+    movk    w0, #0x3, lsl #16           // 250000 us
+    bl      _usleep
+    subs    w19, w19, #1
+    b.ne    .Lstart_engine_poll
 
     mov     w0, #MSG_NO_ENGINE
     bl      _capy_msg
