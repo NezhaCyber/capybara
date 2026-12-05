@@ -617,7 +617,28 @@ _capy_reap:
     b.ne    9f
 
     ldr     w9, [x20, #C_FLAGS]
-    mov     w10, #(F_C_EOF | F_V_EOF)
+
+    // The client closed: nothing can consume a reply any more, so the slot is
+    // finished as soon as its request ring has drained. Waiting for the guest
+    // too is what exhausted the pool, because vsock does not carry a half-close.
+    tst     w9, #F_C_EOF
+    b.eq    6f
+    mov     w0, w19
+    mov     w1, #0
+    bl      _capy_ring_at
+    bl      _cb_ring_readable
+    cbz     w0, .Lreap_close
+
+6:  ldr     w9, [x20, #C_FLAGS]
+    tst     w9, #F_V_EOF
+    b.eq    7f
+    mov     w0, w19
+    mov     w1, #1
+    bl      _capy_ring_at
+    bl      _cb_ring_readable
+    cbz     w0, .Lreap_close
+
+7:  mov     w10, #(F_C_EOF | F_V_EOF)
     and     w9, w9, w10
     cmp     w9, w10
     b.ne    9f
@@ -634,6 +655,9 @@ _capy_reap:
     bl      _cb_ring_readable
     cbnz    w0, 9f
 
+    b       .Lreap_close
+
+.Lreap_close:
     mov     x0, x20
     bl      _capy_proxy_close
 
