@@ -426,7 +426,8 @@ _main:
     movk    w0, #0x98, lsl #16          // 10 s in microseconds
     bl      _usleep
 
-    mov     w19, #120                   // 120 x 250 ms, 30 s after the delay
+    mov     w19, #400                   // 400 x 250 ms, 100 s after the delay;
+                                        // first start formats the engine disk
 .Lstart_engine_poll:
     adrp    x0, L_probe_engine@PAGE
     add     x0, x0, L_probe_engine@PAGEOFF
