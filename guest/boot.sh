@@ -64,7 +64,8 @@ echo "capybara: guest network $(ip -4 addr show eth0 2>/dev/null | awk '/inet /{
 # stack gives dockerd its default network, and the netfilter set gives containers
 # egress; without it apk inside a build fails on DNS.
 [ -f /mods/virtio_blk.ko ] && insmod /mods/virtio_blk.ko 2>/dev/null && echo "capybara: loaded virtio_blk"
-for m in llc stp bridge veth; do
+[ -f /mods/overlay.ko ] && insmod /mods/overlay.ko 2>/dev/null && echo "capybara: loaded overlay"
+for m in llc stp bridge br_netfilter veth; do
     [ -f "/mods/$m.ko" ] && insmod "/mods/$m.ko" 2>/dev/null && echo "capybara: loaded $m"
 done
 for pass in 1 2 3; do
@@ -76,8 +77,11 @@ echo "capybara: netfilter modules loaded ($(ls /mods/nf 2>/dev/null | wc -l) fil
 
 if [ ! -x /usr/bin/dockerd ] || [ ! -x /usr/bin/containerd ]; then
     echo "capybara: installing docker and containerd"
-    apk add --no-cache docker containerd iptables >/dev/null 2>&1 && echo "capybara: docker installed" || echo "capybara: apk add failed"
+    apk add --no-cache docker containerd >/dev/null 2>&1 && echo "capybara: docker installed" || echo "capybara: apk add failed"
 fi
+# iptables is the shell-out dockerd uses for NAT rules; the engine itself is a
+# static build baked into the image so it matches the host CLI's API version
+apk add --no-cache iptables >/dev/null 2>&1 || true
 
 # Engine disk. A blank image is formatted here on first start; after that the
 # same file is mounted, so images and build cache survive restarts and never
@@ -113,6 +117,10 @@ else
 fi
 
 export DOCKER_RAMDISK=true
+# Docker 29 refuses to create the default bridge when br_netfilter's sysctl is
+# absent; the module is loaded above, and this is the documented switch for the
+# remaining cases (single-tenant guest, no cross-container isolation needed).
+export DOCKER_IGNORE_BR_NETFILTER_ERROR=1
 dockerd --host=unix:///var/run/docker.sock --userland-proxy=false \
     >/var/log/dockerd.log 2>&1 &
 for i in $(seq 1 20); do

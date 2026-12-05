@@ -41,6 +41,9 @@
 .equ F_C_WR_ON,     0x0010
 .equ F_V_WR_ON,     0x0020
 
+.equ NR_SHUTDOWN,  210
+.equ SHUT_WR,      1
+
 .equ KD_CONTROL,    1
 .equ KD_DOCKER,     2
 .equ KD_USER,       3
@@ -430,6 +433,18 @@ _capy_fill:
     mov     w1, w23
     mov     w2, #EVFILT_READ
     bl      _capy_kq_disarm
+
+    // Half-close the other direction. A client that waits for end-of-stream
+    // (docker attach, docker compose up) blocks forever otherwise, because the
+    // slot is only released after both sides have closed.
+    mov     w0, w19
+    eor     w1, w20, #1
+    bl      _capy_conn_fd
+    cmn     w0, #1
+    b.eq    .Lfill_stop
+    mov     x1, #SHUT_WR
+    mov     x8, #NR_SHUTDOWN
+    svc     #0
     b       .Lfill_stop
 
 .Lfill_error:

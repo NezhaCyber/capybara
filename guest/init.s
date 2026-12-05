@@ -53,6 +53,9 @@
 .equ NR_CLONE,      220
 .equ NR_NANOSLEEP,  101
 .equ NR_GETPID,     172
+.equ NR_GETPPID,    173
+.equ NR_KILL,       129
+.equ SIGTERM,       15
 .equ NR_FINIT_MODULE, 273
 .equ NR_OPENAT,     56
 .equ NR_FCHDIR,     50
@@ -467,6 +470,15 @@ serve:
     mov     x0, x20
     mov     x1, x19
     bl      copy
+
+    // The engine closed its side. The parent is still blocked reading the vsock
+    // and holds it open, so the host client would wait for end-of-stream that
+    // never arrives (docker attach, docker compose up). Take the parent down so
+    // the connection closes and the client sees EOF.
+    SYSCALL NR_GETPPID
+    mov     x1, #SIGTERM
+    mov     x8, #NR_KILL
+    svc     #0
     mov     x0, #0
     SYSCALL NR_EXIT
 
