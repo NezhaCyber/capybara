@@ -197,8 +197,8 @@ L_en_guest_failed: .asciz "the guest did not start, so the docker socket has not
 L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有"
 L_en_context:    .asciz "docker context: capybara"
 L_zh_context:    .asciz "docker 上下文：capybara"
-L_en_guest_booting: .asciz "guest booting in the background (first start provisions the disk)"
-L_zh_guest_booting: .asciz "访客机正在后台启动（首次启动会准备磁盘）"
+L_en_guest_booting: .asciz "guest booting in the background; docker commands wait for the engine (first start provisions the disk)"
+L_zh_guest_booting: .asciz "访客机正在后台启动，docker 命令会等引擎就绪（首次启动会准备磁盘）"
 L_en_logline:    .asciz "log: "
 L_zh_logline:    .asciz "日志："
 

@@ -401,6 +401,18 @@ _main:
     bl      _capy_msg
     bl      _cb_note
 1:
+    // The guest touches this marker when its engine answers, and the proxy
+    // holds a docker client until that happens. Remove the previous boot's
+    // marker before the daemon exists, so no client can see a stale one.
+    adrp    x0, _capy_ready_path@PAGE
+    add     x0, x0, _capy_ready_path@PAGEOFF
+    adrp    x1, L_sfx_ready@PAGE
+    add     x1, x1, L_sfx_ready@PAGEOFF
+    bl      _capy_join_dir
+    adrp    x0, _capy_ready_path@PAGE
+    add     x0, x0, _capy_ready_path@PAGEOFF
+    bl      _unlink
+
     adrp    x0, L_flag_fg@PAGE
     add     x0, x0, L_flag_fg@PAGEOFF
     bl      _capy_flag_present
@@ -439,17 +451,6 @@ _main:
 
 .Lstart_parent:
     mov     w21, w0                     // daemon pid
-
-    // A marker left by the previous boot would make the engine wait return
-    // immediately, so remove it before waiting for the new guest.
-    adrp    x0, _capy_ready_path@PAGE
-    add     x0, x0, _capy_ready_path@PAGEOFF
-    adrp    x1, L_sfx_ready@PAGE
-    add     x1, x1, L_sfx_ready@PAGEOFF
-    bl      _capy_join_dir
-    adrp    x0, _capy_ready_path@PAGE
-    add     x0, x0, _capy_ready_path@PAGEOFF
-    bl      _unlink
 
     // The daemon binds the control socket before it touches the VM, so this is
     // a few milliseconds; 1 ms steps keep `start` from paying a 50 ms sleep for
@@ -509,9 +510,7 @@ _main:
     mov     w0, w21
     sxtw    x0, w0
     add     x1, sp, #48
-    bl      _cb_utoa
-    add     x9, sp, #48
-    strb    wzr, [x9, x0]               // utoa does not terminate
+    bl      _cb_utoa                    // digits plus a terminating NUL
     mov     w0, #MSG_STARTED
     bl      _capy_msg
     add     x1, sp, #48

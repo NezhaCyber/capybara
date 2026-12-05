@@ -46,8 +46,11 @@
 .equ C_CLIENT,          0
 .equ C_VSOCK,           4
 .equ C_STATE,           8
+.equ C_FLAGS,           12
 .equ CS_DEAD,           3
+.equ CS_CONNECTING,     1
 .equ C_RETRIES,         40              // see the slot layout in net/proxy.s
+.equ F_CONN_PEND,       0x40            // connectToPort in flight (C_FLAGS)
 
 .text
 
@@ -925,20 +928,63 @@ _capy_on_stop_vm:
 .globl  _capy_on_connect_start
 .p2align 2
 _capy_on_connect_start:
-    stp     x29, x30, [sp, #-32]!
+    stp     x29, x30, [sp, #-64]!
     mov     x29, sp
-    str     x19, [sp, #16]
+    stp     x19, x20, [sp, #16]
 
     adrp    x9, _capy_connect_blocks@PAGE
     add     x9, x9, _capy_connect_blocks@PAGEOFF
     sub     x10, x0, x9
-    lsr     x19, x10, #5
+    lsr     x19, x10, #5                // slot index
+
+    // A scheduled retry outlives the connection that asked for it, so act only
+    // on a slot that is still waiting for a guest channel, and never start a
+    // second dial while one is in flight.
+    mov     w0, w19
+    bl      _capy_conn_at
+    mov     x20, x0
+    ldr     w9, [x20, #C_STATE]
+    cmp     w9, #CS_CONNECTING
+    b.ne    .Lcs_out
+    ldr     w9, [x20, #C_FLAGS]
+    mov     w10, #F_CONN_PEND
+    tst     w9, w10
+    b.ne    .Lcs_out
+
+    // No guest, or a guest that refused to boot: nothing will ever answer, and
+    // holding the client would just turn a clear failure into a hang.
+    adrp    x9, _capy_vsock_dev@PAGE
+    add     x9, x9, _capy_vsock_dev@PAGEOFF
+    ldr     x0, [x9]
+    cbz     x0, .Lcs_refuse
+    adrp    x9, _capy_vm_state@PAGE
+    add     x9, x9, _capy_vm_state@PAGEOFF
+    ldr     w9, [x9]
+    cmp     w9, #VM_STATE_FAILED
+    b.eq    .Lcs_refuse
+
+    // Dial only once the guest says the engine answers. The relay starts
+    // listening on 2375 in the first second of the boot, long before dockerd
+    // exists, and a connect there succeeds and is hung up at once -- which the
+    // docker client reports as EOF. engine-ready is touched only after
+    // `docker version` has answered, so waiting for it keeps the client queued
+    // instead of failing it.
+    bl      _capy_engine_ready
+    cbnz    w0, .Lcs_connect
+    mov     w0, w19
+    bl      _capy_retry_later
+    b       .Lcs_out
+
+.Lcs_connect:
+    ldr     w9, [x20, #C_FLAGS]
+    mov     w10, #F_CONN_PEND
+    orr     w9, w9, w10
+    str     w9, [x20, #C_FLAGS]
 
     adrp    x9, _capy_vsock_dev@PAGE
     add     x9, x9, _capy_vsock_dev@PAGEOFF
     ldr     x0, [x9]
-    cbz     x0, 9f
-
+    cbz     x0, .Lcs_refuse
     adrp    x1, L_sel_connect@PAGE
     add     x1, x1, L_sel_connect@PAGEOFF
     mov     w2, #CAPY_VSOCK_PORT
@@ -952,9 +998,92 @@ _capy_on_connect_start:
     add     x3, x3, _capy_blocks@PAGEOFF
     add     x3, x3, x9
     bl      _capy_call2
+    b       .Lcs_out
 
-9:  ldr     x19, [sp, #16]
-    ldp     x29, x30, [sp], #32
+.Lcs_refuse:
+    mov     x0, x20
+    bl      _capy_proxy_close
+
+.Lcs_out:
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
+    ret
+
+// int capy_engine_ready(void)
+// 1 when <dir>/engine-ready exists. The guest touches that file itself, and
+// only once `docker version` has come back from dockerd.
+.p2align 2
+_capy_engine_ready:
+    stp     x29, x30, [sp, #-48]!
+    mov     x29, sp
+
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    adrp    x1, _capy_dir@PAGE
+    add     x1, x1, _capy_dir@PAGEOFF
+    mov     x2, #CAPY_HOME_MAX
+    bl      _cb_strlcpy
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    adrp    x1, L_marker_suffix@PAGE
+    add     x1, x1, L_marker_suffix@PAGEOFF
+    mov     x2, #CAPY_HOME_MAX
+    bl      _capy_append
+
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    mov     w1, #0
+    bl      _access
+    cmp     w0, #0
+    cset    w0, eq
+
+    ldp     x29, x30, [sp], #48
+    ret
+
+// void capy_retry_later(int slot /w0/)
+// Queues this slot's connect block again in 300 ms, so the client keeps
+// waiting while the guest boots. After 300 tries (90 s) the client is closed:
+// a guest that never reaches the engine should fail like a broken backend
+// rather than hold a socket open forever.
+.p2align 2
+_capy_retry_later:
+    stp     x29, x30, [sp, #-48]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+
+    mov     w19, w0
+    bl      _capy_conn_at
+    mov     x20, x0
+
+    ldr     w9, [x20, #C_RETRIES]
+    add     w9, w9, #1
+    str     w9, [x20, #C_RETRIES]
+    cmp     w9, #300
+    b.hi    .Lrl_close
+
+    adrp    x0, L_dbg_retry@PAGE
+    add     x0, x0, L_dbg_retry@PAGEOFF
+    bl      _cb_debug
+    mov     w0, #0
+    movz    w1, #0xa300
+    movk    w1, #0x11e1, lsl #16        // 300 ms in nanoseconds
+    bl      _dispatch_time
+    adrp    x9, _capy_vm_queue@PAGE
+    add     x9, x9, _capy_vm_queue@PAGEOFF
+    ldr     x1, [x9]
+    lsl     x9, x19, #5
+    adrp    x2, _capy_connect_blocks@PAGE
+    add     x2, x2, _capy_connect_blocks@PAGEOFF
+    add     x2, x2, x9
+    bl      _dispatch_after
+    b       9f
+
+.Lrl_close:
+    mov     x0, x20
+    bl      _capy_proxy_close
+
+9:  ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #48
     ret
 
 // void capy_on_vm_start(void *block /x0/, id err /x1/)
@@ -1028,63 +1157,32 @@ _capy_on_vsock_connect:
     sub     x10, x0, x9
     lsr     x19, x10, #5                // slot index
 
+    // This attempt has landed, whatever the answer was, so the slot may arm
+    // another one.
+    mov     w0, w19
+    bl      _capy_conn_at
+    ldr     w9, [x0, #C_FLAGS]
+    mov     w10, #F_CONN_PEND
+    bic     w9, w9, w10
+    str     w9, [x0, #C_FLAGS]
+
     cbz     x21, .Lvsc_ok
 
-    // The guest refused or the device went away. If the machine is still
-    // booting, keep the client queued and try again; a docker command issued
+    // The guest refused or the device went away. If the engine has not said it
+    // is up yet, keep the client queued and try again; a docker command issued
     // right after `capybara start` then waits for the engine instead of
-    // failing with EOF. A failed VM closes the client as before.
+    // failing with EOF. A ready engine means the failure is real.
     adrp    x9, _capy_vm_state@PAGE
     add     x9, x9, _capy_vm_state@PAGEOFF
     ldr     w9, [x9]
     cmp     w9, #VM_STATE_FAILED
     b.eq    .Lvsc_refuse
 
-    adrp    x0, _capy_marker_path@PAGE
-    add     x0, x0, _capy_marker_path@PAGEOFF
-    adrp    x1, _capy_dir@PAGE
-    add     x1, x1, _capy_dir@PAGEOFF
-    mov     x2, #CAPY_HOME_MAX
-    bl      _cb_strlcpy
-    adrp    x0, _capy_marker_path@PAGE
-    add     x0, x0, _capy_marker_path@PAGEOFF
-    adrp    x1, L_marker_suffix@PAGE
-    add     x1, x1, L_marker_suffix@PAGEOFF
-    mov     x2, #CAPY_HOME_MAX
-    bl      _capy_append
-    adrp    x0, _capy_marker_path@PAGE
-    add     x0, x0, _capy_marker_path@PAGEOFF
-    mov     w1, #0
-    bl      _access
-    cbz     w0, .Lvsc_refuse
+    bl      _capy_engine_ready
+    cbnz    w0, .Lvsc_refuse
 
-    // Cap the wait. A guest that never reaches the engine (panicked kernel, no
-    // userspace) must fail the docker client like a broken backend instead of
-    // holding it open forever; 300 x 300 ms is 90 s, well past a cold boot.
     mov     w0, w19
-    bl      _capy_conn_at
-    ldr     w9, [x0, #C_RETRIES]
-    add     w9, w9, #1
-    str     w9, [x0, #C_RETRIES]
-    cmp     w9, #300
-    b.hi    .Lvsc_refuse
-
-    // retry this slot's connection in 300 ms
-    adrp    x0, L_dbg_retry@PAGE
-    add     x0, x0, L_dbg_retry@PAGEOFF
-    bl      _cb_debug
-    mov     w0, #0
-    movz    w1, #0xa300
-    movk    w1, #0x11e1, lsl #16         // 300 ms in nanoseconds
-    bl      _dispatch_time
-    adrp    x9, _capy_vm_queue@PAGE
-    add     x9, x9, _capy_vm_queue@PAGEOFF
-    ldr     x1, [x9]
-    lsl     x9, x19, #5
-    adrp    x2, _capy_connect_blocks@PAGE
-    add     x2, x2, _capy_connect_blocks@PAGEOFF
-    add     x2, x2, x9
-    bl      _dispatch_after
+    bl      _capy_retry_later
     b       .Lvsc_wake
 
 .Lvsc_refuse:
