@@ -137,6 +137,7 @@ msg_en:
     .quad   L_en_noengine
     .quad   L_en_ctxback
     .quad   L_en_leftdefault
+    .quad   L_en_waiting
     .quad   L_en_noinitrd
     .quad   L_en_next
     .quad   L_en_guest_failed
@@ -164,6 +165,7 @@ msg_zh:
     .quad   L_zh_noengine
     .quad   L_zh_ctxback
     .quad   L_zh_leftdefault
+    .quad   L_zh_waiting
     .quad   L_zh_noinitrd
     .quad   L_zh_next
     .quad   L_zh_guest_failed
@@ -205,7 +207,9 @@ L_zh_next:      .asciz "下一步：export DOCKER_HOST=unix://"
 L_en_guest_failed: .asciz "the guest did not start, so the docker socket has nothing behind it yet. Log:"
 L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有。日志："
 L_en_leftdefault: .asciz "docker context left on the one you had; nothing was switched"
+L_en_waiting: .asciz "waiting for the guest engine (first start provisions the disk)"
 L_zh_leftdefault: .asciz "docker 上下文没有切换，还是你原来那个"
+L_zh_waiting: .asciz "正在等待访客机引擎（首次启动需要准备磁盘）"
 L_en_ctxback:   .asciz "docker context: default (handed back so other docker work keeps working)"
 L_zh_ctxback:   .asciz "docker 上下文：default（已交还，免得影响你别的 docker 工作）"
 L_en_noengine:  .asciz "the docker socket is up but nothing answers behind it: the guest has no container engine yet, so docker compose will fail. See docs/compose.md"

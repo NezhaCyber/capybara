@@ -412,22 +412,22 @@ _main:
     add     x0, x0, L_nl@PAGEOFF
     bl      _cb_out
 
-    // Only point docker at us if something is actually listening. Repointing
-    // the context at a dead socket breaks every other docker command on the
-    // machine, which is worse than leaving it alone.
-    // The guest needs a moment to bring its engine up (about 15 s on first
-    // boot: kernel, init, dockerd). Probe for up to 30 s before deciding the
-    // engine is absent, otherwise a healthy start is reported as engine-less
-    // and the docker context is left pointing somewhere else.
-    // Give the guest userspace time to start its relay before the first
-    // probe: a probe issued earlier parks the proxy slot in CONNECTING, and
-    // docker version then waits for an answer that never comes.
-    movz    w0, #0x9680
-    movk    w0, #0x98, lsl #16          // 10 s in microseconds
-    bl      _usleep
+    // --no-vm has no guest to wait for.
+    adrp    x9, _capy_no_vm@PAGE
+    add     x9, x9, _capy_no_vm@PAGEOFF
+    ldr     w9, [x9]
+    cbnz    w9, 6f
 
-    mov     w19, #400                   // 400 x 250 ms, 100 s after the delay;
-                                        // first start formats the engine disk
+    // Say what is happening: first start provisions the disk and installs the
+    // engine, which is visibly slower than a warm boot.
+    mov     w0, #MSG_WAITING
+    bl      _capy_msg
+    bl      _cb_note
+
+    // Probe at once. The probe is a file test now, so it cannot block; one dot
+    // per second is the progress a person can watch.
+    mov     w19, #400                   // 400 x 250 ms, up to 100 s
+    mov     w20, #4
 .Lstart_engine_poll:
     adrp    x0, L_probe_engine@PAGE
     add     x0, x0, L_probe_engine@PAGEOFF
@@ -436,8 +436,19 @@ _main:
     movz    w0, #0xd090
     movk    w0, #0x3, lsl #16           // 250000 us
     bl      _usleep
-    subs    w19, w19, #1
+    subs    w20, w20, #1
+    b.ne    2f
+    mov     w20, #4
+    adrp    x0, L_dot@PAGE
+    add     x0, x0, L_dot@PAGEOFF
+    mov     x1, #1
+    bl      _cb_out_n
+2:  subs    w19, w19, #1
     b.ne    .Lstart_engine_poll
+
+    adrp    x0, L_nl@PAGE
+    add     x0, x0, L_nl@PAGEOFF
+    bl      _cb_out
 
     mov     w0, #MSG_NO_ENGINE
     bl      _capy_msg
@@ -447,7 +458,10 @@ _main:
     bl      _cb_note
     b       6f
 
-5:  bl      _capy_context_setup
+5:  adrp    x0, L_nl@PAGE
+    add     x0, x0, L_nl@PAGEOFF
+    bl      _cb_out
+    bl      _capy_context_setup
     cbnz    w0, 1f
     mov     w0, #MSG_CONTEXT
     bl      _capy_msg
@@ -728,6 +742,7 @@ L_verb_stop:    .asciz "STOP"
 L_version:      .asciz "capybara 0.1.6\n"
 L_msg_unknown:  .asciz "capybara: unknown command: "
 L_nl:           .asciz "\n"
+L_dot:          .asciz "."
 
 L_msg_down:     .asciz "capybara: daemon is not running\n"
 L_msg_up:       .asciz "capybara: daemon is already running\n"
