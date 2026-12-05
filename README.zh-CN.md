@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-116%20KiB-2ea44f?style=for-the-badge" alt="体积">
   <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
+  <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
 </p>
 
 <p>
@@ -24,6 +24,15 @@
 </div>
 
 ![capybara 在终端里的帮助输出](docs/images/help.png)
+
+## 🎬 演示
+
+`capybara start` 约 100 ms 就返回；访客机在后台继续启动，第一条 docker 命令会等
+引擎就绪，而不是直接报 EOF —— 然后项目就起来了。
+
+![capybara status、capybara start，然后 docker compose up](docs/video/demo.gif)
+
+[完整演示，44 秒（MP4，1.4 MB）](docs/video/demo.mp4)
 
 ## 🔥 这是什么
 
@@ -123,33 +132,32 @@ capybara start
 
 ```
 $ capybara start
-capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
-capybara: daemon up
-capybara: guest is running
-capybara: next: export DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
-
-capybara guest init: starting
-capybara guest init: mounts done
+capybara · start
+──────────────────────────────
+✔ 已启动，pid 34649
+✔ docker 上下文：capybara
+· 访客机正在后台启动，docker 命令会等引擎就绪（首次启动会准备磁盘）
+· 日志：/Users/you/.capybara/capybara.log
 ```
 
 访客机把日志写进 `$HOME/.capybara/capybara.log`。它的 init 就是虚拟机里的 PID 1：
 
 ```
-capybara guest init: starting
-capybara guest init: vsock and net modules loaded
-capybara guest init: mounts done
-capybara guest init: listening on vsock 2375
+[guest] INFO :: starting
+[guest] INFO :: vsock and net modules loaded
+[guest] INFO :: mounts done
+[guest] INFO :: listening on vsock 2375
 ```
 
 它从 `/mods` 里加载 vsock、virtio-net，以及后者依赖的 failover，然后 chroot 进
 Alpine 根文件系统，把启动交给 `/etc/capybara-boot.sh`。宿主机这边挂的是
 `VZNATNetworkDeviceAttachment`，所以发行版里的 DHCP 客户端能拿到地址 —— 控制台上
-是 `capybara: guest network 192.168.64.11/24` —— `apk` 也连得上镜像站。拉镜像要的
-就是这条出口。
+是 `[guest] INFO :: guest network 192.168.64.11/24` —— `apk` 也连得上镜像站。
+拉镜像要的就是这条出口。
 
-还差的是它上面那一段通道：即使中继已经在监听，`connectToPort:2375` 仍然返回
-`Connection reset by peer`，于是没有任何连接槽能变成 ACTIVE，`DOCKER_HOST` 现在
-还不通。这个 reset 不是这次引入的，是下一处要查的地方。
+内核起来之后，引擎还要一会儿才就绪。这时 `start` 早就返回了，于是第一条 docker
+命令会等它 —— 上面演示里那段等待就是这件事 —— 之后 `docker compose up -d` 就把
+项目跑起来。
 
 `--kernel` 和 `--initrd` 仍然保留，用于指定自己的镜像。
 
@@ -162,8 +170,6 @@ capybara status
 capybara ps
 capybara stop
 ```
-
-![快速开始](docs/images/quickstart.png)
 
 ## 🌏 多语言
 
@@ -250,4 +256,4 @@ bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公
 
 ## 📄 许可证
 
-MIT —— 见 [LICENSE](LICENSE)。
+MIT —— 见 [LICENSE](https://github.com/NezhaCyber/capybara/blob/main/LICENSE)。

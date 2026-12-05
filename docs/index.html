@@ -67,10 +67,14 @@ Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
   <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
+  <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
 </p>
 </div>
 <p><img src="images/help.png" alt="capybara help in a terminal"></p>
+<h2 id="demo">🎬 Demo</h2>
+<p><code>capybara start</code> returns in about 100 ms. The guest keeps booting, and the first <code>docker</code> command waits for its engine instead of failing with EOF — then the project comes up.</p>
+<p><img src="video/demo.gif" alt="capybara status, capybara start, then docker compose up"></p>
+<p><a href="video/demo.mp4">Full demo, 44 s (MP4, 1.4 MB)</a></p>
 <h2 id="what-this-is">🔥 What this is</h2>
 <p>A container runtime host for macOS on Apple Silicon. The Docker CLI connects to <code>$HOME/.capybara/docker.sock</code>; behind that socket sit a Virtualization.framework VMM controller, a kqueue byte-stream proxy and a Linux guest init, all written in AArch64 assembly and linked against <code>libSystem</code>, <code>libobjc</code> and <code>Virtualization.framework</code>.</p>
 <pre><code>macOS host (arm64)                              Linux guest (arm64)
@@ -112,24 +116,25 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 <pre><code class="language-sh">capybara start</code></pre>
 <p>No arguments. On first run it downloads the guest image from the release, boots it, and starts the proxy:</p>
 <pre><code>$ capybara start
-capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
-capybara: daemon up
-capybara: guest is running
-capybara: next: export DOCKER_HOST=unix:///Users/you/.capybara/docker.sock</code></pre>
+capybara · start
+──────────────────────────────
+✔ started, pid 34649
+✔ docker context: capybara
+· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
+· log: /Users/you/.capybara/capybara.log</code></pre>
 <p>The guest logs to <code>$HOME/.capybara/capybara.log</code>. Its init is PID 1 in the VM:</p>
-<pre><code>capybara guest init: starting
-capybara guest init: vsock and net modules loaded
-capybara guest init: mounts done
-capybara guest init: listening on vsock 2375</code></pre>
-<p>It loads vsock, virtio-net and the failover module the latter depends on out of <code>/mods</code>, then chroots into the Alpine rootfs and hands the boot to <code>/etc/capybara-boot.sh</code>. The host attaches <code>VZNATNetworkDeviceAttachment</code>, so the distro's DHCP client gets a lease — <code>capybara: guest network 192.168.64.11/24</code> on the console — and <code>apk</code> can reach a mirror. That egress is what a registry pull needs.</p>
-<p>What still does not work is the channel above it: <code>connectToPort:2375</code> returns <code>Connection reset by peer</code> even while the relay is listening, so no slot becomes ACTIVE and <code>DOCKER_HOST</code> does not answer. That reset is not new; it is what the next change has to chase.</p>
+<pre><code>[guest] INFO :: starting
+[guest] INFO :: vsock and net modules loaded
+[guest] INFO :: mounts done
+[guest] INFO :: listening on vsock 2375</code></pre>
+<p>It loads vsock, virtio-net and the failover module the latter depends on out of <code>/mods</code>, then chroots into the Alpine rootfs and hands the boot to <code>/etc/capybara-boot.sh</code>. The host attaches <code>VZNATNetworkDeviceAttachment</code>, so the distro's DHCP client gets a lease — <code>[guest] INFO :: guest network 192.168.64.11/24</code> in the log — and <code>apk</code> can reach a mirror. That egress is what a registry pull needs.</p>
+<p>The engine needs a moment after the kernel is up. <code>start</code> has already returned by then, so the first <code>docker</code> command waits for it — that wait is the one in the demo above — and <code>docker compose up -d</code> runs the project from there.</p>
 <p><code>--kernel</code> and <code>--initrd</code> still exist for pointing at your own images.</p>
 <p>No kernel image yet? <code>--no-vm</code> brings the daemon and both sockets up without a guest, which is how the test suite exercises the control plane:</p>
 <pre><code class="language-sh">capybara start --no-vm
 capybara status
 capybara ps
 capybara stop</code></pre>
-<p><img src="images/quickstart.png" alt="quickstart"></p>
 <h2 id="language">🌏 Language</h2>
 <p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
 <pre><code>$ LANG=zh_CN.UTF-8 capybara help
@@ -161,7 +166,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p><a href="contributing.html">CONTRIBUTING.md</a> · <a href="security.html">SECURITY.md</a></p>
 <p>Bugs and features have issue templates. Vulnerabilities go private, never into a public issue.</p>
 <h2 id="license">📄 License</h2>
-<p>MIT — see <a href="LICENSE">LICENSE</a>.</p>
+<p>MIT — see <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>.</p>
     </article>
     <footer>
       <span>capybara</span>

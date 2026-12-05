@@ -13,7 +13,7 @@ Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
   <img src="https://img.shields.io/badge/binary-116%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
   <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
   <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
+  <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
 </p>
 
 <p>
@@ -24,6 +24,16 @@ Under 130 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 </div>
 
 ![capybara help in a terminal](docs/images/help.png)
+
+## 🎬 Demo
+
+`capybara start` returns in about 100 ms. The guest keeps booting, and the first
+`docker` command waits for its engine instead of failing with EOF — then the
+project comes up.
+
+![capybara status, capybara start, then docker compose up](docs/video/demo.gif)
+
+[Full demo, 44 s (MP4, 1.4 MB)](docs/video/demo.mp4)
 
 ## 🔥 What this is
 
@@ -129,32 +139,33 @@ it, and starts the proxy:
 
 ```
 $ capybara start
-capybara: no guest image yet, downloading it from the release (about 36 MiB, once)
-capybara: daemon up
-capybara: guest is running
-capybara: next: export DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
+capybara · start
+──────────────────────────────
+✔ started, pid 34649
+✔ docker context: capybara
+· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
+· log: /Users/you/.capybara/capybara.log
 ```
 
 The guest logs to `$HOME/.capybara/capybara.log`. Its init is PID 1 in the VM:
 
 ```
-capybara guest init: starting
-capybara guest init: vsock and net modules loaded
-capybara guest init: mounts done
-capybara guest init: listening on vsock 2375
+[guest] INFO :: starting
+[guest] INFO :: vsock and net modules loaded
+[guest] INFO :: mounts done
+[guest] INFO :: listening on vsock 2375
 ```
 
 It loads vsock, virtio-net and the failover module the latter depends on out of
 `/mods`, then chroots into the Alpine rootfs and hands the boot to
 `/etc/capybara-boot.sh`. The host attaches `VZNATNetworkDeviceAttachment`, so the
-distro's DHCP client gets a lease — `capybara: guest network 192.168.64.11/24` on
-the console — and `apk` can reach a mirror. That egress is what a registry pull
-needs.
+distro's DHCP client gets a lease — `[guest] INFO :: guest network
+192.168.64.11/24` in the log — and `apk` can reach a mirror. That egress is what
+a registry pull needs.
 
-What still does not work is the channel above it: `connectToPort:2375` returns
-`Connection reset by peer` even while the relay is listening, so no slot becomes
-ACTIVE and `DOCKER_HOST` does not answer. That reset is not new; it is what the
-next change has to chase.
+The engine needs a moment after the kernel is up. `start` has already returned
+by then, so the first `docker` command waits for it — that wait is the one in
+the demo above — and `docker compose up -d` runs the project from there.
 
 `--kernel` and `--initrd` still exist for pointing at your own images.
 
@@ -167,8 +178,6 @@ capybara status
 capybara ps
 capybara stop
 ```
-
-![quickstart](docs/images/quickstart.png)
 
 ## 🌏 Language
 
@@ -258,4 +267,4 @@ public issue.
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](https://github.com/NezhaCyber/capybara/blob/main/LICENSE).
