@@ -145,6 +145,7 @@ _capy_ctl_capture:
     mov     x29, sp
     stp     x19, x20, [sp, #16]
     stp     x21, x22, [sp, #32]
+    str     x23, [sp, #160]
 
     mov     x19, x0
     mov     x20, x1
@@ -184,18 +185,26 @@ _capy_ctl_capture:
     mov     x2, #1
     bl      _cb_write_all
 
-    sub     x2, x21, #1
+    // the daemon writes one field per write, so read until EOF
+    mov     x23, #0
+.Lcap_read:
+    sub     x2, x21, x23
+    sub     x2, x2, #1
+    cbz     x2, .Lcap_read_done
     mov     w0, w22
-    mov     x1, x20
+    add     x1, x20, x23
     bl      _read
-    mov     x21, x0
+    cmp     x0, #0
+    b.le    .Lcap_read_done
+    add     x23, x23, x0
+    b       .Lcap_read
 
+.Lcap_read_done:
     mov     w0, w22
     bl      _close
 
-    cmp     x21, #0
-    b.le    .Lcap_fail
-    strb    wzr, [x20, x21]
+    cbz     x23, .Lcap_fail
+    strb    wzr, [x20, x23]
 
     mov     w0, #0
     b       9f
@@ -206,7 +215,8 @@ _capy_ctl_capture:
 .Lcap_fail:
     mov     w0, #-1
 
-9:  ldp     x19, x20, [sp, #16]
+9:  ldr     x23, [sp, #160]
+    ldp     x19, x20, [sp, #16]
     ldp     x21, x22, [sp, #32]
     ldp     x29, x30, [sp], #192
     ret
@@ -284,10 +294,101 @@ _capy_fill_addr:
     ldp     x29, x30, [sp], #48
     ret
 
+// void capy_pretty(const char *buf /x0/, size_t len /x1/)
+// Re-renders key=value lines as an aligned "label : value" table. Lines without
+// an equals sign pass through. The daemon keeps one wire format; this is only
+// the human-facing rendering for status, ps and stat.
+.globl  _capy_pretty
+.p2align 2
+_capy_pretty:
+    stp     x29, x30, [sp, #-64]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+    stp     x23, x24, [sp, #48]
+
+    mov     x19, x0
+    add     x20, x0, x1
+
+.Lpp_loop:
+    cmp     x19, x20
+    b.hs    .Lpp_done
+
+    mov     x21, x19
+1:  cmp     x21, x20
+    b.hs    2f
+    ldrb    w9, [x21]
+    cmp     w9, #10
+    b.eq    2f
+    add     x21, x21, #1
+    b       1b
+
+2:  mov     x22, x19
+3:  cmp     x22, x21
+    b.hs    4f
+    ldrb    w9, [x22]
+    cmp     w9, #61                     // '='
+    b.eq    5f
+    add     x22, x22, #1
+    b       3b
+
+4:  mov     x0, x19
+    sub     x1, x21, x19
+    bl      _cb_out_n
+    b       .Lpp_advance
+
+5:  mov     x0, x19
+    sub     x1, x22, x19
+    bl      _cb_out_n
+
+    sub     x23, x22, x19
+    mov     x24, #14
+    cmp     x23, x24
+    b.hs    7f
+    sub     x24, x24, x23
+6:  cbz     x24, 7f
+    adrp    x0, L_pp_space@PAGE
+    add     x0, x0, L_pp_space@PAGEOFF
+    mov     x1, #1
+    bl      _cb_out_n
+    sub     x24, x24, #1
+    b       6b
+
+7:  adrp    x0, L_pp_colon@PAGE
+    add     x0, x0, L_pp_colon@PAGEOFF
+    mov     x1, #2
+    bl      _cb_out_n
+
+    add     x0, x22, #1
+    sub     x1, x21, x0
+    bl      _cb_out_n
+
+.Lpp_advance:
+    adrp    x0, L_pp_nl@PAGE
+    add     x0, x0, L_pp_nl@PAGEOFF
+    mov     x1, #1
+    bl      _cb_out_n
+    add     x19, x21, #1
+    b       .Lpp_loop
+
+.Lpp_done:
+    ldp     x23, x24, [sp, #48]
+    ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
+    ret
+
+
 .section __TEXT,__const
 .p2align 3
 L_nl:   .asciz "\n"
+L_pp_nl: .asciz "\n"
+L_pp_space: .asciz " "
+L_pp_colon: .asciz ": "
+
 
 .bss
 .p2align 4
 _capy_iobuf:    .space CAPY_BUF_BYTES
+.globl  _capy_pretty_buf
+_capy_pretty_buf: .space CAPY_BUF_BYTES

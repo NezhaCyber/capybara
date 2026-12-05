@@ -182,9 +182,9 @@ $ LANG=zh_CN.UTF-8 capybara help
 capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器
 ```
 
-Keys in `status` and `stat` stay English on purpose — they are the surface a
-script parses, and `state=running` should not change because the laptop is
-Chinese.
+Keys in `status`, `ps` and `stat` stay English on purpose: the labels are the
+surface a script parses, so `state` does not change because the laptop is
+Chinese. Values are printed as an aligned `label : value` table.
 
 ## 🧱 How it is put together
 

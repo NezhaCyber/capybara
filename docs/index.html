@@ -134,7 +134,7 @@ capybara stop</code></pre>
 <p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
 <pre><code>$ LANG=zh_CN.UTF-8 capybara help
 capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器</code></pre>
-<p>Keys in <code>status</code> and <code>stat</code> stay English on purpose — they are the surface a script parses, and <code>state=running</code> should not change because the laptop is Chinese.</p>
+<p>Keys in <code>status</code>, <code>ps</code> and <code>stat</code> stay English on purpose: the labels are the surface a script parses, so <code>state</code> does not change because the laptop is Chinese. Values are printed as an aligned <code>label : value</code> table.</p>
 <h2 id="how-it-is-put-together">🧱 How it is put together</h2>
 <pre><code>src/cli/        verb dispatch, arguments, control socket client
 src/daemon/     fork/setsid, pid file, signals, event loop, control protocol

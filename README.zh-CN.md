@@ -176,8 +176,8 @@ $ LANG=en_US.UTF-8 capybara help
 capybara -- Linux containers on a lightweight arm64 VM
 ```
 
-`status` 和 `stat` 的键名保持英文 —— 那是给脚本解析的接口，不该因为笔记本是中文就让
-`state=running` 变样。
+`status`、`ps` 和 `stat` 的键名保持英文：那是给脚本解析的接口，`state` 不该因为笔记本
+是中文就变样。值统一渲染成对齐的 `标签 : 值` 表格。
 
 ## 🧱 代码结构
 

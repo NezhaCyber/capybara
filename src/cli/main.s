@@ -146,7 +146,17 @@ _main:
     cbz     w0, .Lnot_running
     adrp    x0, L_verb_status@PAGE
     add     x0, x0, L_verb_status@PAGEOFF
-    bl      _capy_ctl
+    adrp    x1, _capy_pretty_buf@PAGE
+    add     x1, x1, _capy_pretty_buf@PAGEOFF
+    mov     x2, #CAPY_BUF_BYTES
+    bl      _capy_ctl_capture
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    mov     x1, x0
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _capy_pretty
     mov     w0, #0
     b       .Lexit
 
@@ -155,7 +165,17 @@ _main:
     cbz     w0, .Lnot_running
     adrp    x0, L_verb_ps@PAGE
     add     x0, x0, L_verb_ps@PAGEOFF
-    bl      _capy_ctl
+    adrp    x1, _capy_pretty_buf@PAGE
+    add     x1, x1, _capy_pretty_buf@PAGEOFF
+    mov     x2, #CAPY_BUF_BYTES
+    bl      _capy_ctl_capture
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    mov     x1, x0
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _capy_pretty
     mov     w0, #0
     b       .Lexit
 
@@ -164,7 +184,17 @@ _main:
     cbz     w0, .Lnot_running
     adrp    x0, L_verb_stat@PAGE
     add     x0, x0, L_verb_stat@PAGEOFF
-    bl      _capy_ctl
+    adrp    x1, _capy_pretty_buf@PAGE
+    add     x1, x1, _capy_pretty_buf@PAGEOFF
+    mov     x2, #CAPY_BUF_BYTES
+    bl      _capy_ctl_capture
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    mov     x1, x0
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _capy_pretty
     mov     w0, #0
     b       .Lexit
 

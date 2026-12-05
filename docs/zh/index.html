@@ -135,7 +135,7 @@ capybara stop</code></pre>
 <p>命令行跟随设备语言：优先 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>，没设就用 macOS 的区域设置， 再没有就英文。中文区域显示中文；如果显式设了非中文的区域（例如 <code>LANG=C</code>），就按英文走， 不会因为机器是中文就把英文覆盖掉。</p>
 <pre><code>$ LANG=en_US.UTF-8 capybara help
 capybara -- Linux containers on a lightweight arm64 VM</code></pre>
-<p><code>status</code> 和 <code>stat</code> 的键名保持英文 —— 那是给脚本解析的接口，不该因为笔记本是中文就让 <code>state=running</code> 变样。</p>
+<p><code>status</code>、<code>ps</code> 和 <code>stat</code> 的键名保持英文：那是给脚本解析的接口，<code>state</code> 不该因为笔记本 是中文就变样。值统一渲染成对齐的 <code>标签 : 值</code> 表格。</p>
 <h2 id="代码结构">🧱 代码结构</h2>
 <pre><code>src/cli/        命令分发、参数解析、控制套接字客户端
 src/daemon/     fork/setsid、pid 文件、信号、事件循环、控制协议
