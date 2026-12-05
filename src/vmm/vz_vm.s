@@ -41,6 +41,8 @@
 .equ DSC_COPY,          16
 .equ DSC_DISPOSE,       24
 
+.equ CAPY_CMDLINE_MAX, (CAPY_HOME_MAX + 128)
+
 .equ C_CLIENT,          0
 .equ C_VSOCK,           4
 .equ C_STATE,           8
@@ -115,6 +117,34 @@ _capy_on_uncaught:
 9:  mov     w0, #EXIT_FAILURE
     bl      _exit
     brk     #0
+
+
+// void capy_append(char *dst /x0/, const char *suffix /x1/, size_t cap /x2/)
+// dst = dst + suffix, clamped. Small enough not to earn a place in sys/mem.
+.p2align 2
+_capy_append:
+    stp     x29, x30, [sp, #-64]!
+    mov     x29, sp
+
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+
+    mov     x19, x0
+    mov     x20, x1
+    mov     x21, x2
+
+    bl      _cb_strlen
+    mov     x22, x0                     // current length
+    cmp     x22, x21
+    b.hs    9f
+    add     x0, x19, x22
+    sub     x2, x21, x22
+    mov     x1, x20
+    bl      _cb_strlcpy
+9:  ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
+    ret
 
 // void capy_blocks_init(void)
 // Fills in the static block literals. Idempotent; the VMM calls it before it
@@ -285,8 +315,31 @@ _capy_vz_start:
     cbz     x0, .Lvz_nomem
     mov     x20, x0                     // boot loader
 
-    adrp    x0, L_cmdline@PAGE
-    add     x0, x0, L_cmdline@PAGEOFF
+    // the guest mounts the host home at capyhome=<path>, so bind mounts in a
+    // compose file resolve to the same absolute path inside the VM
+    adrp    x0, _capy_cmdline_buf@PAGE
+    add     x0, x0, _capy_cmdline_buf@PAGEOFF
+    adrp    x1, L_cmdline@PAGE
+    add     x1, x1, L_cmdline@PAGEOFF
+    mov     x2, #CAPY_CMDLINE_MAX
+    bl      _cb_strlcpy
+
+    adrp    x0, _capy_cmdline_buf@PAGE
+    add     x0, x0, _capy_cmdline_buf@PAGEOFF
+    adrp    x1, L_capyhome_prefix@PAGE
+    add     x1, x1, L_capyhome_prefix@PAGEOFF
+    mov     x2, #CAPY_CMDLINE_MAX
+    bl      _capy_append
+
+    adrp    x0, _capy_cmdline_buf@PAGE
+    add     x0, x0, _capy_cmdline_buf@PAGEOFF
+    adrp    x1, _capy_user_home@PAGE
+    add     x1, x1, _capy_user_home@PAGEOFF
+    mov     x2, #CAPY_CMDLINE_MAX
+    bl      _capy_append
+
+    adrp    x0, _capy_cmdline_buf@PAGE
+    add     x0, x0, _capy_cmdline_buf@PAGEOFF
     bl      _capy_nsstring
     mov     x2, x0
     mov     x0, x20
@@ -415,8 +468,60 @@ _capy_vz_start:
     mov     x2, x22
     bl      _capy_call1
 
+    // second share: the host home at the same absolute path
+    adrp    x0, _capy_user_home@PAGE
+    add     x0, x0, _capy_user_home@PAGEOFF
+    bl      _capy_nsurl_file
+    cbz     x0, .Lvz_nomem
+    mov     x22, x0
+
+    adrp    x0, L_cls_shared@PAGE
+    add     x0, x0, L_cls_shared@PAGEOFF
+    adrp    x1, L_sel_alloc@PAGE
+    add     x1, x1, L_sel_alloc@PAGEOFF
+    bl      _capy_cls_msg0
+    cbz     x0, .Lvz_nomem
+    mov     x24, x0
+    mov     x0, x24
+    adrp    x1, L_sel_shared_init@PAGE
+    add     x1, x1, L_sel_shared_init@PAGEOFF
+    mov     x2, x22
+    mov     x3, #0
+    bl      _capy_call2
+    cbz     x0, .Lvz_nomem
+    mov     x2, x0
+    adrp    x0, L_cls_single@PAGE
+    add     x0, x0, L_cls_single@PAGEOFF
+    adrp    x1, L_sel_single_init@PAGE
+    add     x1, x1, L_sel_single_init@PAGEOFF
+    bl      _capy_alloc_init1
+    cbz     x0, .Lvz_nomem
+    mov     x22, x0
+
+    adrp    x0, L_tag_home@PAGE
+    add     x0, x0, L_tag_home@PAGEOFF
+    bl      _capy_nsstring
+    mov     x2, x0
+    adrp    x0, L_cls_fs@PAGE
+    add     x0, x0, L_cls_fs@PAGEOFF
+    adrp    x1, L_sel_fs_init@PAGE
+    add     x1, x1, L_sel_fs_init@PAGEOFF
+    bl      _capy_alloc_init1
+    cbz     x0, .Lvz_nomem
+    mov     x24, x0
+
+    mov     x0, x24
+    adrp    x1, L_sel_setshare@PAGE
+    add     x1, x1, L_sel_setshare@PAGEOFF
+    mov     x2, x22
+    bl      _capy_call1
+
     mov     x0, x23
     bl      _capy_nsarray1
+    adrp    x1, L_sel_addobj@PAGE
+    add     x1, x1, L_sel_addobj@PAGEOFF
+    mov     x2, x24
+    bl      _capy_call1
     mov     x2, x0
     mov     x0, x19
     adrp    x1, L_sel_setdirs@PAGE
@@ -1005,6 +1110,9 @@ L_sel_filefd:     .asciz "fileDescriptor"
 L_queue_label:    .asciz "dev.capybara.vm"
 L_cmdline:        .asciz "console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet"
 L_tag_str:        .asciz "capyfs"
+L_tag_home:       .asciz "home"
+L_capyhome_prefix: .asciz " capyhome="
+L_sel_addobj:     .asciz "arrayByAddingObject:"
 
 L_uncaught:        .asciz "uncaught Objective-C exception"
 L_sel_reason:      .asciz "reason"
@@ -1017,6 +1125,9 @@ L_err_connect:     .asciz "vsock connection to the guest failed"
 L_vm_running:      .asciz "guest is running"
 
 .bss
+.p2align 4
+.globl  _capy_cmdline_buf
+_capy_cmdline_buf: .space CAPY_CMDLINE_MAX
 .p2align 4
 .globl  _capy_vm
 _capy_vm:           .space 8

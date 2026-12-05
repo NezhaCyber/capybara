@@ -42,6 +42,19 @@ mount -t devtmpfs dev /dev 2>/dev/null
 mount -t virtiofs capyfs /mnt/host 2>/dev/null
 mount -t cgroup2 none /sys/fs/cgroup 2>/dev/null || echo "capybara: cgroup2 mount failed"
 
+# The host home is shared a second time and mounted at its own absolute path, so
+# a bind mount such as "./database:/app/database" resolves to the real files
+# instead of an empty directory Docker would create.
+home=$(tr ' ' '\n' < /proc/cmdline 2>/dev/null | sed -n 's/^capyhome=//p' | head -1)
+if [ -n "$home" ]; then
+    mkdir -p "$home"
+    if mount -t virtiofs home "$home" 2>/dev/null; then
+        echo "capybara: host home mounted at $home"
+    else
+        echo "capybara: host home mount failed"
+    fi
+fi
+
 echo "capybara: alpine userspace up"
 ip link set eth0 up 2>/dev/null
 udhcpc -i eth0 -q -n -t 8 >/dev/null 2>&1

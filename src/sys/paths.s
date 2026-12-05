@@ -36,6 +36,13 @@ _capy_paths_init:
     bl      _cb_strlen
     mov     x20, x0                 // home length
 
+    // keep the bare home too: the guest mounts it at the same absolute path
+    adrp    x0, _capy_user_home@PAGE
+    add     x0, x0, _capy_user_home@PAGEOFF
+    mov     x1, x19
+    mov     x2, #CAPY_HOME_MAX
+    bl      _cb_strlcpy
+
     // home + "/.capybara" + NUL has to fit
     adrp    x9, _capy_dir@PAGE
     add     x9, x9, _capy_dir@PAGEOFF
@@ -224,6 +231,8 @@ L_err_long_home:    .asciz "HOME is too long"
 .p2align 4
 .globl  _capy_dir
 _capy_dir:          .space CAPY_HOME_MAX
+.globl  _capy_user_home
+_capy_user_home: .space CAPY_HOME_MAX
 .globl  _capy_docker_sock
 _capy_docker_sock:  .space CAPY_HOME_MAX
 .globl  _capy_control_sock
