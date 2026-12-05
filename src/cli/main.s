@@ -222,14 +222,10 @@ _main:
     sub     w21, w21, #1
     cbnz    w21, 1b
 2:
-    // hand the docker context back before leaving, so other docker work on
-    // this machine keeps working
-    bl      _capy_context_release
-    cbnz    w0, 4f
-    mov     w0, #MSG_CONTEXT_BACK
-    bl      _capy_msg
-    bl      _cb_note
-4:
+    // The context stays on capybara after stop. Handing it back to "default"
+    // points docker at /var/run/docker.sock, which does not exist on macOS, so
+    // every docker command then fails with a confusing missing-socket error.
+    // Colima behaves the same way; `docker context use default` undoes it.
     mov     w0, #MSG_STOPPED
     bl      _capy_msg
     bl      _cb_note

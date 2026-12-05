@@ -126,7 +126,12 @@ _capy_context_setup:
     ret
 
 // int capy_context_release(void)
-// Hands the docker context back on stop. Leaving it pointed at a socket that no
+// Selects the "default" docker context. Not called by stop: on macOS default
+// points at /var/run/docker.sock, which does not exist, so handing the context
+// back turns every docker command into a confusing missing-socket error. The
+// context stays on capybara after stop, like Colima; switching back is one
+// `docker context use default` away.
+// Leaving it pointed at a socket that no
 // longer has a daemon behind it breaks `docker compose` for everything else on
 // the machine, which is a worse outcome than not having tried capybara.
 .globl  _capy_context_release
