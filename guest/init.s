@@ -15,11 +15,11 @@
 // that can carry a byte stream and it means a half-closed peer cannot wedge the
 // other direction.
 //
-// Deliberately absent: networking on the guest side. The proxy only needs
-// vsock, and configuring virtio-net without a DHCP client or a netlink
-// implementation would be a lot of code for something the control plane never
-// uses. If a workload needs egress, add a VZFileHandleNetworkDeviceAttachment
-// on the host side and a netlink bring-up here.
+// Networking is split on purpose. This init only loads the kernel modules:
+// vsock for the relay, and virtio-net with its failover dependencies so the
+// host's VZNATNetworkDeviceAttachment has a driver to bind to. Bringing eth0 up
+// is left to the distro userspace, which has a DHCP client; there is no netlink
+// code here.
 //
 // arm64 Linux syscall numbers used below, from asm-generic/unistd.h:
 //   mkdirat 34  mount 40  umount2 39  openat 56  close 57  read 63
@@ -111,8 +111,9 @@ _start:
 
     bl      mounts_init
 
-    // The test kernel carries vsock as modules. Without them socket(AF_VSOCK)
-    // fails and the relay never listens, so load them before trying.
+    // The test kernel carries vsock and virtio-net as modules. Without vsock
+    // the relay never listens; without virtio-net the guest sees only lo, no
+    // matter what the host attaches. Load them before trying either.
     LOADR   x0, s_mod_vsock
     bl      load_one
     mov     x19, x0
@@ -125,6 +126,10 @@ _start:
     bl      load_one
     mov     x19, x0
     cbnz    x0, 3f
+    // net_failover pulls in failover, so that one has to be resident first or
+    // virtio_net loads with unresolved symbols and never probes.
+    LOADR   x0, s_mod_failover
+    bl      load_one
     LOADR   x0, s_mod_netfail
     bl      load_one
     LOADR   x0, s_mod_net
@@ -551,9 +556,10 @@ s_boot:         .asciz "/etc/capybara-boot.sh"
 s_mod_vsock:    .asciz "/mods/vsock.ko"
 s_mod_common:   .asciz "/mods/vmw_vsock_virtio_transport_common.ko"
 s_mod_virtio:   .asciz "/mods/vmw_vsock_virtio_transport.ko"
+s_mod_failover: .asciz "/mods/failover.ko"
 s_mod_netfail:  .asciz "/mods/net_failover.ko"
 s_mod_net:      .asciz "/mods/virtio_net.ko"
-s_mod_ok:       .ascii "capybara guest init: vsock modules loaded\n"
+s_mod_ok:       .ascii "capybara guest init: vsock and net modules loaded\n"
 s_mod_ok_end:
 s_mod_f1:       .ascii "1"
 s_mod_f2:       .ascii "2"

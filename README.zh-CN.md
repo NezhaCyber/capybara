@@ -132,9 +132,24 @@ capybara guest init: starting
 capybara guest init: mounts done
 ```
 
-最后两行就是这个项目的 init 以 PID 1 跑在虚拟机里。它停在 `socket(AF_VSOCK)` 失败这一步：
-那个内核要么没有 vsock，要么把它做成了这个 initramfs 加载不了的模块。内核镜像里没有嵌入
-构建配置，所以究竟是哪一种，目前还没有确认。
+访客机把日志写进 `$HOME/.capybara/capybara.log`。它的 init 就是虚拟机里的 PID 1：
+
+```
+capybara guest init: starting
+capybara guest init: vsock and net modules loaded
+capybara guest init: mounts done
+capybara guest init: listening on vsock 2375
+```
+
+它从 `/mods` 里加载 vsock、virtio-net，以及后者依赖的 failover，然后 chroot 进
+Alpine 根文件系统，把启动交给 `/etc/capybara-boot.sh`。宿主机这边挂的是
+`VZNATNetworkDeviceAttachment`，所以发行版里的 DHCP 客户端能拿到地址 —— 控制台上
+是 `capybara: guest network 192.168.64.11/24` —— `apk` 也连得上镜像站。拉镜像要的
+就是这条出口。
+
+还差的是它上面那一段通道：即使中继已经在监听，`connectToPort:2375` 仍然返回
+`Connection reset by peer`，于是没有任何连接槽能变成 ACTIVE，`DOCKER_HOST` 现在
+还不通。这个 reset 不是这次引入的，是下一处要查的地方。
 
 `--kernel` 和 `--initrd` 仍然保留，用于指定自己的镜像。
 
@@ -173,7 +188,7 @@ src/vmm/        objc 运行时胶水、VZVirtualMachineConfiguration、block 字
 src/net/        kqueue 原语、环形缓冲区、连接表、数据泵
 src/sys/        mem/str、日志、路径、可变参数 libc 封装
 src/common/     结构体偏移与常量
-guest/init.s    Linux arm64 PID 1：挂载、vsock 监听、中继
+guest/init.s    Linux arm64 PID 1：模块、挂载、chroot、vsock 中继
 docs/           markdown 源文件与生成的站点
 packaging/      安装脚本与 Homebrew formula
 tools/          站点生成器、终端录制与图片渲染

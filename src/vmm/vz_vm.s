@@ -435,6 +435,35 @@ _capy_vz_start:
     add     x1, x1, L_sel_setsockets@PAGEOFF
     bl      _capy_call1
 
+    // network: NAT, so the guest gets DHCP and a route to a registry with no
+    // host-side setup and no bridged interface to configure. Without this the
+    // guest sees only lo, and no image can ever be pulled.
+    adrp    x0, L_cls_nat@PAGE
+    add     x0, x0, L_cls_nat@PAGEOFF
+    bl      _capy_alloc_init
+    cbz     x0, .Lvz_nomem
+    mov     x22, x0
+
+    adrp    x0, L_cls_netcfg@PAGE
+    add     x0, x0, L_cls_netcfg@PAGEOFF
+    bl      _capy_alloc_init
+    cbz     x0, .Lvz_nomem
+    mov     x23, x0
+
+    mov     x0, x23
+    adrp    x1, L_sel_setattach@PAGE
+    add     x1, x1, L_sel_setattach@PAGEOFF
+    mov     x2, x22
+    bl      _capy_call1
+
+    mov     x0, x23
+    bl      _capy_nsarray1
+    mov     x2, x0
+    mov     x0, x19
+    adrp    x1, L_sel_setnet@PAGE
+    add     x1, x1, L_sel_setnet@PAGEOFF
+    bl      _capy_call1
+
     // validate
     str     xzr, [sp, #80]
     mov     x0, x19

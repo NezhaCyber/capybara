@@ -100,14 +100,35 @@ Linking it needs an ELF linker. Apple ships `ld64`, which cannot, so `make
 guest` looks for `ld.lld` on `PATH` and skips with a note if it is not there.
 With lld installed it produces a static `-nostdlib -e _start` binary.
 
-Packaging that into an initramfs is not automated here. The layout the init
-expects:
+Packaging is `tools/mkinitramfs.py`: it writes the newc archive itself and gzips
+it, so the guest image is built on the same machine as the host binary with no
+container involved. The layout the init expects:
 
 ```
 /init            the linked guest binary
+/mods            kernel modules it loads: vsock, virtio-net, failover
 /proc /sys /dev  empty directories, mounted at boot
 /mnt/host        virtiofs mountpoint for the host share
+/rootfs          distro rootfs; the init chroots here and runs /etc/capybara-boot.sh
 ```
+
+```
+tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
+    --dirs /proc /sys /dev /mnt/host mods \
+    --file build/guest/init:/init \
+    --tree <distro-rootfs>:/rootfs \
+    --tree <modules>:/mods
+```
+
+Two details that cost an afternoon each if they are wrong:
+
+* `/mods` has to match the kernel exactly. A raw `Image` from a newer
+  `linux-image-*` package accepts the file and then refuses the load on vermagic,
+  and from the console that looks like a kernel with no vsock at all: the guest
+  keeps `lo` and the relay never listens.
+* the archive needs a `mods` directory entry, not just `mods/foo.ko`. Without the
+  parent name the kernel cannot create the file, and the init prints `EE7` —
+  `E` plus its openat sentinel, 999 & 0xff. Give `--dirs` the name as well.
 
 ## Documentation site
 

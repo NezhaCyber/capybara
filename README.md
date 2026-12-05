@@ -133,15 +133,28 @@ capybara: no guest image yet, downloading it from the release (about 36 MiB, onc
 capybara: daemon up
 capybara: guest is running
 capybara: next: export DOCKER_HOST=unix:///Users/you/.capybara/docker.sock
-
-capybara guest init: starting
-capybara guest init: mounts done
 ```
 
-That last pair is this project's init running as PID 1 inside the VM. It stops
-because `socket(AF_VSOCK)` fails on the test kernel — vsock is either absent from
-that kernel or present as a module this initramfs cannot load. The kernel image
-embeds no build config, so which one it is has not been established yet.
+The guest logs to `$HOME/.capybara/capybara.log`. Its init is PID 1 in the VM:
+
+```
+capybara guest init: starting
+capybara guest init: vsock and net modules loaded
+capybara guest init: mounts done
+capybara guest init: listening on vsock 2375
+```
+
+It loads vsock, virtio-net and the failover module the latter depends on out of
+`/mods`, then chroots into the Alpine rootfs and hands the boot to
+`/etc/capybara-boot.sh`. The host attaches `VZNATNetworkDeviceAttachment`, so the
+distro's DHCP client gets a lease — `capybara: guest network 192.168.64.11/24` on
+the console — and `apk` can reach a mirror. That egress is what a registry pull
+needs.
+
+What still does not work is the channel above it: `connectToPort:2375` returns
+`Connection reset by peer` even while the relay is listening, so no slot becomes
+ACTIVE and `DOCKER_HOST` does not answer. That reset is not new; it is what the
+next change has to chase.
 
 `--kernel` and `--initrd` still exist for pointing at your own images.
 
@@ -182,7 +195,7 @@ src/vmm/        objc runtime glue, VZVirtualMachineConfiguration, block literals
 src/net/        kqueue primitives, rings, connection table, the pump
 src/sys/        mem/str, logging, paths, variadic libc shims
 src/common/     struct offsets and constants
-guest/init.s    Linux arm64 PID 1: mounts, vsock listener, relay
+guest/init.s    Linux arm64 PID 1: modules, mounts, chroot, vsock relay
 docs/           markdown sources and the generated site
 packaging/      install script and the Homebrew formula
 tools/          site generator, terminal capture and image renderer

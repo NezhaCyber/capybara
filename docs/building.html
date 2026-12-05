@@ -91,10 +91,22 @@ make install    # /usr/local/bin/capybara</code></pre>
 <p><code>guest/init.s</code> targets <code>aarch64-unknown-linux-gnu</code> and assembles with the same clang:</p>
 <pre><code>make guest-obj     # build/guest/init.o, ELF 64-bit LSB relocatable ARM aarch64</code></pre>
 <p>Linking it needs an ELF linker. Apple ships <code>ld64</code>, which cannot, so <code>make guest</code> looks for <code>ld.lld</code> on <code>PATH</code> and skips with a note if it is not there. With lld installed it produces a static <code>-nostdlib -e _start</code> binary.</p>
-<p>Packaging that into an initramfs is not automated here. The layout the init expects:</p>
+<p>Packaging is <code>tools/mkinitramfs.py</code>: it writes the newc archive itself and gzips it, so the guest image is built on the same machine as the host binary with no container involved. The layout the init expects:</p>
 <pre><code>/init            the linked guest binary
+/mods            kernel modules it loads: vsock, virtio-net, failover
 /proc /sys /dev  empty directories, mounted at boot
-/mnt/host        virtiofs mountpoint for the host share</code></pre>
+/mnt/host        virtiofs mountpoint for the host share
+/rootfs          distro rootfs; the init chroots here and runs /etc/capybara-boot.sh</code></pre>
+<pre><code>tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
+    --dirs /proc /sys /dev /mnt/host mods \
+    --file build/guest/init:/init \
+    --tree &lt;distro-rootfs&gt;:/rootfs \
+    --tree &lt;modules&gt;:/mods</code></pre>
+<p>Two details that cost an afternoon each if they are wrong:</p>
+<ul><li><code>/mods</code> has to match the kernel exactly. A raw <code>Image</code> from a newer</li></ul>
+<p><code>linux-image-*</code> package accepts the file and then refuses the load on vermagic, and from the console that looks like a kernel with no vsock at all: the guest keeps <code>lo</code> and the relay never listens.</p>
+<ul><li>the archive needs a <code>mods</code> directory entry, not just <code>mods/foo.ko</code>. Without the</li></ul>
+<p>parent name the kernel cannot create the file, and the init prints <code>EE7</code> — <code>E</code> plus its openat sentinel, 999 &amp; 0xff. Give <code>--dirs</code> the name as well.</p>
 <h2 id="documentation-site">Documentation site</h2>
 <p><code>docs/index.html</code> and the five pages beside it are generated from the markdown by <code>tools/build_site.py</code> and committed, so the site is readable straight out of a clone and GitHub Pages can serve it from <code>/docs</code> with no action beyond picking that folder. <code>docs/.nojekyll</code> stops Jekyll from touching the assets.</p>
 <p>The generator is deliberately small and dependency-free: it understands the markdown this repository uses and nothing else. Two details that matter:</p>
