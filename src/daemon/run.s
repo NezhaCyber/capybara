@@ -131,9 +131,10 @@ _capy_daemon_run:
 
 .Lrun_shutdown:
     mov     w22, w21
-    bl      _capy_vz_stop
 
-    // listeners and the control socket go away with us
+    // Stop answering before the guest-exit wait, not after it. The wait can
+    // take two seconds, and a status that connects meanwhile would sit on a
+    // socket nobody is serving until the process is gone.
     adrp    x9, _capy_control_sock@PAGE
     add     x9, x9, _capy_control_sock@PAGEOFF
     mov     x0, x9
@@ -142,6 +143,10 @@ _capy_daemon_run:
     add     x9, x9, _capy_docker_sock@PAGEOFF
     mov     x0, x9
     bl      _unlink
+
+    bl      _capy_vz_stop
+
+    // the pid file is what tells a following start that this process is gone
     bl      _capy_pid_remove
 
     adrp    x9, L_run_stopped@PAGE
@@ -173,10 +178,10 @@ _capy_daemon_run:
 
 .section __TEXT,__const
 .p2align 3
-L_run_ready:    .asciz "state :: daemon up"
-L_run_stopped:  .asciz "state :: stopped"
+L_run_ready:    .asciz "daemon up"
+L_run_stopped:  .asciz "stopped"
 L_run_fail:     .asciz "cannot create listening sockets"
-L_run_novm:     .asciz "state :: VM start skipped (--no-vm)"
+L_run_novm:     .asciz "VM start skipped (--no-vm)"
 
 .bss
 .p2align 4

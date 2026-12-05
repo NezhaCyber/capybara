@@ -47,6 +47,7 @@
 .equ C_VSOCK,           4
 .equ C_STATE,           8
 .equ CS_DEAD,           3
+.equ C_RETRIES,         40              // see the slot layout in net/proxy.s
 
 .text
 
@@ -729,47 +730,81 @@ _capy_vz_start:
 .globl  _capy_vz_stop
 .p2align 2
 _capy_vz_stop:
-    stp     x29, x30, [sp, #-48]!
+    stp     x29, x30, [sp, #-64]!
     mov     x29, sp
-    str     x19, [sp, #16]
+    stp     x19, x20, [sp, #16]
 
     adrp    x9, _capy_vm@PAGE
     add     x9, x9, _capy_vm@PAGEOFF
     ldr     x19, [x9]
-    cbz     x19, 9f
+    cbz     x19, .Lvzst_out
 
+    // VZ raises "Invalid virtual machine state transition" when asked to stop
+    // while the start completion is still pending, so let a machine that is
+    // still starting settle first. It lands on RUNNING or FAILED within the
+    // boot handshake; if it never does, skip the request and let process exit
+    // tear the VM down rather than raise.
+    mov     w20, #200                   // 200 x 5 ms
+.Lvzst_settle:
     adrp    x9, _capy_vm_state@PAGE
     add     x9, x9, _capy_vm_state@PAGEOFF
+    ldr     w10, [x9]
+    cmp     w10, #VM_STATE_STARTING
+    b.ne    .Lvzst_ready
+    mov     w0, #5000
+    bl      _usleep
+    subs    w20, w20, #1
+    b.ne    .Lvzst_settle
+
+.Lvzst_ready:
+    adrp    x9, _capy_vm_state@PAGE
+    add     x9, x9, _capy_vm_state@PAGEOFF
+    ldr     w10, [x9]
+    cmp     w10, #VM_STATE_STARTING
+    b.eq    .Lvzst_done                 // never settled: no request to make
+    cmp     w10, #VM_STATE_FAILED
+    b.eq    .Lvzst_done                 // it never ran
+    cmp     w10, #VM_STATE_STOPPED
+    b.eq    .Lvzst_done
+    cmp     w10, #VM_STATE_STOPPING
+    b.eq    .Lvzst_wait                 // already asked
     mov     w10, #VM_STATE_STOPPING
     str     w10, [x9]
 
     adrp    x9, _capy_vm_queue@PAGE
     add     x9, x9, _capy_vm_queue@PAGEOFF
     ldr     x0, [x9]
-    cbz     x0, 2f
+    cbz     x0, .Lvzst_wait
     adrp    x1, _capy_block_stopper@PAGE
     add     x1, x1, _capy_block_stopper@PAGEOFF
     bl      _dispatch_async
-2:
 
-    mov     w19, #40
-1:  adrp    x9, _capy_vm_state@PAGE
+.Lvzst_wait:
+    // 5 ms steps, 2 s ceiling: the guest usually exits well inside that, and
+    // the old 50 ms quantum was the floor on how fast `stop` could return.
+    mov     w20, #400
+.Lvzst_poll:
+    adrp    x9, _capy_vm_state@PAGE
     add     x9, x9, _capy_vm_state@PAGEOFF
     ldr     w10, [x9]
     cmp     w10, #VM_STATE_STOPPED
-    b.eq    9f
-    mov     w0, #50000
+    b.eq    .Lvzst_done
+    cmp     w10, #VM_STATE_FAILED
+    b.eq    .Lvzst_done
+    mov     w0, #5000
     bl      _usleep
-    sub     w19, w19, #1
-    cbnz    w19, 1b
+    subs    w20, w20, #1
+    b.ne    .Lvzst_poll
 
-9:  adrp    x9, _capy_vm_state@PAGE
+.Lvzst_done:
+    adrp    x9, _capy_vm_state@PAGE
     add     x9, x9, _capy_vm_state@PAGEOFF
     mov     w10, #VM_STATE_STOPPED
     str     w10, [x9]
 
-    ldr     x19, [sp, #16]
-    ldp     x29, x30, [sp], #48
+.Lvzst_out:
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
     ret
 
 // void capy_vz_connect_vsock(int slot /w0/)
@@ -995,8 +1030,64 @@ _capy_on_vsock_connect:
 
     cbz     x21, .Lvsc_ok
 
-    // The guest refused or the device went away. Close the client side so the
-    // Docker CLI sees a clean EOF instead of a stall.
+    // The guest refused or the device went away. If the machine is still
+    // booting, keep the client queued and try again; a docker command issued
+    // right after `capybara start` then waits for the engine instead of
+    // failing with EOF. A failed VM closes the client as before.
+    adrp    x9, _capy_vm_state@PAGE
+    add     x9, x9, _capy_vm_state@PAGEOFF
+    ldr     w9, [x9]
+    cmp     w9, #VM_STATE_FAILED
+    b.eq    .Lvsc_refuse
+
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    adrp    x1, _capy_dir@PAGE
+    add     x1, x1, _capy_dir@PAGEOFF
+    mov     x2, #CAPY_HOME_MAX
+    bl      _cb_strlcpy
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    adrp    x1, L_marker_suffix@PAGE
+    add     x1, x1, L_marker_suffix@PAGEOFF
+    mov     x2, #CAPY_HOME_MAX
+    bl      _capy_append
+    adrp    x0, _capy_marker_path@PAGE
+    add     x0, x0, _capy_marker_path@PAGEOFF
+    mov     w1, #0
+    bl      _access
+    cbz     w0, .Lvsc_refuse
+
+    // Cap the wait. A guest that never reaches the engine (panicked kernel, no
+    // userspace) must fail the docker client like a broken backend instead of
+    // holding it open forever; 300 x 300 ms is 90 s, well past a cold boot.
+    mov     w0, w19
+    bl      _capy_conn_at
+    ldr     w9, [x0, #C_RETRIES]
+    add     w9, w9, #1
+    str     w9, [x0, #C_RETRIES]
+    cmp     w9, #300
+    b.hi    .Lvsc_refuse
+
+    // retry this slot's connection in 300 ms
+    adrp    x0, L_dbg_retry@PAGE
+    add     x0, x0, L_dbg_retry@PAGEOFF
+    bl      _cb_debug
+    mov     w0, #0
+    movz    w1, #0xa300
+    movk    w1, #0x11e1, lsl #16         // 300 ms in nanoseconds
+    bl      _dispatch_time
+    adrp    x9, _capy_vm_queue@PAGE
+    add     x9, x9, _capy_vm_queue@PAGEOFF
+    ldr     x1, [x9]
+    lsl     x9, x19, #5
+    adrp    x2, _capy_connect_blocks@PAGE
+    add     x2, x2, _capy_connect_blocks@PAGEOFF
+    add     x2, x2, x9
+    bl      _dispatch_after
+    b       .Lvsc_wake
+
+.Lvsc_refuse:
     adrp    x0, L_err_connect@PAGE
     add     x0, x0, L_err_connect@PAGEOFF
     bl      _cb_debug
@@ -1122,12 +1213,17 @@ L_err_alloc:       .asciz "could not build the VM configuration"
 L_err_invalid:     .asciz "VM configuration rejected"
 L_err_boot:        .asciz "guest failed to boot"
 L_err_connect:     .asciz "vsock connection to the guest failed"
-L_vm_running:      .asciz "state :: guest running"
+L_marker_suffix:  .asciz "/engine-ready"
+L_dbg_retry:      .asciz "guest still booting, retrying the vsock connect"
+L_vm_running:      .asciz "guest running"
 
 .bss
 .p2align 4
 .globl  _capy_cmdline_buf
 _capy_cmdline_buf: .space CAPY_CMDLINE_MAX
+.p2align 4
+.globl  _capy_marker_path
+_capy_marker_path: .space CAPY_HOME_MAX
 .p2align 4
 .globl  _capy_vm
 _capy_vm:           .space 8

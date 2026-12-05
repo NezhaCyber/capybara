@@ -13,9 +13,10 @@
 .globl  _main
 .p2align 2
 _main:
-    stp     x29, x30, [sp, #-64]!
+    stp     x29, x30, [sp, #-96]!
     mov     x29, sp
     stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
 
     mov     w19, w0                     // argc
     mov     x20, x1                     // argv
@@ -38,6 +39,12 @@ _main:
 
     ldr     x0, [x20, #8]
     mov     x19, x0                     // verb
+
+    // The banner remembers the verb so a shared early exit can still name the
+    // command it was running.
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    str     x19, [x9]
 
     adrp    x1, L_v_help@PAGE
     add     x1, x1, L_v_help@PAGEOFF
@@ -114,9 +121,11 @@ _main:
 
     mov     w0, #MSG_UNKNOWN
     bl      _capy_msg
-    bl      _cb_puts_err
-    mov     x0, x19
-    bl      _cb_line
+    mov     x1, x19
+    bl      _cb_fail2
+    mov     w0, #MSG_TRY_HELP
+    bl      _capy_msg
+    bl      _cb_info_err
     mov     w0, #2
     b       .Lexit
 
@@ -144,12 +153,21 @@ _main:
 .Lcmd_status:
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
+
+    // Ask first, print second: a daemon that leaves mid-question has to read
+    // as "not running", not as an empty table under a banner.
     adrp    x0, L_verb_status@PAGE
     add     x0, x0, L_verb_status@PAGEOFF
     adrp    x1, _capy_pretty_buf@PAGE
     add     x1, x1, _capy_pretty_buf@PAGEOFF
     mov     x2, #CAPY_BUF_BYTES
     bl      _capy_ctl_capture
+    cbnz    w0, .Lnot_running
+
+    adrp    x0, L_v_status@PAGE
+    add     x0, x0, L_v_status@PAGEOFF
+    bl      _cb_title_out
+
     adrp    x0, _capy_pretty_buf@PAGE
     add     x0, x0, _capy_pretty_buf@PAGEOFF
     bl      _cb_strlen
@@ -163,12 +181,21 @@ _main:
 .Lcmd_ps:
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
+
+    // Ask first, print second: a daemon that leaves mid-question has to read
+    // as "not running", not as an empty table under a banner.
     adrp    x0, L_verb_ps@PAGE
     add     x0, x0, L_verb_ps@PAGEOFF
     adrp    x1, _capy_pretty_buf@PAGE
     add     x1, x1, _capy_pretty_buf@PAGEOFF
     mov     x2, #CAPY_BUF_BYTES
     bl      _capy_ctl_capture
+    cbnz    w0, .Lnot_running
+
+    adrp    x0, L_v_ps@PAGE
+    add     x0, x0, L_v_ps@PAGEOFF
+    bl      _cb_title_out
+
     adrp    x0, _capy_pretty_buf@PAGE
     add     x0, x0, _capy_pretty_buf@PAGEOFF
     bl      _cb_strlen
@@ -180,14 +207,30 @@ _main:
     b       .Lexit
 
 .Lcmd_stat:
+    // --stat is an accepted spelling of stat, but the banner says "stat".
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    adrp    x10, L_v_stat@PAGE
+    add     x10, x10, L_v_stat@PAGEOFF
+    str     x10, [x9]
+
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
+
+    // Ask first, print second: a daemon that leaves mid-question has to read
+    // as "not running", not as an empty table under a banner.
     adrp    x0, L_verb_stat@PAGE
     add     x0, x0, L_verb_stat@PAGEOFF
     adrp    x1, _capy_pretty_buf@PAGE
     add     x1, x1, _capy_pretty_buf@PAGEOFF
     mov     x2, #CAPY_BUF_BYTES
     bl      _capy_ctl_capture
+    cbnz    w0, .Lnot_running
+
+    adrp    x0, L_v_stat@PAGE
+    add     x0, x0, L_v_stat@PAGEOFF
+    bl      _cb_title_out
+
     adrp    x0, _capy_pretty_buf@PAGE
     add     x0, x0, _capy_pretty_buf@PAGEOFF
     bl      _cb_strlen
@@ -199,9 +242,15 @@ _main:
     b       .Lexit
 
 .Lnot_running:
+    // Nothing answered on the control socket, so the whole answer is an error:
+    // banner and reason both go to stderr, and stdout stays empty.
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    ldr     x0, [x9]
+    bl      _cb_title_err
     mov     w0, #MSG_DOWN
     bl      _capy_msg
-    bl      _cb_puts_err
+    bl      _cb_fail
     mov     w0, #1
     b       .Lexit
 
@@ -209,27 +258,40 @@ _main:
     bl      _capy_ctl_probe
     cbz     w0, .Lnot_running
 
+    // Say what is happening before the wait: an empty terminal is what makes a
+    // 150 ms VM shutdown feel slow.
+    adrp    x0, L_v_stop@PAGE
+    add     x0, x0, L_v_stop@PAGEOFF
+    bl      _cb_title_out
+
+    // STOP, without echoing the daemon's bare "ok" to the terminal.
     adrp    x0, L_verb_stop@PAGE
     add     x0, x0, L_verb_stop@PAGEOFF
-    bl      _capy_ctl
+    adrp    x1, _capy_pretty_buf@PAGE
+    add     x1, x1, _capy_pretty_buf@PAGEOFF
+    mov     x2, #CAPY_BUF_BYTES
+    bl      _capy_ctl_capture
 
-    // the daemon unlinks its pid file on the way out; give it a moment
-    mov     w21, #40
+    // The daemon unlinks its pid file on the way out. Poll at millisecond
+    // resolution, so a quick stop reads as instant, and give up after 400 ms
+    // rather than hanging the terminal on a guest that refuses to power off.
+    mov     w21, #400
 1:  bl      _capy_pid_check
     cbz     w0, 2f
-    mov     w0, #50000
+    mov     w0, #1000
     bl      _usleep
-    sub     w21, w21, #1
-    cbnz    w21, 1b
-2:
-    // The context stays on capybara after stop. Handing it back to "default"
-    // points docker at /var/run/docker.sock, which does not exist on macOS, so
-    // every docker command then fails with a confusing missing-socket error.
-    // Colima behaves the same way; `docker context use default` undoes it.
-    mov     w0, #MSG_STOPPED
+    subs    w21, w21, #1
+    b.ne    1b
+
+    mov     w0, #MSG_STOPPING
     bl      _capy_msg
-    bl      _cb_note
-    mov     w0, #0
+    bl      _cb_info
+    b       3f
+
+2:  mov     w0, #MSG_STOPPED
+    bl      _capy_msg
+    bl      _cb_ok
+3:  mov     w0, #0
     b       .Lexit
 
 .Lcmd_selftest:
@@ -254,8 +316,45 @@ _main:
 
 .Lcmd_start:
     bl      _capy_pid_check
-    cbnz    w0, .Lstart_running
+    cbz     w0, .Lstart_fresh
 
+    // A pid file on its own is not proof the daemon is up. `stop` returns once
+    // the guest has been asked to exit, and the daemon keeps its control socket
+    // until that finishes. So ask what state it is in: a daemon on its way out
+    // disappears shortly, and starting over it would put two VMs on the same
+    // disk image. Three seconds is the daemon's own ceiling on a guest exit.
+    mov     w21, #1500                  // 1500 x 2 ms
+1:  bl      _capy_ctl_probe
+    cbz     w0, .Lstart_wait
+    adrp    x0, L_verb_status@PAGE
+    add     x0, x0, L_verb_status@PAGEOFF
+    adrp    x1, _capy_pretty_buf@PAGE
+    add     x1, x1, _capy_pretty_buf@PAGEOFF
+    mov     x2, #CAPY_BUF_BYTES
+    bl      _capy_ctl_capture
+    cbnz    w0, .Lstart_wait            // died mid-query: it is going away
+    adrp    x9, _capy_pretty_buf@PAGE
+    add     x9, x9, _capy_pretty_buf@PAGEOFF
+    ldrb    w10, [x9, #6]               // "state=<value>"
+    ldrb    w11, [x9, #7]
+    ldrb    w12, [x9, #8]
+    cmp     w10, #'s'
+    b.ne    .Lstart_running
+    cmp     w11, #'t'
+    b.ne    .Lstart_running
+    cmp     w12, #'o'                   // stopping or stopped
+    b.ne    .Lstart_running
+
+.Lstart_wait:
+    mov     w0, #2000
+    bl      _usleep
+    bl      _capy_pid_check
+    cbz     w0, .Lstart_fresh
+    subs    w21, w21, #1
+    b.ne    1b
+    b       .Lstart_running
+
+.Lstart_fresh:
     bl      _capy_config_from_argv
 
     // No kernel and no --kernel flag means a first run: fetch the guest image
@@ -352,61 +451,71 @@ _main:
     add     x0, x0, _capy_ready_path@PAGEOFF
     bl      _unlink
 
-    mov     w0, #40
+    // The daemon binds the control socket before it touches the VM, so this is
+    // a few milliseconds; 1 ms steps keep `start` from paying a 50 ms sleep for
+    // the daemon's fork+exec.
+    mov     w0, #1000
     bl      _capy_wait_ready
     cbz     w0, .Lstart_slow
 
-    // Ask whether the guest actually came up. Reporting "started" while the VM
-    // failed is the least useful thing a start command can do.
-    mov     w19, #60                    // 60 x 250ms
+    // Give the VM a short moment to refuse outright (bad kernel, no
+    // entitlement -- those come back in tens of milliseconds). Anything slower
+    // than that is booting, and the daemon keeps going after this process is
+    // gone.
+    mov     w19, #4                     // 4 x 10 ms
 .Lstart_poll:
     adrp    x0, L_verb_ready@PAGE
     add     x0, x0, L_verb_ready@PAGEOFF
-    add     x1, sp, #32
+    add     x1, sp, #48
     mov     x2, #16
     bl      _capy_ctl_capture
     cbz     w0, 1f
     b       .Lstart_report              // cannot ask; do not claim more than we know
-1:  add     x9, sp, #32
+1:  add     x9, sp, #48
     ldrb    w10, [x9]
     cmp     w10, #'o'
     b.eq    .Lstart_report
     cmp     w10, #'f'
     b.eq    .Lstart_guest_failed
-    movz    w0, #0xd090
-    movk    w0, #0x3, lsl #16           // 250000 us
+    mov     w0, #10000                  // 10 ms
     bl      _usleep
     subs    w19, w19, #1
     b.ne    .Lstart_poll
     b       .Lstart_report
 
 .Lstart_guest_failed:
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    ldr     x0, [x9]
+    bl      _cb_title_err
     mov     w0, #MSG_GUEST_FAILED
     bl      _capy_msg
-    bl      _cb_note
-    adrp    x0, _capy_log_file@PAGE
-    add     x0, x0, _capy_log_file@PAGEOFF
-    bl      _cb_line
+    bl      _cb_fail
+    mov     w0, #MSG_LOG_LINE
+    bl      _capy_msg
+    adrp    x1, _capy_log_file@PAGE
+    add     x1, x1, _capy_log_file@PAGEOFF
+    bl      _cb_info2_err
     mov     w0, #1
     b       .Lexit
 
 .Lstart_report:
+    // The daemon is up. Everything after this is the guest booting in the
+    // background, so there is nothing left to wait for.
+    adrp    x0, L_v_start@PAGE
+    add     x0, x0, L_v_start@PAGEOFF
+    bl      _cb_title_out
 
     mov     w0, w21
     sxtw    x0, w0
-    add     x1, sp, #32
+    add     x1, sp, #48
     bl      _cb_utoa
-    mov     x19, x0                     // digit count
-
+    add     x9, sp, #48
+    strb    wzr, [x9, x0]               // utoa does not terminate
     mov     w0, #MSG_STARTED
     bl      _capy_msg
-    bl      _cb_out
-    add     x0, sp, #32
-    mov     x1, x19
-    bl      _cb_out_n
-    adrp    x0, L_nl@PAGE
-    add     x0, x0, L_nl@PAGEOFF
-    bl      _cb_out
+    add     x1, sp, #48
+    bl      _cb_ok2
 
     // --no-vm has no guest to wait for.
     adrp    x9, _capy_no_vm@PAGE
@@ -414,102 +523,78 @@ _main:
     ldr     w9, [x9]
     cbnz    w9, 6f
 
-    // Say what is happening: first start provisions the disk and installs the
-    // engine, which is visibly slower than a warm boot.
-    mov     w0, #MSG_WAITING
-    bl      _capy_msg
-    bl      _cb_note
-
-    // Probe at once; the probe is a file test, so it cannot block. No spinner:
-    // a fast boot says nothing extra, and a slow one prints genuine stages
-    // instead of dots that make a short wait look like a build.
-    mov     w19, #400                   // 400 x 250 ms, up to 100 s
-.Lstart_engine_poll:
-    adrp    x0, L_probe_engine@PAGE
-    add     x0, x0, L_probe_engine@PAGEOFF
-    bl      _system
-    cbz     w0, 5f
-    movz    w0, #0xd090
-    movk    w0, #0x3, lsl #16           // 250000 us
-    bl      _usleep
-
-    // 5 s in: still not up, so the guest is booting.
-    cmp     w19, #380
-    b.ne    2f
-    mov     w0, #MSG_BOOTING
-    bl      _capy_msg
-    bl      _cb_note
-    b       3f
-    // 15 s in: kernel is up, the engine is what is taking time.
-2:  cmp     w19, #340
-    b.ne    3f
-    mov     w0, #MSG_STARTING_ENGINE
-    bl      _capy_msg
-    bl      _cb_note
-3:  subs    w19, w19, #1
-    b.ne    .Lstart_engine_poll
-
-    adrp    x0, L_nl@PAGE
-    add     x0, x0, L_nl@PAGEOFF
-    bl      _cb_out
-
-    mov     w0, #MSG_NO_ENGINE
-    bl      _capy_msg
-    bl      _cb_note
-    mov     w0, #MSG_LEFT_DEFAULT
-    bl      _capy_msg
-    bl      _cb_note
-    b       6f
-
-5:  adrp    x0, L_nl@PAGE
-    add     x0, x0, L_nl@PAGEOFF
-    bl      _cb_out
+    // Boot continues in the daemon, and the first docker command waits for the
+    // engine: the proxy retries its vsock connection while the guest is
+    // booting, so nothing fails with EOF.
     bl      _capy_context_setup
     cbnz    w0, 1f
     mov     w0, #MSG_CONTEXT
     bl      _capy_msg
-    bl      _cb_note
-    b       6f
-1:
-    mov     w0, #MSG_NEXT
+    bl      _cb_ok
+    b       2f
+1:  mov     w0, #MSG_NEXT
     bl      _capy_msg
     adrp    x1, _capy_docker_sock@PAGE
     add     x1, x1, _capy_docker_sock@PAGEOFF
-    bl      _cb_note2
+    bl      _cb_info2
+2:  mov     w0, #MSG_GUEST_BOOTING
+    bl      _capy_msg
+    bl      _cb_info
+    mov     w0, #MSG_LOG_LINE
+    bl      _capy_msg
+    adrp    x1, _capy_log_file@PAGE
+    add     x1, x1, _capy_log_file@PAGEOFF
+    bl      _cb_info2
 6:
     mov     w0, #0
     b       .Lexit
 
 .Lstart_slow:
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    ldr     x0, [x9]
+    bl      _cb_title_err
     mov     w0, #MSG_SLOW
     bl      _capy_msg
-    bl      _cb_puts_err
+    bl      _cb_fail
+    mov     w0, #MSG_LOG_LINE
+    bl      _capy_msg
+    adrp    x1, _capy_log_file@PAGE
+    add     x1, x1, _capy_log_file@PAGEOFF
+    bl      _cb_info2_err
     mov     w0, #1
     b       .Lexit
 
 .Lstart_running:
+    adrp    x0, L_v_start@PAGE
+    add     x0, x0, L_v_start@PAGEOFF
+    bl      _cb_title_out
     mov     w0, #MSG_UP
     bl      _capy_msg
-    bl      _cb_puts_err
+    bl      _cb_info
     mov     w0, #0
     b       .Lexit
 
 .Lstart_no_kernel:
+    adrp    x9, _capy_verb@PAGE
+    add     x9, x9, _capy_verb@PAGEOFF
+    ldr     x0, [x9]
+    bl      _cb_title_err
     mov     w0, #MSG_NOKERNEL
     bl      _capy_msg
-    bl      _cb_puts_err
-    adrp    x0, _capy_kernel_path@PAGE
-    add     x0, x0, _capy_kernel_path@PAGEOFF
-    bl      _cb_line
+    adrp    x1, _capy_kernel_path@PAGE
+    add     x1, x1, _capy_kernel_path@PAGEOFF
+    bl      _cb_fail2
     mov     w0, #MSG_KERNEL_HINT
     bl      _capy_msg
-    bl      _cb_note
+    bl      _cb_info_err
     mov     w0, #1
     b       .Lexit
 
 .Lexit:
+    ldp     x21, x22, [sp, #32]
     ldp     x19, x20, [sp, #16]
-    ldp     x29, x30, [sp], #64
+    ldp     x29, x30, [sp], #96
     ret
 
 // int capy_kernel_sane(const char *path /x0/)
@@ -743,23 +828,10 @@ L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
 L_version:      .asciz "capybara 0.1.6\n"
-L_msg_unknown:  .asciz "capybara: unknown command: "
-L_nl:           .asciz "\n"
-L_dot:          .asciz "."
-
-L_msg_down:     .asciz "capybara: daemon is not running\n"
-L_msg_up:       .asciz "capybara: daemon is already running\n"
-L_msg_slow:     .asciz "capybara: daemon did not come up; see ~/.capybara/capybara.log\n"
-L_msg_started:  .asciz "capybara: started, pid "
-L_msg_stopped:  .asciz "stopped"
-L_msg_nokernel: .asciz "capybara: no kernel image at "
-L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
-L_probe_engine: .asciz "test -f \"$HOME/.capybara/engine-ready\""
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
-
-L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
 
 .section __DATA,__bss
 .p2align 4
 _capy_ready_path: .space 1024
+.globl  _capy_verb
+_capy_verb:       .space 8

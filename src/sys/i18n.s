@@ -126,28 +126,17 @@ msg_en:
     .quad   L_en_slow
     .quad   L_en_started
     .quad   L_en_stopped
+    .quad   L_en_stopping
     .quad   L_en_nokernel
     .quad   L_en_hint
     .quad   L_en_unknown
+    .quad   L_en_try_help
     .quad   L_en_noinitrd
     .quad   L_en_next
     .quad   L_en_guest_failed
-    .quad   L_en_doctor
     .quad   L_en_context
-    .quad   L_en_noengine
-    .quad   L_en_ctxback
-    .quad   L_en_leftdefault
-    .quad   L_en_waiting
-    .quad   L_en_booting
-    .quad   L_en_starting_engine
-    .quad   L_en_noinitrd
-    .quad   L_en_next
-    .quad   L_en_guest_failed
-    .quad   L_en_doctor
-    .quad   L_en_context
-    .quad   L_en_noengine
-    .quad   L_en_ctxback
-    .quad   L_en_leftdefault
+    .quad   L_en_guest_booting
+    .quad   L_en_logline
 
 msg_zh:
     .quad   L_zh_help
@@ -156,28 +145,17 @@ msg_zh:
     .quad   L_zh_slow
     .quad   L_zh_started
     .quad   L_zh_stopped
+    .quad   L_zh_stopping
     .quad   L_zh_nokernel
     .quad   L_zh_hint
     .quad   L_zh_unknown
+    .quad   L_zh_try_help
     .quad   L_zh_noinitrd
     .quad   L_zh_next
     .quad   L_zh_guest_failed
-    .quad   L_zh_doctor
     .quad   L_zh_context
-    .quad   L_zh_noengine
-    .quad   L_zh_ctxback
-    .quad   L_zh_leftdefault
-    .quad   L_zh_waiting
-    .quad   L_zh_booting
-    .quad   L_zh_starting_engine
-    .quad   L_zh_noinitrd
-    .quad   L_zh_next
-    .quad   L_zh_guest_failed
-    .quad   L_zh_doctor
-    .quad   L_zh_context
-    .quad   L_zh_noengine
-    .quad   L_zh_ctxback
-    .quad   L_zh_leftdefault
+    .quad   L_zh_guest_booting
+    .quad   L_zh_logline
 
 .section __TEXT,__const
 .p2align 3
@@ -186,49 +164,43 @@ L_env_lc_messages:  .asciz "LC_MESSAGES"
 L_env_lang:         .asciz "LANG"
 
 L_en_help:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n──────────────────────────────────────────────────────\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
 
 L_zh_help:
-    .asciz "capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器\n\n用法: capybara <命令> [选项]\n\n命令:\n  start        启动虚拟机并开启套接字代理\n  stop         关闭虚拟机\n  status       查看虚拟机状态\n  ps           列出虚拟机\n  stat         内存、运行时长、连接数、路径\n  selftest     不启动虚拟机，直接跑代理自检\n  bench        推 16 MiB 过代理，报告 MiB/s\n  version      打印版本\n  help         显示这段帮助\n\nstart 选项:\n  --kernel PATH   arm64 Linux 内核镜像（默认 <目录>/vmlinuz）\n  --initrd PATH   initramfs（默认 <目录>/initramfs.cpio.gz）\n  --cpus N        vcpu 数量（默认 4）\n  --memory MB     访客机内存 MiB（默认 4096）\n  --foreground    不转入后台，日志输出到 stderr\n  --no-vm         只跑代理，不启动访客机（测试用）\n\nDocker CLI 连接 $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器\n────────────────────────────────────────────────────\n\n用法: capybara <命令> [选项]\n\n命令:\n  start        启动虚拟机并开启套接字代理\n  stop         关闭虚拟机\n  status       查看虚拟机状态\n  ps           列出虚拟机\n  stat         内存、运行时长、连接数、路径\n  selftest     不启动虚拟机，直接跑代理自检\n  bench        推 16 MiB 过代理，报告 MiB/s\n  version      打印版本\n  help         显示这段帮助\n\nstart 选项:\n  --kernel PATH   arm64 内核镜像（默认 <目录>/vmlinuz）\n  --initrd PATH   initramfs（默认 <目录>/initramfs.cpio.gz）\n  --cpus N        vcpu 数量（默认 4）\n  --memory MB     访客机内存 MiB（默认 4096）\n  --foreground    不转入后台，日志输出到 stderr\n  --no-vm         只跑代理，不启动访客机（测试用）\n\nDocker CLI 连接 $HOME/.capybara/docker.sock\n"
 
-L_en_down:      .asciz "capybara: daemon is not running\n"
-L_zh_down:      .asciz "capybara: 守护进程没有运行\n"
-L_en_up:        .asciz "capybara: daemon is already running\n"
-L_zh_up:        .asciz "capybara: 守护进程已经在运行\n"
-L_en_slow:      .asciz "capybara: daemon did not come up; see ~/.capybara/capybara.log\n"
-L_zh_slow:      .asciz "capybara: 守护进程没能起来，见 ~/.capybara/capybara.log\n"
-L_en_started:   .asciz "capybara: started, pid "
-L_zh_started:   .asciz "capybara: 已启动，pid "
-L_en_stopped:   .asciz "stopped"
-L_zh_stopped:   .asciz "已停止"
-L_en_nokernel:  .asciz "capybara: no kernel image at "
-L_zh_nokernel:  .asciz "capybara: 找不到内核镜像："
-L_en_hint:      .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
-L_zh_hint:      .asciz "需要一个 arm64 Image、EFI-stub 内核或 gzip 压缩包；用 --kernel PATH 指定"
-L_en_unknown:   .asciz "capybara: unknown command: "
-L_en_next:      .asciz "next: export DOCKER_HOST=unix://"
-L_zh_next:      .asciz "下一步：export DOCKER_HOST=unix://"
-L_en_guest_failed: .asciz "the guest did not start, so the docker socket has nothing behind it yet. Log:"
-L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有。日志："
-L_en_leftdefault: .asciz "docker context left on the one you had; nothing was switched"
-L_en_waiting: .asciz "waiting for the guest engine (first start provisions the disk)"
-L_en_booting: .asciz "guest booting"
-L_en_starting_engine: .asciz "starting the container engine"
-L_zh_leftdefault: .asciz "docker 上下文没有切换，还是你原来那个"
-L_zh_waiting: .asciz "正在等待访客机引擎（首次启动需要准备磁盘）"
-L_zh_booting: .asciz "访客机正在启动"
-L_zh_starting_engine: .asciz "正在启动容器引擎"
-L_en_ctxback:   .asciz "docker context: default (handed back so other docker work keeps working)"
-L_zh_ctxback:   .asciz "docker 上下文：default（已交还，免得影响你别的 docker 工作）"
-L_en_noengine:  .asciz "the docker socket is up but nothing answers behind it: the guest has no container engine yet, so docker compose will fail. See docs/compose.md"
-L_zh_noengine:  .asciz "docker 套接字起来了，但后面没有东西应答：访客机里还没有容器引擎，所以 docker compose 会失败。见 docs/compose.md"
-L_en_context:   .asciz "docker context: capybara"
-L_zh_context:   .asciz "docker 上下文：capybara"
-L_en_doctor:    .asciz "capybara doctor\n"
-L_zh_doctor:    .asciz "capybara doctor\n"
-L_en_noinitrd:  .asciz "no initramfs, so the guest has nothing to exec; it will boot a kernel and panic. There is no guest userspace yet -- see docs/comparison.md"
-L_zh_unknown:   .asciz "capybara: 未知命令："
-L_zh_noinitrd:  .asciz "没有 initramfs，访客机里没有可执行的东西，内核会起来然后 panic。访客机用户态还不存在 —— 见 docs/comparison.md"
+L_en_down:       .asciz "daemon is not running"
+L_zh_down:       .asciz "守护进程没有运行"
+L_en_up:         .asciz "daemon is already running"
+L_zh_up:         .asciz "守护进程已经在运行"
+L_en_slow:       .asciz "daemon did not come up"
+L_zh_slow:       .asciz "守护进程没能启动"
+L_en_started:    .asciz "started, pid "
+L_zh_started:    .asciz "已启动，pid "
+L_en_stopped:    .asciz "stopped"
+L_zh_stopped:    .asciz "已停止"
+L_en_stopping:   .asciz "stopping in the background"
+L_zh_stopping:   .asciz "正在后台停止"
+L_en_nokernel:   .asciz "no kernel image at "
+L_zh_nokernel:   .asciz "找不到内核镜像："
+L_en_hint:       .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
+L_zh_hint:       .asciz "需要一个 arm64 Image、EFI-stub 内核或 gzip 压缩包；用 --kernel PATH 指定"
+L_en_unknown:    .asciz "unknown command: "
+L_zh_unknown:    .asciz "未知命令："
+L_en_try_help:   .asciz "run `capybara help` to list the commands"
+L_zh_try_help:   .asciz "运行 `capybara help` 查看所有命令"
+L_en_noinitrd:   .asciz "no initramfs, so the guest has nothing to exec; it will boot a kernel and panic. There is no guest userspace yet -- see docs/comparison.md"
+L_zh_noinitrd:   .asciz "没有 initramfs，访客机里没有可执行的东西，内核会起来然后 panic。访客机用户态还不存在 —— 见 docs/comparison.md"
+L_en_next:       .asciz "next: export DOCKER_HOST=unix://"
+L_zh_next:       .asciz "下一步：export DOCKER_HOST=unix://"
+L_en_guest_failed: .asciz "the guest did not start, so the docker socket has nothing behind it yet"
+L_zh_guest_failed: .asciz "访客机没有起来，docker 套接字后面现在什么都没有"
+L_en_context:    .asciz "docker context: capybara"
+L_zh_context:    .asciz "docker 上下文：capybara"
+L_en_guest_booting: .asciz "guest booting in the background (first start provisions the disk)"
+L_zh_guest_booting: .asciz "访客机正在后台启动（首次启动会准备磁盘）"
+L_en_logline:    .asciz "log: "
+L_zh_logline:    .asciz "日志："
 
 // ---------------------------------------------------------------------------
 .bss

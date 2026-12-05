@@ -27,6 +27,7 @@
 .equ C_BYTES_A,     16              // uint64  client -> guest
 .equ C_BYTES_B,     24              // uint64  guest -> client
 .equ C_GEN,         32              // uint32  slot generation
+.equ C_RETRIES,     40              // uint32  vsock retries while booting
 .equ C_SIZE,        48
 
 .equ CS_FREE,       0
@@ -266,6 +267,7 @@ _capy_proxy_accept_docker:
     mov     w9, #CS_CONNECTING
     str     w9, [x0, #C_STATE]
     str     wzr, [x0, #C_FLAGS]
+    str     wzr, [x0, #C_RETRIES]
     stp     xzr, xzr, [x0, #C_BYTES_A]
 
     // client reads start now; early bytes queue in ring a and move as soon as
@@ -724,6 +726,7 @@ _capy_proxy_close:
     str     w9, [x19, #C_CLIENT]
     str     w9, [x19, #C_VSOCK]
     stp     wzr, wzr, [x19, #C_STATE]
+    str     wzr, [x19, #C_RETRIES]
     stp     xzr, xzr, [x19, #C_BYTES_A]
 
 9:  ldp     x19, x20, [sp, #16]

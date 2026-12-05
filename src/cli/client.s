@@ -222,8 +222,9 @@ _capy_ctl_capture:
     ret
 
 // int capy_wait_ready(int tries /w0/)
-// Polls the control socket every 50 ms. The daemon binds it before booting the
-// VM, so this is normally one or two iterations.
+// Polls the control socket every millisecond. The daemon binds it before
+// booting the VM, so this is normally two or three iterations and a start
+// command never pays a 50 ms frame just to notice its own daemon.
 .globl  _capy_wait_ready
 .p2align 2
 _capy_wait_ready:
@@ -235,7 +236,7 @@ _capy_wait_ready:
 1:  cbz     w19, 2f
     bl      _capy_ctl_probe
     cbnz    w0, 3f
-    mov     w0, #50000
+    mov     w0, #1000
     bl      _usleep
     sub     w19, w19, #1
     b       1b
@@ -297,18 +298,25 @@ _capy_fill_addr:
 // void capy_pretty(const char *buf /x0/, size_t len /x1/)
 // Re-renders key=value lines as an aligned "label : value" table. Lines without
 // an equals sign pass through. The daemon keeps one wire format; this is only
-// the human-facing rendering for status, ps and stat.
+// the human-facing rendering for status, ps and stat. Keys are tinted on a
+// terminal; redirected output stays plain, so scripts and test greps keep
+// seeing the same bytes.
 .globl  _capy_pretty
 .p2align 2
 _capy_pretty:
-    stp     x29, x30, [sp, #-64]!
+    stp     x29, x30, [sp, #-96]!
     mov     x29, sp
     stp     x19, x20, [sp, #16]
     stp     x21, x22, [sp, #32]
     stp     x23, x24, [sp, #48]
+    str     x25, [sp, #64]
 
     mov     x19, x0
     add     x20, x0, x1
+
+    mov     w0, #STDOUT_FILENO
+    bl      _isatty
+    mov     w25, w0
 
 .Lpp_loop:
     cmp     x19, x20
@@ -325,36 +333,50 @@ _capy_pretty:
 
 2:  mov     x22, x19
 3:  cmp     x22, x21
-    b.hs    4f
+    b.hs    .Lpp_raw
     ldrb    w9, [x22]
     cmp     w9, #61                     // '='
-    b.eq    5f
+    b.eq    .Lpp_kv
     add     x22, x22, #1
     b       3b
 
-4:  mov     x0, x19
+.Lpp_raw:
+    mov     x0, x19
     sub     x1, x21, x19
     bl      _cb_out_n
     b       .Lpp_advance
 
-5:  mov     x0, x19
+.Lpp_kv:
+    cbz     w25, .Lpp_key
+    adrp    x0, L_pp_key@PAGE
+    add     x0, x0, L_pp_key@PAGEOFF
+    bl      _cb_out
+.Lpp_key:
+    mov     x0, x19
     sub     x1, x22, x19
     bl      _cb_out_n
+    cbz     w25, .Lpp_pad
+    adrp    x0, L_pp_reset@PAGE
+    add     x0, x0, L_pp_reset@PAGEOFF
+    bl      _cb_out
 
+.Lpp_pad:
     sub     x23, x22, x19
     mov     x24, #14
     cmp     x23, x24
-    b.hs    7f
+    b.hs    .Lpp_colon
     sub     x24, x24, x23
-6:  cbz     x24, 7f
+.Lpp_pad_loop:
+    cbz     x24, .Lpp_colon
     adrp    x0, L_pp_space@PAGE
     add     x0, x0, L_pp_space@PAGEOFF
     mov     x1, #1
     bl      _cb_out_n
     sub     x24, x24, #1
-    b       6b
+    b       .Lpp_pad_loop
 
-7:  adrp    x0, L_pp_colon@PAGE
+.Lpp_colon:
+    adrp    x0, L_pp_colon@PAGE
     add     x0, x0, L_pp_colon@PAGEOFF
     mov     x1, #2
     bl      _cb_out_n
@@ -372,10 +394,11 @@ _capy_pretty:
     b       .Lpp_loop
 
 .Lpp_done:
+    ldr     x25, [sp, #64]
     ldp     x23, x24, [sp, #48]
     ldp     x21, x22, [sp, #32]
     ldp     x19, x20, [sp, #16]
-    ldp     x29, x30, [sp], #64
+    ldp     x29, x30, [sp], #96
     ret
 
 
@@ -385,6 +408,8 @@ L_nl:   .asciz "\n"
 L_pp_nl: .asciz "\n"
 L_pp_space: .asciz " "
 L_pp_colon: .asciz ": "
+L_pp_key:   .asciz "\033[2;36m"
+L_pp_reset: .asciz "\033[0m"
 
 
 .bss

@@ -21,6 +21,10 @@ _capy_selftest:
     mov     x29, sp
     stp     x19, x20, [sp, #16]
 
+    adrp    x0, L_v_selftest@PAGE
+    add     x0, x0, L_v_selftest@PAGEOFF
+    bl      _cb_title_out
+
     // two streams: one stands in for the client, one for the guest
     adrp    x9, _st_fds@PAGE
     add     x9, x9, _st_fds@PAGEOFF
@@ -244,6 +248,10 @@ _capy_bench:
     stp     x19, x20, [sp, #16]
     stp     x21, x22, [sp, #32]
 
+    adrp    x0, L_v_bench@PAGE
+    add     x0, x0, L_v_bench@PAGEOFF
+    bl      _cb_title_out
+
     adrp    x9, _st_fds@PAGE
     add     x9, x9, _st_fds@PAGEOFF
     mov     w0, #AF_UNIX
@@ -377,33 +385,48 @@ _capy_bench:
     udiv    x10, x10, x11               // MiB per second
     str     x10, [sp, #96]
 
-    adrp    x0, L_bench_head@PAGE
-    add     x0, x0, L_bench_head@PAGEOFF
-    bl      _cb_out
-
+    // "<bytes> bytes, <rate> MiB/s through the pump", one success row.
+    adrp    x9, _capy_pretty_buf@PAGE
+    add     x9, x9, _capy_pretty_buf@PAGEOFF
     ldr     x0, [sp, #56]
-    add     x1, sp, #112
+    mov     x1, x9
     bl      _cb_utoa
-    mov     x19, x0
-    add     x0, sp, #112
-    mov     x1, x19
-    bl      _cb_out_n
 
-    adrp    x0, L_bench_bytes@PAGE
-    add     x0, x0, L_bench_bytes@PAGEOFF
-    bl      _cb_out
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    adrp    x9, _capy_pretty_buf@PAGE
+    add     x9, x9, _capy_pretty_buf@PAGEOFF
+    add     x0, x9, x0
+    adrp    x1, L_bench_bytes@PAGE
+    add     x1, x1, L_bench_bytes@PAGEOFF
+    mov     x2, #64
+    bl      _cb_strlcpy
 
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    adrp    x9, _capy_pretty_buf@PAGE
+    add     x9, x9, _capy_pretty_buf@PAGEOFF
+    add     x9, x9, x0
     ldr     x0, [sp, #96]
-    add     x1, sp, #112
+    mov     x1, x9
     bl      _cb_utoa
-    mov     x19, x0
-    add     x0, sp, #112
-    mov     x1, x19
-    bl      _cb_out_n
 
-    adrp    x0, L_bench_rate@PAGE
-    add     x0, x0, L_bench_rate@PAGEOFF
-    bl      _cb_out
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_strlen
+    adrp    x9, _capy_pretty_buf@PAGE
+    add     x9, x9, _capy_pretty_buf@PAGEOFF
+    add     x0, x9, x0
+    adrp    x1, L_bench_rate@PAGE
+    add     x1, x1, L_bench_rate@PAGEOFF
+    mov     x2, #64
+    bl      _cb_strlcpy
+
+    adrp    x0, _capy_pretty_buf@PAGE
+    add     x0, x0, _capy_pretty_buf@PAGEOFF
+    bl      _cb_ok
 
     mov     w0, #0
     b       .Lbench_exit
@@ -411,7 +434,7 @@ _capy_bench:
 .Lbench_fail:
     adrp    x0, L_bench_bad@PAGE
     add     x0, x0, L_bench_bad@PAGEOFF
-    bl      _cb_out
+    bl      _cb_fail
     mov     w0, #1
 
 .Lbench_exit:
@@ -431,10 +454,11 @@ L_st_bad_fwd:   .asciz "FAIL client to guest\n"
 L_st_bad_rev:   .asciz "FAIL guest to client\n"
 L_st_bad_cnt:   .asciz "FAIL byte accounting\n"
 L_st_bad_setup: .asciz "FAIL socketpair setup\n"
-L_bench_head:  .asciz "capybara bench: "
+L_v_selftest:  .asciz "selftest"
+L_v_bench:     .asciz "bench"
 L_bench_bytes: .asciz " bytes, "
-L_bench_rate:  .asciz " MiB/s through the pump\n"
-L_bench_bad:   .asciz "bench: socketpair setup failed\n"
+L_bench_rate:  .asciz " MiB/s through the pump"
+L_bench_bad:   .asciz "socketpair setup failed"
 
 .bss
 .p2align 3
