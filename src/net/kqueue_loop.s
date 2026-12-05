@@ -124,6 +124,12 @@ _capy_kq_wake:
     mov     w9, #NOTE_TRIGGER
     str     w9, [x8, #KE_FFLAGS]
 
+    // the event the loop receives carries the udata from the trigger, not from
+    // the registration, so tag it here as well or dispatch sees kind 0
+    mov     x9, #3
+    lsl     x9, x9, #32
+    str     x9, [x8, #KE_UDATA]
+
     mov     x1, x8
     mov     w2, #1
     mov     x3, #0
@@ -144,7 +150,11 @@ _capy_kq_arm_user:
     mov     w1, #1
     mov     w2, #EVFILT_USER
     mov     w3, #(EV_ADD | EV_CLEAR)
-    mov     x4, #0
+    // dispatch routes on udata >> 32, so the wake has to carry its kind or the
+    // event is treated as a connection event for slot 0 and the slot the VMM
+    // just filled never gets activated. Must match KD_USER in proxy.s.
+    mov     x4, #3
+    lsl     x4, x4, #32
     bl      _capy_kq_arm
     ldp     x29, x30, [sp], #16
     ret

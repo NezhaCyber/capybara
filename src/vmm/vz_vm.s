@@ -753,7 +753,12 @@ _capy_on_connect_start:
 
     adrp    x1, L_sel_connect@PAGE
     add     x1, x1, L_sel_connect@PAGEOFF
-    mov     x2, #CAPY_VSOCK_PORT
+    mov     w2, #CAPY_VSOCK_PORT
+    rev     w2, w2                      // network order: VZ puts the port on the
+                                        // wire little-endian and the Linux guest
+                                        // compares bytes big-endian. Native
+                                        // 2375 lands on port 0x47090000 and is
+                                        // refused with ECONNRESET.
     lsl     x9, x19, #5
     adrp    x3, _capy_blocks@PAGE
     add     x3, x3, _capy_blocks@PAGEOFF

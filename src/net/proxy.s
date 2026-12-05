@@ -419,6 +419,17 @@ _capy_fill:
     mov     w0, w19
     mov     w1, w20
     bl      _capy_read_eof
+
+    // A source that has reached EOF stays readable forever, and this event is
+    // level triggered: leaving it armed re-enters this path on every kevent and
+    // starves the rest of the loop. Disarm it here. No parked flag is set, so
+    // read_on will not arm it again after the ring drains.
+    adrp    x9, _capy_kq@PAGE
+    add     x9, x9, _capy_kq@PAGEOFF
+    ldr     w0, [x9]
+    mov     w1, w23
+    mov     w2, #EVFILT_READ
+    bl      _capy_kq_disarm
     b       .Lfill_stop
 
 .Lfill_error:

@@ -181,6 +181,10 @@ _start:
     bl      mounts_init
 
     mov     x0, #CLONE_SIGCHLD
+    mov     x1, xzr
+    mov     x2, xzr
+    mov     x3, xzr
+    mov     x4, xzr
     SYSCALL NR_CLONE
     cmp     x0, #0
     b.gt    8f
@@ -377,6 +381,10 @@ relay_loop:
 
     // child inherits both fds; the parent drops its copy and keeps accepting
     mov     x0, #CLONE_SIGCHLD
+    mov     x1, xzr
+    mov     x2, xzr
+    mov     x3, xzr
+    mov     x4, xzr
     SYSCALL NR_CLONE
     cmp     x0, #0
     b.lt    .accept_retry
@@ -447,6 +455,10 @@ serve:
 
     // child A: engine -> guest
     mov     x0, #CLONE_SIGCHLD
+    mov     x1, xzr
+    mov     x2, xzr
+    mov     x3, xzr
+    mov     x4, xzr
     SYSCALL NR_CLONE
     cmp     x0, #0
     b.lt    .serve_close_both
