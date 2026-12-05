@@ -202,5 +202,7 @@ _capy_no_vm:        .space 4
 _capy_kernel_path:  .space CAPY_HOME_MAX
 .globl  _capy_initrd_path
 _capy_initrd_path:  .space CAPY_HOME_MAX
+.globl  _capy_disk_path
+_capy_disk_path:    .space CAPY_HOME_MAX
 .globl  _capy_console_out
 _capy_console_out:  .space CAPY_HOME_MAX

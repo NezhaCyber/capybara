@@ -464,6 +464,54 @@ _capy_vz_start:
     add     x1, x1, L_sel_setnet@PAGEOFF
     bl      _capy_call1
 
+    // storage: a sparse raw image on the host, so the engine's data does not
+    // compete with guest RAM. dd creates the sparse file on first start.
+    adrp    x0, L_disk_setup@PAGE
+    add     x0, x0, L_disk_setup@PAGEOFF
+    bl      _system
+
+    adrp    x0, _capy_disk_path@PAGE
+    add     x0, x0, _capy_disk_path@PAGEOFF
+    bl      _capy_nsurl_file
+    cbz     x0, .Lvz_nomem
+    mov     x22, x0
+
+    adrp    x0, L_cls_diskatt@PAGE
+    add     x0, x0, L_cls_diskatt@PAGEOFF
+    adrp    x1, L_sel_alloc@PAGE
+    add     x1, x1, L_sel_alloc@PAGEOFF
+    bl      _capy_cls_msg0
+    cbz     x0, .Lvz_nomem
+    mov     x23, x0
+
+    str     xzr, [sp, #88]
+    mov     x0, x23
+    adrp    x1, L_sel_diskinit@PAGE
+    add     x1, x1, L_sel_diskinit@PAGEOFF
+    mov     x2, x22
+    mov     w3, #0                      // read-write
+    add     x4, sp, #88
+    bl      _capy_call3
+    cbz     x0, .Lvz_nomem
+    mov     x22, x0                     // attachment
+
+    adrp    x0, L_cls_block@PAGE
+    add     x0, x0, L_cls_block@PAGEOFF
+    adrp    x1, L_sel_blockinit@PAGE
+    add     x1, x1, L_sel_blockinit@PAGEOFF
+    mov     x2, x22
+    bl      _capy_alloc_init1
+    cbz     x0, .Lvz_nomem
+    mov     x23, x0                     // block device configuration
+
+    mov     x0, x23
+    bl      _capy_nsarray1
+    mov     x2, x0
+    mov     x0, x19
+    adrp    x1, L_sel_setstorage@PAGE
+    add     x1, x1, L_sel_setstorage@PAGEOFF
+    bl      _capy_call1
+
     // validate
     str     xzr, [sp, #80]
     mov     x0, x19
@@ -946,6 +994,12 @@ L_sel_objat:      .asciz "objectAtIndex:"
 L_sel_vmstart:    .asciz "startWithCompletionHandler:"
 L_sel_vmstop:     .asciz "stopWithCompletionHandler:"
 L_sel_connect:    .asciz "connectToPort:completionHandler:"
+L_cls_diskatt:    .asciz "VZDiskImageStorageDeviceAttachment"
+L_cls_block:      .asciz "VZVirtioBlockDeviceConfiguration"
+L_sel_diskinit:   .asciz "initWithURL:readOnly:error:"
+L_sel_blockinit:  .asciz "initWithAttachment:"
+L_sel_setstorage: .asciz "setStorageDevices:"
+L_disk_setup:     .asciz "test -f \"$HOME/.capybara/disk.img\" || dd if=/dev/zero of=\"$HOME/.capybara/disk.img\" bs=1 count=0 seek=32g >/dev/null 2>&1"
 L_sel_filefd:     .asciz "fileDescriptor"
 
 L_queue_label:    .asciz "dev.capybara.vm"

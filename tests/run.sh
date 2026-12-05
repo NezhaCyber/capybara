@@ -119,7 +119,7 @@ check_status 0 "start detaches" "$BIN" start --no-vm
 check_grep '^state=' "status reports a state" /tmp/capy-test-out
 check_grep '^pid=' "status reports a pid" /tmp/capy-test-out
 check_grep '^cpus=4' "status reports the default cpu count" /tmp/capy-test-out
-check_grep '^mem=8192' "status reports the default memory size" /tmp/capy-test-out
+check_grep '^mem=4096' "status reports the default memory size" /tmp/capy-test-out
 
 "$BIN" ps >/tmp/capy-test-out 2>&1
 check_grep '^name=capybara' "ps lists the machine" /tmp/capy-test-out

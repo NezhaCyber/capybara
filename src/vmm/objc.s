@@ -317,6 +317,35 @@ _capy_call2:
     ldp     x29, x30, [sp], #48
     ret
 
+// id capy_call3(id obj /x0/, const char *sel /x1/, x2 /x2/, x3 /x3/, x4 /x4/)
+// Same as call2 with one more register argument; the disk attachment
+// initialiser takes an NSError** as its fourth argument.
+.globl  _capy_call3
+.p2align 2
+_capy_call3:
+    stp     x29, x30, [sp, #-64]!
+    mov     x29, sp
+    stp     x19, x20, [sp, #16]
+    stp     x21, x22, [sp, #32]
+
+    mov     x19, x0
+    mov     x20, x2
+    mov     x21, x3
+    mov     x22, x4
+    mov     x0, x1
+    bl      _sel_registerName
+    mov     x1, x0
+    mov     x0, x19
+    mov     x2, x20
+    mov     x3, x21
+    mov     x4, x22
+    bl      _objc_msgSend
+
+    ldp     x21, x22, [sp, #32]
+    ldp     x19, x20, [sp, #16]
+    ldp     x29, x30, [sp], #64
+    ret
+
 // int capy_bool_msg(id recv /x0/, const char *sel /x1/)
 // BOOL return in w0.
 .globl  _capy_bool_msg

@@ -620,6 +620,12 @@ _capy_config_from_argv:
     add     x1, x1, L_sfx_initrd@PAGEOFF
     bl      _capy_join_dir
 6:
+    adrp    x0, _capy_disk_path@PAGE
+    add     x0, x0, _capy_disk_path@PAGEOFF
+    adrp    x1, L_sfx_disk@PAGE
+    add     x1, x1, L_sfx_disk@PAGEOFF
+    bl      _capy_join_dir
+
     ldp     x19, x20, [sp, #16]
     ldp     x29, x30, [sp], #48
     ret
@@ -679,6 +685,7 @@ L_flag_novm:    .asciz "--no-vm"
 
 L_sfx_kernel:   .asciz "/vmlinuz"
 L_sfx_ready:    .asciz "/engine-ready"
+L_sfx_disk:      .asciz "/disk.img"
 L_sfx_initrd:   .asciz "/initramfs.cpio.gz"
 
 L_verb_status:  .asciz "STATUS"
@@ -702,7 +709,7 @@ L_probe_engine: .asciz "test -f \"$HOME/.capybara/engine-ready\""
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 8192)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  doctor       check the docker CLI, compose plugin, image and context\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
 
 .section __DATA,__bss
 .p2align 4
