@@ -685,7 +685,7 @@ L_msg_started:  .asciz "capybara: started, pid "
 L_msg_stopped:  .asciz "stopped"
 L_msg_nokernel: .asciz "capybara: no kernel image at "
 L_msg_kernel_hint: .asciz "expected an arm64 Image, an EFI-stub kernel or a gzip archive; pass --kernel PATH"
-L_probe_engine: .asciz "DOCKER_HOST=unix://$HOME/.capybara/docker.sock docker version >/dev/null 2>&1"
+L_probe_engine: .asciz "test -f \"$HOME/.capybara/engine-ready\""
 L_msg_fetching: .asciz "no guest image yet, downloading it from the release (about 36 MiB, once)"
 
 L_usage:
