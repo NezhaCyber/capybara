@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Compared to Colima — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Compared to Colima · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="comparison.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="comparison.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
-        <a href="comparison.html" class="active">Compared to Colima</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
+        <a href="comparison.html" class="active" aria-current="page">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
         <div class="nav-group">
@@ -50,56 +86,121 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
 <h1 id="compared-to-colima">Compared to Colima</h1>
 <p>Colima is the mature answer to this problem and this page does not pretend otherwise. What follows is a row-by-row comparison of what their README lists against what is in this tree today.</p>
 <h2 id="feature-parity">Feature parity</h2>
-<table><thead><tr><th>Capability</th><th>Colima</th><th>capybara</th><th>Note</th></tr></thead><tbody><tr><td><code>start</code> / <code>stop</code> / <code>status</code></td><td>yes</td><td>yes</td><td>the daemon, sockets and VM lifecycle work</td></tr><tr><td>Runs a guest VM</td><td>yes</td><td>yes</td><td>Virtualization.framework, an Alpine userspace and dockerd</td></tr><tr><td>Container runtime in the guest</td><td>Docker, containerd, Incus</td><td>Docker</td><td>the guest image carries dockerd 29.10 and containerd</td></tr><tr><td><code>docker run</code> / <code>pull</code> / <code>build</code></td><td>yes</td><td>yes</td><td>verified against a Docker 29.10 client; registry egress works over the guest NAT</td></tr><tr><td>Automatic image download</td><td>yes</td><td>yes</td><td>first <code>start</code> fetches <code>vmlinuz</code> + <code>initramfs.cpio.gz</code> (~110 MiB) from the release</td></tr><tr><td>Port forwarding</td><td>automatic</td><td><strong>no host forwarder</strong></td><td>published ports are served from the guest's address, not <code>127.0.0.1</code></td></tr><tr><td>Volume mounts</td><td>configurable</td><td><strong>fixed</strong></td><td><code>$HOME</code> shared at the same absolute path, plus <code>~/.capybara</code> (tag <code>capyfs</code>)</td></tr><tr><td>Multiple instances</td><td>yes</td><td><strong>no</strong></td><td>one VM, one daemon</td></tr><tr><td>Kubernetes</td><td>optional</td><td><strong>no</strong></td><td></td></tr><tr><td><code>nerdctl</code>, <code>incus</code></td><td>yes</td><td><strong>no</strong></td><td></td></tr><tr><td><code>ssh</code> into the VM</td><td>yes</td><td><strong>no</strong></td><td>the control socket is the only interface</td></tr><tr><td>Config file / <code>--edit</code></td><td>yes</td><td><strong>no</strong></td><td>flags only</td></tr><tr><td><code>delete</code>, <code>list</code></td><td>yes</td><td><strong>no</strong></td><td><code>ps</code> reports the one machine</td></tr><tr><td>Disk management</td><td>yes</td><td><strong>no</strong></td><td>fixed 32 GiB sparse image, provisioned on first boot</td></tr><tr><td>Docker context activation</td><td>yes</td><td>yes</td><td><code>start</code> creates and selects it; the selection is cached</td></tr><tr><td>Rosetta / x86 emulation</td><td>yes</td><td><strong>no</strong></td><td>arm64 guest only</td></tr><tr><td>macOS Intel</td><td>yes</td><td><strong>no</strong></td><td>Virtualization.framework needs Apple Silicon</td></tr><tr><td>Linux host</td><td>yes</td><td><strong>no</strong></td><td>needs a KVM backend</td></tr><tr><td>GPU accelerated containers</td><td>yes</td><td><strong>no</strong></td><td></td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Capability</th><th>Colima</th><th>capybara</th><th>Note</th></tr></thead><tbody><tr><td><code>start</code> / <code>stop</code> / <code>status</code></td><td>yes</td><td>yes</td><td>the daemon, sockets and VM lifecycle work</td></tr><tr><td>Runs a guest VM</td><td>yes</td><td>yes</td><td>Virtualization.framework, an Alpine userspace and dockerd</td></tr><tr><td>Container runtime in the guest</td><td>Docker, containerd, Incus</td><td>Docker</td><td>the guest image carries dockerd 29.10 and containerd</td></tr><tr><td><code>docker run</code> / <code>pull</code> / <code>build</code></td><td>yes</td><td>yes</td><td>verified against a Docker 29.10 client; registry egress works over the guest NAT</td></tr><tr><td>Automatic image download</td><td>yes</td><td>yes</td><td>first <code>start</code> fetches <code>vmlinuz</code> + <code>initramfs.cpio.gz</code> (~110 MiB) from the release</td></tr><tr><td>Port forwarding</td><td>automatic</td><td><strong>no host forwarder</strong></td><td>published ports are served from the guest's address, not <code>127.0.0.1</code></td></tr><tr><td>Volume mounts</td><td>configurable</td><td><strong>fixed</strong></td><td><code>$HOME</code> shared at the same absolute path, plus <code>~/.capybara</code> (tag <code>capyfs</code>)</td></tr><tr><td>Multiple instances</td><td>yes</td><td><strong>no</strong></td><td>one VM, one daemon</td></tr><tr><td>Kubernetes</td><td>optional</td><td><strong>no</strong></td><td></td></tr><tr><td><code>nerdctl</code>, <code>incus</code></td><td>yes</td><td><strong>no</strong></td><td></td></tr><tr><td><code>ssh</code> into the VM</td><td>yes</td><td><strong>no</strong></td><td>the control socket is the only interface</td></tr><tr><td>Config file / <code>--edit</code></td><td>yes</td><td><strong>no</strong></td><td>flags only</td></tr><tr><td><code>delete</code>, <code>list</code></td><td>yes</td><td><strong>no</strong></td><td><code>ps</code> reports the one machine</td></tr><tr><td>Disk management</td><td>yes</td><td><strong>no</strong></td><td>fixed 32 GiB sparse image, provisioned on first boot</td></tr><tr><td>Docker context activation</td><td>yes</td><td>yes</td><td><code>start</code> creates and selects it; the selection is cached</td></tr><tr><td>Rosetta / x86 emulation</td><td>yes</td><td><strong>no</strong></td><td>arm64 guest only</td></tr><tr><td>macOS Intel</td><td>yes</td><td><strong>no</strong></td><td>Virtualization.framework needs Apple Silicon</td></tr><tr><td>Linux host</td><td>yes</td><td><strong>no</strong></td><td>needs a KVM backend</td></tr><tr><td>GPU accelerated containers</td><td>yes</td><td><strong>no</strong></td><td></td></tr></tbody></table></div>
 <h2 id="what-is-actually-done">What is actually done</h2>
 <p>The parts that are finished are the ones Colima does not expose:</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>the host VMM</td><td>written directly against Virtualization.framework, no Lima, no QEMU</td></tr><tr><td>the socket proxy</td><td>kqueue, fixed rings, no allocation after startup</td></tr><tr><td>the daemon</td><td>fork, pid file, control socket, one thread, two sockets</td></tr><tr><td>the CLI</td><td>start/stop/status/ps/stat/doctor/selftest/bench, bilingual, ~100 ms to return</td></tr><tr><td>the guest</td><td><code>guest/init.s</code> as PID 1, Alpine rootfs, dockerd/containerd, engine disk, NAT, vsock relay</td></tr><tr><td>provisioning</td><td>image download, disk format, engine wait, Docker context — no arguments</td></tr><tr><td>the build</td><td>one <code>make</code>, 20 assembly files, 137 KiB signed, no runtime</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>the host VMM</td><td>written directly against Virtualization.framework, no Lima, no QEMU</td></tr><tr><td>the socket proxy</td><td>kqueue, fixed rings, no allocation after startup</td></tr><tr><td>the daemon</td><td>fork, pid file, control socket, one thread, two sockets</td></tr><tr><td>the CLI</td><td>start/stop/status/ps/stat/doctor/selftest/bench, bilingual, ~100 ms to return</td></tr><tr><td>the guest</td><td><code>guest/init.s</code> as PID 1, Alpine rootfs, dockerd/containerd, engine disk, NAT, vsock relay</td></tr><tr><td>provisioning</td><td>image download, disk format, engine wait, Docker context — no arguments</td></tr><tr><td>the build</td><td>one <code>make</code>, 20 assembly files, 137 KiB signed, no runtime</td></tr></tbody></table></div>
 <p>The guest is not a custom container runtime: it is a stock <code>dockerd</code> in a small Linux VM. What is custom is everything around it — the VMM, the proxy, the daemon and the CLI are ~140 KiB of AArch64 with no Go runtime.</p>
 <h2 id="where-the-distance-is">Where the distance is</h2>
 <p>What is missing now is convenience rather than capability. A project with a <code>Dockerfile</code> and a compose file builds and runs today, and the <a href="video/demo.gif">demo</a> is that flow, not a mock-up.</p>
 <p>The remaining gaps, roughly in the order they matter for daily use:</p>
-<ol><li><strong>a host port forwarder</strong> — published ports answer on the guest's address</li></ol>
-<p>(printed in the log). Docker Desktop and Colima make them <code>localhost:port</code>.</p>
-<ol><li><strong>config file and multiple instances</strong> — one guest, one engine, one disk.</li><li><strong><code>ssh</code> and Kubernetes</strong> — nothing to say beyond "not implemented".</li><li><strong>the platform matrix</strong> — Rosetta, Intel Macs, Linux hosts and GPUs are all</li></ol>
-<p>downstream of Virtualization.framework.</p>
-<ol><li><strong>mount configuration</strong> — the shares are fixed to <code>$HOME</code> and</li></ol>
-<p><code>~/.capybara</code>, and there is no way to add a third directory.</p>
+<ol><li><strong>a host port forwarder</strong> — published ports answer on the guest's address (printed in the log). Docker Desktop and Colima make them <code>localhost:port</code>.</li><li><strong>config file and multiple instances</strong> — one guest, one engine, one disk.</li><li><strong><code>ssh</code> and Kubernetes</strong> — nothing to say beyond "not implemented".</li><li><strong>the platform matrix</strong> — Rosetta, Intel Macs, Linux hosts and GPUs are all downstream of Virtualization.framework.</li><li><strong>mount configuration</strong> — the shares are fixed to <code>$HOME</code> and <code>~/.capybara</code>, and there is no way to add a third directory.</li></ol>
 <h2 id="where-capybara-could-win">Where capybara could win</h2>
 <p>Not on features — Colima has years of them. On the shape of the host process:</p>
-<table><thead><tr><th></th><th>Colima</th><th>capybara</th></tr></thead><tbody><tr><td>host binary</td><td>Go + Lima, tens of megabytes</td><td>137 KiB signed, static</td></tr><tr><td>host memory when idle</td><td>a Go runtime with a heap</td><td>~8 MiB resident</td></tr><tr><td>allocation in the data path</td><td>Go runtime</td><td>none after startup</td></tr><tr><td><code>start</code> to prompt</td><td>seconds</td><td>~100 ms</td></tr><tr><td>restart cost</td><td>VM + daemon</td><td>trivial</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th>Colima</th><th>capybara</th></tr></thead><tbody><tr><td>host binary</td><td>Go + Lima, tens of megabytes</td><td>137 KiB signed, static</td></tr><tr><td>host memory when idle</td><td>a Go runtime with a heap</td><td>~8 MiB resident</td></tr><tr><td>allocation in the data path</td><td>Go runtime</td><td>none after startup</td></tr><tr><td><code>start</code> to prompt</td><td>seconds</td><td>~100 ms</td></tr><tr><td>restart cost</td><td>VM + daemon</td><td>trivial</td></tr></tbody></table></div>
 <p>The guest still runs a full <code>dockerd</code> and <code>containerd</code>, so pull, build and container start are as fast as the guest and its disk make them. The bet is that everything between <code>docker ps</code> and the guest should not need a runtime of its own.</p>
-    </article>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compose.html"><span>Previous</span><strong>Dockerfile &amp; compose</strong></a><a class="pager-link next" href="compatibility.html"><span>Next</span><strong>Compatibility</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#feature-parity">Feature parity</a></li><li class="toc-l2"><a href="#what-is-actually-done">What is actually done</a></li><li class="toc-l2"><a href="#where-the-distance-is">Where the distance is</a></li><li class="toc-l2"><a href="#where-capybara-could-win">Where capybara could win</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

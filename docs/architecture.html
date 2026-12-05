@@ -3,37 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Architecture — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Architecture · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="architecture.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/architecture.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/architecture.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/architecture.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Reference</span>
-        <a href="architecture.html" class="active">Architecture</a>
+        <a href="architecture.html" class="active" aria-current="page">Architecture</a>
         <a href="protocol.html">Protocol</a>
         <a href="building.html">Building</a>
         <a href="benchmarks.html">Measurements</a>
@@ -51,10 +87,13 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="architecture">Architecture</h1>
 <p>Capybara is one host process plus one guest process. Everything below is about how those two are wired.</p>
 <h2 id="process-model">Process model</h2>
@@ -81,16 +120,13 @@ store fd, state    wake      scan slots, promote CONNECTING -&gt; ACTIVE,
 <p>The doorbell is a kqueue user event, registered once by <code>capy_kq_arm_user</code>. <code>kevent</code> with <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> is safe from any thread and is the only cross-thread call in the data path.</p>
 <h2 id="startup-order">Startup order</h2>
 <p>The order matters, and it is not the obvious one:</p>
-<ol><li><code>signals_install</code> — SIGPIPE ignored, SIGTERM and SIGHUP set <code>_capy_stop</code>.</li><li><code>listen_unix(control.sock)</code> — the control plane must answer before anything</li></ol>
-<p>slow happens, because the CLI is waiting on it.</p>
-<ol><li><code>listen_unix(docker.sock)</code> — the proxy also accepts before the guest exists.</li><li><code>kqueue</code> + <code>proxy_init</code> — registers both listeners and the user event.</li><li><code>vz_start</code> — builds the configuration and starts the guest; returns</li></ol>
-<p>immediately, the outcome arrives on the VM queue.</p>
+<ol><li><code>signals_install</code> — SIGPIPE ignored, SIGTERM and SIGHUP set <code>_capy_stop</code>.</li><li><code>listen_unix(control.sock)</code> — the control plane must answer before anything slow happens, because the CLI is waiting on it.</li><li><code>listen_unix(docker.sock)</code> — the proxy also accepts before the guest exists.</li><li><code>kqueue</code> + <code>proxy_init</code> — registers both listeners and the user event.</li><li><code>vz_start</code> — builds the configuration and starts the guest; returns immediately, the outcome arrives on the VM queue.</li></ol>
 <p>A Docker client that connects during boot is accepted, its first request is buffered into ring a, and it is served the moment the guest channel appears. Nothing is refused because the VM is not ready yet.</p>
 <p>One detail decides whether that works: the proxy does <strong>not</strong> dial the vsock port until the guest says its engine is up. The relay starts listening on 2375 in the first second of the boot, long before dockerd exists; a connect there succeeds and is closed at once, which arrives in the docker client as EOF. So the slot stays <code>CONNECTING</code> and a retry is queued every 300 ms until <code>&lt;dir&gt;/engine-ready</code> exists — the guest touches it only after <code>docker version</code> has answered. A guest that never gets there is closed after 90 s rather than held forever.</p>
 <p>The CLI removes the previous boot's <code>engine-ready</code> marker before the daemon is spawned, so no client can be served against a stale one.</p>
 <h2 id="connection-state-machine">Connection state machine</h2>
 <p>Slot struct, 48 bytes, 16 slots:</p>
-<table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr><tr><td>40</td><td><code>retries</code></td><td>vsock dials while the engine boots, 300 max</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr><tr><td>40</td><td><code>retries</code></td><td>vsock dials while the engine boots, 300 max</td></tr></tbody></table></div>
 <pre><code>        accept                  vsock connect ok
 FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
                      |  \                          |
@@ -122,37 +158,100 @@ advance_tail / advance_head</code></pre>
 <p><code>malloc</code> is never called; the only heap in the process belongs to Foundation and libobjc, which allocate when the VM configuration is built and never again.</p>
 <h2 id="shutdown">Shutdown</h2>
 <p><code>STOP</code> on the control socket, SIGTERM or SIGHUP all set <code>_capy_stop</code>. The loop finishes the current event batch, then:</p>
-<ol><li>unlink both sockets — a <code>status</code> that connects during the guest-exit wait</li></ol>
-<p>must get "not running" immediately, not a socket nobody is serving;</p>
-<ol><li><code>vz_stop</code> — if the machine is still <code>starting</code>, wait for it to settle first</li></ol>
-<p>(VZ raises "Invalid virtual machine state transition" otherwise), treat <code>failed</code> as already stopped, then ask it to stop and wait up to two seconds in 5 ms steps;</p>
-<ol><li>remove the pid file — it is the signal a following <code>start</code> waits on.</li></ol>
+<ol><li>unlink both sockets — a <code>status</code> that connects during the guest-exit wait must get "not running" immediately, not a socket nobody is serving;</li><li><code>vz_stop</code> — if the machine is still <code>starting</code>, wait for it to settle first (VZ raises "Invalid virtual machine state transition" otherwise), treat <code>failed</code> as already stopped, then ask it to stop and wait up to two seconds in 5 ms steps;</li><li>remove the pid file — it is the signal a following <code>start</code> waits on.</li></ol>
 <p>Sockets and pid file are removed by the daemon rather than the CLI, so a <code>kill -9</code> followed by a restart is the only case that leaves stale files, and <code>listen_unix</code> unlinks before binding to handle exactly that.</p>
-    </article>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compatibility.html"><span>Previous</span><strong>Compatibility</strong></a><a class="pager-link next" href="protocol.html"><span>Next</span><strong>Protocol</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#process-model">Process model</a></li><li class="toc-l2"><a href="#startup-order">Startup order</a></li><li class="toc-l2"><a href="#connection-state-machine">Connection state machine</a></li><li class="toc-l2"><a href="#data-path">Data path</a></li><li class="toc-l2"><a href="#event-tagging">Event tagging</a></li><li class="toc-l2"><a href="#memory">Memory</a></li><li class="toc-l2"><a href="#shutdown">Shutdown</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

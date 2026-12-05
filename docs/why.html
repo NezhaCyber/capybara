@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Why capybara exists — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Why · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="why.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/why.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/why.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/why.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
-        <a href="why.html" class="active">Why</a>
+        <a href="why.html" class="active" aria-current="page">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -51,65 +87,121 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="why-capybara-exists">Why capybara exists</h1>
 <p>Docker on a Mac is a wrapper stack. This project replaces the wrapper, not the engine.</p>
 <h2 id="what-piles-up">What piles up</h2>
-<table><thead><tr><th>What accumulates</th><th>Where it lives</th><th>Effect</th></tr></thead><tbody><tr><td>image layers</td><td>guest disk + page cache</td><td>every build not reused adds layers the host VM then caches</td></tr><tr><td>build cache</td><td>guest disk</td><td>unbounded by default; the usual reason a laptop VM feels heavy</td></tr><tr><td>container logs</td><td>guest disk</td><td>json-file does not rotate on its own</td></tr><tr><td>stopped containers</td><td>guest metadata</td><td>each keeps a shim and a writable layer until pruned</td></tr><tr><td>the daemon's heap</td><td>host memory</td><td>a Go runtime that grew does not return memory quickly; RSS stays high</td></tr><tr><td>the wrapper VM</td><td>host memory</td><td>fixed RAM that does not shrink when the workload does</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>What accumulates</th><th>Where it lives</th><th>Effect</th></tr></thead><tbody><tr><td>image layers</td><td>guest disk + page cache</td><td>every build not reused adds layers the host VM then caches</td></tr><tr><td>build cache</td><td>guest disk</td><td>unbounded by default; the usual reason a laptop VM feels heavy</td></tr><tr><td>container logs</td><td>guest disk</td><td>json-file does not rotate on its own</td></tr><tr><td>stopped containers</td><td>guest metadata</td><td>each keeps a shim and a writable layer until pruned</td></tr><tr><td>the daemon's heap</td><td>host memory</td><td>a Go runtime that grew does not return memory quickly; RSS stays high</td></tr><tr><td>the wrapper VM</td><td>host memory</td><td>fixed RAM that does not shrink when the workload does</td></tr></tbody></table></div>
 <p>None of this is a bug. Together it is a system whose baseline creeps upward while the workload stays the same size.</p>
 <h2 id="the-tell">The tell</h2>
 <p>The standard fix for "it got slow" is "restart the VM". If that is the answer, the thing running your containers is too heavy.</p>
 <h2 id="what-changed">What changed</h2>
-<ul><li><strong>No runtime.</strong> No garbage collector in the host process, so no GC pause and</li></ul>
-<p>no heap that only grows.</p>
-<ul><li><strong>No allocation after startup.</strong> 1 MiB ring pool, 1 KiB connection table,</li></ul>
-<p>4 KiB event batch. A chunk costs two syscalls and no copy.</p>
-<ul><li><strong>One thread, one loop.</strong> The kqueue loop is the only thread that mutates the</li></ul>
-<p>connection table. The VM queue hands over a descriptor and rings an event; it never takes a lock because it never touches shared state.</p>
-<ul><li><strong>Nothing to warm up.</strong> No JIT, no interpreter, no lazy path before the first</li></ul>
-<p>request is fast.</p>
+<ul><li><strong>No runtime.</strong> No garbage collector in the host process, so no GC pause and no heap that only grows.</li><li><strong>No allocation after startup.</strong> 1 MiB ring pool, 1 KiB connection table, 4 KiB event batch. A chunk costs two syscalls and no copy.</li><li><strong>One thread, one loop.</strong> The kqueue loop is the only thread that mutates the connection table. The VM queue hands over a descriptor and rings an event; it never takes a lock because it never touches shared state.</li><li><strong>Nothing to warm up.</strong> No JIT, no interpreter, no lazy path before the first request is fast.</li></ul>
 <h2 id="what-it-does-not-fix">What it does not fix</h2>
-<ul><li><strong>Layer unpacking is still <code>dockerd</code>'s job</strong>, in the guest, at guest disk</li></ul>
-<p>speed.</p>
-<ul><li><strong>The guest kernel is still a Linux kernel.</strong> Boot is faster because the</li></ul>
-<p>device set is minimal, not because the kernel is special.</p>
-<ul><li><strong>VirtioFS is still a boundary.</strong> Large trees cost what they cost.</li><li><strong>The numbers are the host's.</strong> <a href="benchmarks.html">Measurements</a> has the binary,</li></ul>
-<p>memory, startup and proxy figures from a named machine. Nothing there benchmarks a layer unpack, a boot or a container start.</p>
+<ul><li><strong>Layer unpacking is still <code>dockerd</code>'s job</strong>, in the guest, at guest disk speed.</li><li><strong>The guest kernel is still a Linux kernel.</strong> Boot is faster because the device set is minimal, not because the kernel is special.</li><li><strong>VirtioFS is still a boundary.</strong> Large trees cost what they cost.</li><li><strong>The numbers are the host's.</strong> <a href="benchmarks.html">Measurements</a> has the binary, memory, startup and proxy figures from a named machine. Nothing there benchmarks a layer unpack, a boot or a container start.</li></ul>
 <h2 id="shape">Shape</h2>
 <p>The container engine stays in the guest, unmodified. Capybara replaces the host side: VM supervision, socket forwarding, control plane. <code>docker ps</code> behaves as expected and <code>docker run</code> still runs a real Linux container under a real <code>runc</code>.</p>
 <p>A smaller wrapper, not a new engine.</p>
 <h2 id="who-this-is-for">Who this is for</h2>
-<ul><li>people running containers and models on the same laptop, who want the</li></ul>
-<p>container side to be forgettable</p>
-<ul><li>people who care what the daemon costs while doing nothing</li><li>people who think the interesting layer of this problem is the bottom one</li></ul>
-    </article>
+<ul><li>people running containers and models on the same laptop, who want the container side to be forgettable</li><li>people who care what the daemon costs while doing nothing</li><li>people who think the interesting layer of this problem is the bottom one</li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="index.html"><span>Previous</span><strong>Overview</strong></a><a class="pager-link next" href="install.html"><span>Next</span><strong>Install</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#what-piles-up">What piles up</a></li><li class="toc-l2"><a href="#the-tell">The tell</a></li><li class="toc-l2"><a href="#what-changed">What changed</a></li><li class="toc-l2"><a href="#what-it-does-not-fix">What it does not fix</a></li><li class="toc-l2"><a href="#shape">Shape</a></li><li class="toc-l2"><a href="#who-this-is-for">Who this is for</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

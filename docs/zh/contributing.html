@@ -3,46 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>贡献指南 — capybara</title>
-<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<meta name="description" content="贡献 · Docker 守护进程，但用汇编写成">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../contributing.html">
 <link rel="alternate" hreflang="zh-CN" href="contributing.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="../index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">Docker 守护进程，但用汇编写成</span>
-      </span>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="../contributing.html" data-lang="en" hreflang="en">English</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../contributing.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
         <div class="nav-group">
         <span class="nav-title">开始</span>
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
         <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile & compose <span class="en">EN</span></a>
-        <a href="../comparison.html">Compared to Colima <span class="en">EN</span></a>
+        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
         <a href="compatibility.html">兼容性</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
-        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
         <a href="benchmarks.html">实测数据</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html" class="active">贡献</a>
+        <a href="contributing.html" class="active" aria-current="page">贡献</a>
         <a href="code-of-conduct.html">行为准则</a>
         <a href="security.html">安全</a>
         <a href="support.html">支持</a>
@@ -51,14 +87,17 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="贡献指南">贡献指南</h1>
 <p>capybara 把汇编、虚拟机监控器和套接字代理放在同一个仓库里。标准不是"写得巧"，而是 "别人十分钟能看懂"。</p>
 <h2 id="动手之前">动手之前</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>用 bug 模板开 issue</td></tr><tr><td>安全漏洞</td><td>看 <a href="security.html">SECURITY.zh-CN.md</a>，绝不要开公开 issue</td></tr><tr><td>新功能</td><td>先开 issue 讨论，答案可能是"不做"</td></tr><tr><td>文档错字</td><td>直接发 pull request</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>用 bug 模板开 issue</td></tr><tr><td>安全漏洞</td><td>看 <a href="security.html">SECURITY.zh-CN.md</a>，绝不要开公开 issue</td></tr><tr><td>新功能</td><td>先开 issue 讨论，答案可能是"不做"</td></tr><tr><td>文档错字</td><td>直接发 pull request</td></tr></tbody></table></div>
 <p>比错字更大的改动，先开 issue 说明你打算怎么做。为一段话争论，比为一条分支争论便宜。</p>
 <h2 id="先让它跑起来">先让它跑起来</h2>
 <pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara
@@ -86,12 +125,7 @@ tests/         unit.c 与 run.sh
 tools/         站点生成器、录制、图片渲染</code></pre>
 <h2 id="汇编约定">汇编约定</h2>
 <p>这些不是风格偏好，是这棵树能跑起来的原因。</p>
-<ul><li><strong>用了就保存。</strong> <code>x19</code>–<code>x28</code>、<code>d8</code>–<code>d15</code> 跨调用有效，<code>x0</code>–<code>x18</code> 不保证。哪个函数</li></ul>
-<p>把值放在 <code>x21</code> 里跨过 <code>bl</code>，就得保存 <code>x21</code>，哪怕它只有十几条指令。</p>
-<ul><li><strong>每次 <code>bl</code> 时 <code>sp</code> 保持 16 字节对齐。</strong></li><li><strong>文件内的局部标号要唯一。</strong> <code>.Lfoo</code> 跨文件冲突时不会报错。</li><li><strong>取地址用 <code>adrp</code>/<code>add</code> 配 <code>@PAGE</code>/<code>@PAGEOFF</code>。</strong> 引用其他动态库里的<strong>数据</strong>要用</li></ul>
-<p><code>@GOTPAGE</code>，见 <code>src/vmm/objc.s</code>。</p>
-<ul><li><strong>可变参数调用把多余参数放在栈上。</strong> <code>fcntl</code>、<code>open</code> 之类都走 <code>src/sys/libc.s</code>。</li></ul>
-<p>新增之前先看 <a href="../abi-notes.html">docs/abi-notes.md</a>。</p>
+<ul><li><strong>用了就保存。</strong> <code>x19</code>–<code>x28</code>、<code>d8</code>–<code>d15</code> 跨调用有效，<code>x0</code>–<code>x18</code> 不保证。哪个函数 把值放在 <code>x21</code> 里跨过 <code>bl</code>，就得保存 <code>x21</code>，哪怕它只有十几条指令。</li><li><strong>每次 <code>bl</code> 时 <code>sp</code> 保持 16 字节对齐。</strong></li><li><strong>文件内的局部标号要唯一。</strong> <code>.Lfoo</code> 跨文件冲突时不会报错。</li><li><strong>取地址用 <code>adrp</code>/<code>add</code> 配 <code>@PAGE</code>/<code>@PAGEOFF</code>。</strong> 引用其他动态库里的<strong>数据</strong>要用 <code>@GOTPAGE</code>，见 <code>src/vmm/objc.s</code>。</li><li><strong>可变参数调用把多余参数放在栈上。</strong> <code>fcntl</code>、<code>open</code> 之类都走 <code>src/sys/libc.s</code>。 新增之前先看 <a href="../abi-notes.html">docs/abi-notes.md</a>。</li></ul>
 <p>注释：</p>
 <ul><li>函数上方一小段，写它承诺什么，而不是它怎么实现</li><li>不要横幅注释、不要分隔线、不要 <code>// ----</code></li><li>不要写只是复述下一行指令的注释</li><li>一行看起来可疑、但其实是对的 —— 那才是该写注释的地方</li></ul>
 <pre><code class="language-asm">// int capy_fill(int idx /w0/, int dir /w1/)
@@ -123,36 +157,101 @@ cannot take more and re-armed after the flush drains it.</code></pre>
 <h2 id="pull-request">Pull request</h2>
 <p>模板会问你跑了哪些命令。填输出，不要填形容词。评审可能会要求补测试、缩小改动， 或者删掉一条注释。</p>
 <h2 id="会被拒绝的改动">会被拒绝的改动</h2>
-<ul><li>没有虚拟机监控器后端就做 Linux 或 Windows 构建 —— 见</li></ul>
-<p><a href="platforms.html">docs/platforms.zh-CN.md</a></p>
-<ul><li>让 <code>make</code> 依赖包管理器的第三方依赖</li><li>手工修改生成的文件</li><li>只是把整棵树重新排版的纯注释 pull request</li><li>让守护进程变大、却拿不出实测理由的功能</li></ul>
+<ul><li>没有虚拟机监控器后端就做 Linux 或 Windows 构建 —— 见 <a href="platforms.html">docs/platforms.zh-CN.md</a></li><li>让 <code>make</code> 依赖包管理器的第三方依赖</li><li>手工修改生成的文件</li><li>只是把整棵树重新排版的纯注释 pull request</li><li>让守护进程变大、却拿不出实测理由的功能</li></ul>
 <h2 id="english">English</h2>
 <p><a href="../contributing.html">CONTRIBUTING.md</a></p>
-    </article>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../abi-notes.html"><span>上一页</span><strong>ABI 备注</strong></a><a class="pager-link next" href="code-of-conduct.html"><span>下一页</span><strong>行为准则</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#动手之前">动手之前</a></li><li class="toc-l2"><a href="#先让它跑起来">先让它跑起来</a></li><li class="toc-l2"><a href="#代码在哪">代码在哪</a></li><li class="toc-l2"><a href="#汇编约定">汇编约定</a></li><li class="toc-l2"><a href="#测试">测试</a></li><li class="toc-l2"><a href="#文档">文档</a></li><li class="toc-l2"><a href="#提交信息">提交信息</a></li><li class="toc-l2"><a href="#pull-request">Pull request</a></li><li class="toc-l2"><a href="#会被拒绝的改动">会被拒绝的改动</a></li><li class="toc-l2"><a href="#english">English</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>由仓库中的 markdown 生成</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

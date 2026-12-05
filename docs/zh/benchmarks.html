@@ -3,42 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>实测数据 — capybara</title>
-<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<meta name="description" content="实测数据 · Docker 守护进程，但用汇编写成">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../benchmarks.html">
 <link rel="alternate" hreflang="zh-CN" href="benchmarks.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="../index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">Docker 守护进程，但用汇编写成</span>
-      </span>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="../benchmarks.html" data-lang="en" hreflang="en">English</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../benchmarks.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
         <div class="nav-group">
         <span class="nav-title">开始</span>
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
         <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile & compose <span class="en">EN</span></a>
-        <a href="../comparison.html">Compared to Colima <span class="en">EN</span></a>
+        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
         <a href="compatibility.html">兼容性</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
-        <a href="../building.html">Building <span class="en">EN</span></a>
-        <a href="benchmarks.html" class="active">实测数据</a>
+        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html" class="active" aria-current="page">实测数据</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
@@ -51,17 +87,20 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="实测数据">实测数据</h1>
 <p>这一页的每个数字都是跑出来的，不是设计文档里写的。复现：</p>
 <pre><code>make qa</code></pre>
 <p>Apple M2、macOS 26.7.2、arm64 上的一次运行：</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>137 KiB</td></tr><tr><td>二进制（签名前）</td><td>118 KiB（临时签名再加约 19 KiB）</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程（<code>--no-vm</code>）空闲常驻</td><td>约 8 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>10.5 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>约 600–870 MiB/s</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>137 KiB</td></tr><tr><td>二进制（签名前）</td><td>118 KiB（临时签名再加约 19 KiB）</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程（<code>--no-vm</code>）空闲常驻</td><td>约 8 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>10.5 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>约 600–870 MiB/s</td></tr></tbody></table></div>
 <h2 id="测试">测试</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>48 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>48 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table></div>
 <p><code>make test</code> 会跑这两套。单元层链接的是真实目标文件，所以 <code>memcpy</code> 写错了会在那里失败， 而不是变成"守护进程莫名其妙不响应"。</p>
 <h2 id="吞吐这个数字测的是什么">吞吐这个数字测的是什么</h2>
 <p><code>capybara bench</code> 往 socketpair 写一块数据，跑真实的 <code>capy_fill</code> 和 <code>capy_flush</code> 穿过环形缓冲区，再从另一边读回来。它测的是：</p>
@@ -70,12 +109,7 @@
 <ul><li><code>dockerd</code> 解压镜像层有多快</li><li>VirtioFS 搬文件有多快</li><li>访客机内核启动有多快</li><li>Docker 协议的任何东西 —— 代理根本不解析它</li></ul>
 <p>这个数字每次跑都会变（观察到 585–868 MiB/s），因为在笔记本上它主要受调度抖动影响。 把它当作数量级看，不要当成规格。</p>
 <h2 id="内存那几个数字是什么意思">内存那几个数字是什么意思</h2>
-<ul><li><strong><code>.bss</code> 1 MiB</strong> —— 环形池（2 × 16 × 32 KiB）加上连接表和事件批次。加载时预留，</li></ul>
-<p>用到才实际占用。</p>
-<ul><li><strong>空闲常驻约 8 MiB</strong> —— 这是 <code>--no-vm</code> 下守护进程的数字。二进制在加载时就链接了</li></ul>
-<p>Foundation 和 Virtualization，即使没有访客机，这两个框架也已经映射进来，8 MiB 里 大部分是它们。真正跑虚拟机时，再加上你用 <code>--memory</code> 配的那块内存。</p>
-<ul><li><strong>磁盘上 137 KiB</strong> —— 118 KiB 的代码和数据；临时签名再加约 19 KiB 的代码目录和</li></ul>
-<p>分页哈希。</p>
+<ul><li><strong><code>.bss</code> 1 MiB</strong> —— 环形池（2 × 16 × 32 KiB）加上连接表和事件批次。加载时预留， 用到才实际占用。</li><li><strong>空闲常驻约 8 MiB</strong> —— 这是 <code>--no-vm</code> 下守护进程的数字。二进制在加载时就链接了 Foundation 和 Virtualization，即使没有访客机，这两个框架也已经映射进来，8 MiB 里 大部分是它们。真正跑虚拟机时，再加上你用 <code>--memory</code> 配的那块内存。</li><li><strong>磁盘上 137 KiB</strong> —— 118 KiB 的代码和数据；临时签名再加约 19 KiB 的代码目录和 分页哈希。</li></ul>
 <h2 id="没有测什么">没有测什么</h2>
 <p>上面这些是宿主机这一侧、<code>make qa</code> 会测的部分。没有跑分的是：访客机启动到 <code>engine-ready</code>（热磁盘上观察到大约 15–20 秒，首次启动还要算上准备磁盘的时间）、 拉镜像、容器启动和 compose 构建。它们取决于访客机镜像、网络和磁盘，给一个数字出来 只能算故事，不算测量。</p>
 <h2 id="在你自己的机器上复现">在你自己的机器上复现</h2>
@@ -84,31 +118,98 @@ cd capybara
 make &amp;&amp; make sign
 make qa</code></pre>
 <p><code>make qa</code> 会用 <code>--no-vm</code> 起一个守护进程、测量、然后停掉。它不会碰你真实的 <code>$HOME</code>。</p>
-    </article>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../building.html"><span>上一页</span><strong>构建</strong></a><a class="pager-link next" href="testing.html"><span>下一页</span><strong>测试</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#测试">测试</a></li><li class="toc-l2"><a href="#吞吐这个数字测的是什么">吞吐这个数字测的是什么</a></li><li class="toc-l2"><a href="#内存那几个数字是什么意思">内存那几个数字是什么意思</a></li><li class="toc-l2"><a href="#没有测什么">没有测什么</a></li><li class="toc-l2"><a href="#在你自己的机器上复现">在你自己的机器上复现</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>由仓库中的 markdown 生成</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

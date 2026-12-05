@@ -235,8 +235,9 @@ which half is which.
 
 ## 📚 Documentation
 
-Rendered: **[docs/index.html](docs/index.html)** — plain HTML and CSS, no build
-step needed to read it, served straight out of the repository.
+Rendered: **[docs/index.html](docs/index.html)** — plain HTML, CSS and a few
+lines of vanilla JS, no build step needed to read it, served straight out of the
+repository.
 
 | | |
 | --- | --- |

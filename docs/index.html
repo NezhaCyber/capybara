@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>or, straight from a release — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>capybara — the Docker daemon, but in assembly</title>
+<meta name="description" content="Overview · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="index.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/index.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/index.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/index.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
-        <a href="index.html" class="active">Overview</a>
+        <a href="index.html" class="active" aria-current="page">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -51,10 +87,13 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <div align="center">
 <h1>capybara</h1>
 <p><b>Imagine the Docker daemon, but in assembly.</b><br>
@@ -97,7 +136,7 @@ Under 140 KiB of AArch64 between <code>docker ps</code> and the guest's <code>co
 <p>Not claimed: this does not make <code>dockerd</code> unpack layers faster and it does not make the guest kernel faster. Those are still the bottlenecks. What gets cheap is everything around them — boot, control plane, and the socket path that every <code>docker</code> call crosses.</p>
 <p><a href="why.html">docs/why.md</a></p>
 <h2 id="where-the-speed-comes-from">⚡ Where the speed comes from</h2>
-<table><thead><tr><th>Mechanism</th><th>What it buys</th></tr></thead><tbody><tr><td>Direct <code>objc_msgSend</code> into <code>Virtualization.framework</code></td><td>no bridge layer, no C++ shim between the CLI and the hypervisor</td></tr><tr><td>Hand-built Objective-C block literals</td><td>completion handlers with no captured context and no heap</td></tr><tr><td>One kqueue, level-triggered reads, edge-triggered writes</td><td>a full ring parks the read side instead of spinning the loop</td></tr><tr><td><code>read</code>/<code>write</code> straight at the ring's contiguous span</td><td>one syscall in, one syscall out, no <code>memcpy</code> on the hot path</td></tr><tr><td>16-bit generation per slot</td><td>recycled connections cannot receive a stale event</td></tr><tr><td>Static <code>.bss</code> for every buffer</td><td>zero allocation after startup, so zero allocator work per request</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Mechanism</th><th>What it buys</th></tr></thead><tbody><tr><td>Direct <code>objc_msgSend</code> into <code>Virtualization.framework</code></td><td>no bridge layer, no C++ shim between the CLI and the hypervisor</td></tr><tr><td>Hand-built Objective-C block literals</td><td>completion handlers with no captured context and no heap</td></tr><tr><td>One kqueue, level-triggered reads, edge-triggered writes</td><td>a full ring parks the read side instead of spinning the loop</td></tr><tr><td><code>read</code>/<code>write</code> straight at the ring's contiguous span</td><td>one syscall in, one syscall out, no <code>memcpy</code> on the hot path</td></tr><tr><td>16-bit generation per slot</td><td>recycled connections cannot receive a stale event</td></tr><tr><td>Static <code>.bss</code> for every buffer</td><td>zero allocation after startup, so zero allocator work per request</td></tr></tbody></table></div>
 <p>Full write-up: <a href="architecture.html">docs/architecture.md</a>.</p>
 <h2 id="install">📦 Install</h2>
 <pre><code class="language-sh">brew tap NezhaCyber/tap
@@ -152,44 +191,111 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <h2 id="tests">🧪 Tests</h2>
 <pre><code>make test</code></pre>
 <p>84 checks, two layers:</p>
-<table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table></div>
 <p><code>make qa</code> runs both suites plus the measurements: 137 KiB binary, about 8 MiB resident when idle, ~115 ms to ready, 585–868 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
 <p>Nothing in the suite needs a VM, so it runs anywhere without downloading a guest image. The guest half is exercised by hand and by the released image — the demo above is one of those runs. <a href="testing.html">docs/testing.md</a> is explicit about which half is which.</p>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 48 integration checks"></p>
 <h2 id="documentation">📚 Documentation</h2>
-<p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML and CSS, no build step needed to read it, served straight out of the repository.</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="comparison.html">Compared to Colima</a></td><td>feature by feature, including what is missing</td></tr><tr><td><a href="compose.html">Dockerfile &amp; compose</a></td><td>the engine wait, compose up, ports and troubleshooting</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="benchmarks.html">Measurements</a></td><td><code>make qa</code>: size, memory, startup, throughput</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="code-of-conduct.html">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table>
+<p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML, CSS and a few lines of vanilla JS, no build step needed to read it, served straight out of the repository.</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="comparison.html">Compared to Colima</a></td><td>feature by feature, including what is missing</td></tr><tr><td><a href="compose.html">Dockerfile &amp; compose</a></td><td>the engine wait, compose up, ports and troubleshooting</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="benchmarks.html">Measurements</a></td><td><code>make qa</code>: size, memory, startup, throughput</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="code-of-conduct.html">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table></div>
 <p>中文文档：<a href="zh/index.html">README.zh-CN.md</a> · <a href="zh/index.html">docs/zh/index.html</a></p>
 <h2 id="contributing">🤝 Contributing</h2>
 <p><a href="contributing.html">CONTRIBUTING.md</a> · <a href="security.html">SECURITY.md</a></p>
 <p>Bugs and features have issue templates. Vulnerabilities go private, never into a public issue.</p>
 <h2 id="license">📄 License</h2>
 <p>MIT — see <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>.</p>
-    </article>
+<nav class="pager" aria-label="Pages"><a class="pager-link next" href="why.html"><span>Next</span><strong>Why</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#demo">🎬 Demo</a></li><li class="toc-l2"><a href="#what-this-is">🔥 What this is</a></li><li class="toc-l2"><a href="#why-we-built-it">🎯 Why we built it</a></li><li class="toc-l2"><a href="#where-the-speed-comes-from">⚡ Where the speed comes from</a></li><li class="toc-l2"><a href="#install">📦 Install</a></li><li class="toc-l2"><a href="#quickstart">🚀 Quickstart</a></li><li class="toc-l2"><a href="#language">🌏 Language</a></li><li class="toc-l2"><a href="#how-it-is-put-together">🧱 How it is put together</a></li><li class="toc-l2"><a href="#tests">🧪 Tests</a></li><li class="toc-l2"><a href="#documentation">📚 Documentation</a></li><li class="toc-l2"><a href="#contributing">🤝 Contributing</a></li><li class="toc-l2"><a href="#license">📄 License</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

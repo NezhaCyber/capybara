@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Contributing — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Contributing · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="contributing.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/contributing.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/contributing.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/contributing.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -42,7 +78,7 @@
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
-        <a href="contributing.html" class="active">Contributing</a>
+        <a href="contributing.html" class="active" aria-current="page">Contributing</a>
         <a href="code-of-conduct.html">Code of conduct</a>
         <a href="security.html">Security</a>
         <a href="support.html">Support</a>
@@ -51,14 +87,17 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="contributing">Contributing</h1>
 <p>capybara is assembly, a hypervisor driver and a socket proxy in one tree. The bar is not "clever"; it is "someone can check this in ten minutes".</p>
 <h2 id="before-you-start">Before you start</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>open an issue with the bug template</td></tr><tr><td>Vulnerability</td><td><a href="security.html">SECURITY.md</a>, never a public issue</td></tr><tr><td>Feature</td><td>open an issue first; the answer may be no</td></tr><tr><td>Typo in the docs</td><td>just send the pull request</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>open an issue with the bug template</td></tr><tr><td>Vulnerability</td><td><a href="security.html">SECURITY.md</a>, never a public issue</td></tr><tr><td>Feature</td><td>open an issue first; the answer may be no</td></tr><tr><td>Typo in the docs</td><td>just send the pull request</td></tr></tbody></table></div>
 <p>For anything larger than a typo, say what you plan to do in an issue before writing it. It is cheaper to disagree about a paragraph than about a branch.</p>
 <h2 id="get-it-building">Get it building</h2>
 <pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara
@@ -86,12 +125,7 @@ tests/         unit.c and run.sh
 tools/         site generator, capture, image renderer</code></pre>
 <h2 id="assembly-conventions">Assembly conventions</h2>
 <p>These are not style preferences; they are the reasons the tree works.</p>
-<ul><li><strong>Save what you use.</strong> <code>x19</code>–<code>x28</code> and <code>d8</code>–<code>d15</code> survive a call, <code>x0</code>–<code>x18</code> do</li></ul>
-<p>not. A helper that keeps something in <code>x21</code> saves <code>x21</code>, even if it is twelve instructions long.</p>
-<ul><li><strong>Keep <code>sp</code> 16-byte aligned</strong> at every <code>bl</code>.</li><li><strong>Name locals uniquely within a file.</strong> <code>.Lfoo</code> collides across files silently.</li><li><strong>Load addresses with <code>adrp</code>/<code>add</code> and <code>@PAGE</code>/<code>@PAGEOFF</code>.</strong> Imported <em>data</em></li></ul>
-<p>from another dylib needs <code>@GOTPAGE</code> instead — see <code>src/vmm/objc.s</code>.</p>
-<ul><li><strong>Variadic calls put their extra argument on the stack.</strong> <code>fcntl</code>, <code>open</code> and</li></ul>
-<p>friends go through <code>src/sys/libc.s</code>. See <a href="abi-notes.html">docs/abi-notes.md</a> before adding one.</p>
+<ul><li><strong>Save what you use.</strong> <code>x19</code>–<code>x28</code> and <code>d8</code>–<code>d15</code> survive a call, <code>x0</code>–<code>x18</code> do not. A helper that keeps something in <code>x21</code> saves <code>x21</code>, even if it is twelve instructions long.</li><li><strong>Keep <code>sp</code> 16-byte aligned</strong> at every <code>bl</code>.</li><li><strong>Name locals uniquely within a file.</strong> <code>.Lfoo</code> collides across files silently.</li><li><strong>Load addresses with <code>adrp</code>/<code>add</code> and <code>@PAGE</code>/<code>@PAGEOFF</code>.</strong> Imported <em>data</em> from another dylib needs <code>@GOTPAGE</code> instead — see <code>src/vmm/objc.s</code>.</li><li><strong>Variadic calls put their extra argument on the stack.</strong> <code>fcntl</code>, <code>open</code> and friends go through <code>src/sys/libc.s</code>. See <a href="abi-notes.html">docs/abi-notes.md</a> before adding one.</li></ul>
 <p>Comments:</p>
 <ul><li>a short block above a routine saying what it promises, not how it works</li><li>no banner comments, no ruled lines, no <code>// ----</code> separators</li><li>no comment that restates the instruction under it</li><li>if a line looks wrong and is right anyway, that is the line to comment</li></ul>
 <pre><code class="language-asm">// int capy_fill(int idx /w0/, int dir /w1/)
@@ -105,9 +139,7 @@ _capy_fill:</code></pre>
 _capy_fill:</code></pre>
 <h2 id="tests">Tests</h2>
 <p>Every behaviour change needs one of:</p>
-<ul><li>a check in <code>tests/unit.c</code>, if it is a pure function — link against the real</li></ul>
-<p>object, never a reimplementation</p>
-<ul><li>a check in <code>tests/run.sh</code>, if it is something the binary does</li><li>a new case in <code>capybara selftest</code>, if it is the proxy data path</li></ul>
+<ul><li>a check in <code>tests/unit.c</code>, if it is a pure function — link against the real object, never a reimplementation</li><li>a check in <code>tests/run.sh</code>, if it is something the binary does</li><li>a new case in <code>capybara selftest</code>, if it is the proxy data path</li></ul>
 <p>Run <code>make test</code> before you push. A pull request that adds behaviour without a test will be asked for one.</p>
 <h2 id="documentation">Documentation</h2>
 <p>The markdown is the source; the HTML under <code>docs/</code> is generated.</p>
@@ -125,36 +157,101 @@ cannot take more and re-armed after the flush drains it.</code></pre>
 <h2 id="pull-requests">Pull requests</h2>
 <p>The template asks for the commands you ran. Fill it in with output, not adjectives. Expect a review that asks for a test, a smaller diff, or a comment removed.</p>
 <h2 id="what-will-be-turned-down">What will be turned down</h2>
-<ul><li>a Linux or Windows build without a hypervisor backend — see</li></ul>
-<p><a href="platforms.html">docs/platforms.md</a></p>
-<ul><li>dependencies that make <code>make</code> need a package manager</li><li>generated files edited by hand</li><li>comment-only pull requests that reformat the tree</li><li>a feature that makes the daemon bigger without a measured reason</li></ul>
+<ul><li>a Linux or Windows build without a hypervisor backend — see <a href="platforms.html">docs/platforms.md</a></li><li>dependencies that make <code>make</code> need a package manager</li><li>generated files edited by hand</li><li>comment-only pull requests that reformat the tree</li><li>a feature that makes the daemon bigger without a measured reason</li></ul>
 <h2 id="中文">中文</h2>
 <p><a href="zh/contributing.html">CONTRIBUTING.zh-CN.md</a></p>
-    </article>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="abi-notes.html"><span>Previous</span><strong>ABI notes</strong></a><a class="pager-link next" href="code-of-conduct.html"><span>Next</span><strong>Code of conduct</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#before-you-start">Before you start</a></li><li class="toc-l2"><a href="#get-it-building">Get it building</a></li><li class="toc-l2"><a href="#where-things-live">Where things live</a></li><li class="toc-l2"><a href="#assembly-conventions">Assembly conventions</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#commits">Commits</a></li><li class="toc-l2"><a href="#pull-requests">Pull requests</a></li><li class="toc-l2"><a href="#what-will-be-turned-down">What will be turned down</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

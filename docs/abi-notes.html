@@ -3,30 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>arm64 ABI notes — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="ABI notes · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="abi-notes.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="abi-notes.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -37,7 +73,7 @@
         <a href="building.html">Building</a>
         <a href="benchmarks.html">Measurements</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html" class="active">ABI notes</a>
+        <a href="abi-notes.html" class="active" aria-current="page">ABI notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
@@ -50,10 +86,13 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
 <h1 id="arm64-abi-notes">arm64 ABI notes</h1>
 <p>Things that cost time while writing this, recorded so they cost it once. All of them are silent at build time and several are silent at run time too.</p>
 <h2 id="variadic-arguments-go-on-the-stack">Variadic arguments go on the stack</h2>
@@ -113,45 +152,105 @@ struct Block_descriptor    reserved 0, size 8, copy 16, dispose 24</code></pre>
     bl      _capy_call0             // sends to the *string*</code></pre>
 <p><code>objc_msgSend</code> reads the first word of the receiver as an <code>isa</code>. On a C string that word is text, and the crash lands inside <code>objc_msgSend + 32</code> with an address that looks like ASCII. Class methods must go through <code>objc_getClass</code> first; <code>capy_cls_msg0</code> exists for exactly this.</p>
 <h2 id="struct-layouts-that-differ-from-linux">Struct layouts that differ from Linux</h2>
-<table><thead><tr><th></th><th>Darwin</th><th>Linux</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> 0, <code>sun_family</code> 1, <code>sun_path</code> 2</td><td><code>sun_family</code> 0, <code>sun_path</code> 2</td></tr><tr><td><code>bind</code> length</td><td>includes <code>sun_len</code>, so <code>2 + len + 1</code></td><td><code>2 + len + 1</code></td></tr><tr><td><code>kevent</code></td><td>64 bytes, <code>ext[4]</code> at 32</td><td>n/a</td></tr><tr><td>syscall</td><td><code>svc #0x80</code> (via libSystem)</td><td><code>svc #0</code>, number in <code>x8</code></td></tr><tr><td><code>mkdir</code></td><td>exists</td><td>does not; use <code>mkdirat</code> (34)</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th>Darwin</th><th>Linux</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> 0, <code>sun_family</code> 1, <code>sun_path</code> 2</td><td><code>sun_family</code> 0, <code>sun_path</code> 2</td></tr><tr><td><code>bind</code> length</td><td>includes <code>sun_len</code>, so <code>2 + len + 1</code></td><td><code>2 + len + 1</code></td></tr><tr><td><code>kevent</code></td><td>64 bytes, <code>ext[4]</code> at 32</td><td>n/a</td></tr><tr><td>syscall</td><td><code>svc #0x80</code> (via libSystem)</td><td><code>svc #0</code>, number in <code>x8</code></td></tr><tr><td><code>mkdir</code></td><td>exists</td><td>does not; use <code>mkdirat</code> (34)</td></tr></tbody></table></div>
 <p>Darwin's <code>sun_len</code> counts the whole address and does not include itself.</p>
 <h2 id="registers">Registers</h2>
 <p><code>x19</code>-<code>x28</code> and <code>d8</code>-<code>d15</code> survive a call; <code>x0</code>-<code>x18</code> do not. Every function in this tree that holds a value across a <code>bl</code> saves it first — and the corollary that bit twice: a helper that keeps something in <code>x21</code>/<code>x22</code> must save those too, even if it looks short.</p>
 <p><code>sp</code> stays 16-byte aligned at every <code>bl</code>.</p>
 <h2 id="guest-side-arm64-linux">Guest side, arm64 Linux</h2>
-<ul><li>syscall numbers are the generic <code>asm-generic/unistd.h</code> set: <code>write</code> 64,</li></ul>
-<p><code>read</code> 63, <code>socket</code> 198, <code>mount</code> 40, <code>clone</code> 220.</p>
-<ul><li><code>clone</code> with <code>SIGCHLD</code> and no <code>CLONE_VM</code> is <code>fork</code>; both return paths need</li></ul>
-<p>distinct handling for the zero case.</p>
-<ul><li><code>struct sockaddr_vm</code> is <code>family u16 @0</code>, <code>reserved1 u16 @2</code>, <code>port u32 @4</code>,</li></ul>
-<p><code>cid u32 @8</code>, and the port is network byte order — <code>rev</code> after loading it.</p>
-<ul><li><code>rt_sigreturn</code> and friends are irrelevant here, but <code>exit</code> (93) versus</li></ul>
-<p><code>exit_group</code> (94) is not: a relay child must use <code>exit</code> or it takes the init down with it.</p>
-    </article>
+<ul><li>syscall numbers are the generic <code>asm-generic/unistd.h</code> set: <code>write</code> 64, <code>read</code> 63, <code>socket</code> 198, <code>mount</code> 40, <code>clone</code> 220.</li><li><code>clone</code> with <code>SIGCHLD</code> and no <code>CLONE_VM</code> is <code>fork</code>; both return paths need distinct handling for the zero case.</li><li><code>struct sockaddr_vm</code> is <code>family u16 @0</code>, <code>reserved1 u16 @2</code>, <code>port u32 @4</code>, <code>cid u32 @8</code>, and the port is network byte order — <code>rev</code> after loading it.</li><li><code>rt_sigreturn</code> and friends are irrelevant here, but <code>exit</code> (93) versus <code>exit_group</code> (94) is not: a relay child must use <code>exit</code> or it takes the init down with it.</li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="testing.html"><span>Previous</span><strong>Testing</strong></a><a class="pager-link next" href="contributing.html"><span>Next</span><strong>Contributing</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#variadic-arguments-go-on-the-stack">Variadic arguments go on the stack</a></li><li class="toc-l2"><a href="#-error-returns-a-pointer">___error returns a pointer</a></li><li class="toc-l2"><a href="#imported-data-needs-the-got">Imported data needs the GOT</a></li><li class="toc-l2"><a href="#pointer-tables-cannot-live-in-text">Pointer tables cannot live in __TEXT</a></li><li class="toc-l2"><a href="#equ-name-string-emits-a-symbol">.equ NAME, "string" emits a symbol</a></li><li class="toc-l2"><a href="#blocks-by-hand">Blocks, by hand</a></li><li class="toc-l2"><a href="#a-class-is-not-its-name">A class is not its name</a></li><li class="toc-l2"><a href="#struct-layouts-that-differ-from-linux">Struct layouts that differ from Linux</a></li><li class="toc-l2"><a href="#registers">Registers</a></li><li class="toc-l2"><a href="#guest-side-arm64-linux">Guest side, arm64 Linux</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

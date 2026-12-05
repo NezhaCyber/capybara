@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Platforms — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Platforms · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="platforms.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/platforms.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/platforms.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/platforms.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
-        <a href="platforms.html" class="active">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="platforms.html" class="active" aria-current="page">Platforms</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -51,28 +87,29 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="platforms">Platforms</h1>
 <p>capybara runs on macOS on Apple Silicon, and only there. This page is about why that is a backend question rather than a packaging one, and what each extra platform would actually cost.</p>
 <h2 id="support-matrix">Support matrix</h2>
-<table><thead><tr><th>Host</th><th>Hypervisor API</th><th>Event loop</th><th>Unix sockets</th><th>Status</th></tr></thead><tbody><tr><td>macOS arm64</td><td>Virtualization.framework</td><td>kqueue</td><td><code>AF_UNIX</code></td><td><strong>shipped</strong></td></tr><tr><td>Linux x86_64 / arm64</td><td>KVM (<code>/dev/kvm</code> ioctls)</td><td>epoll</td><td><code>AF_UNIX</code></td><td>not implemented</td></tr><tr><td>Windows 11 arm64 / x64</td><td>WHPX</td><td>IOCP or select</td><td>named pipes</td><td>not implemented</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Host</th><th>Hypervisor API</th><th>Event loop</th><th>Unix sockets</th><th>Status</th></tr></thead><tbody><tr><td>macOS arm64</td><td>Virtualization.framework</td><td>kqueue</td><td><code>AF_UNIX</code></td><td><strong>shipped</strong></td></tr><tr><td>Linux x86_64 / arm64</td><td>KVM (<code>/dev/kvm</code> ioctls)</td><td>epoll</td><td><code>AF_UNIX</code></td><td>not implemented</td></tr><tr><td>Windows 11 arm64 / x64</td><td>WHPX</td><td>IOCP or select</td><td>named pipes</td><td>not implemented</td></tr></tbody></table></div>
 <h2 id="why-linux-is-not-a-rebuild">Why Linux is not a rebuild</h2>
 <p>The host half of this program is a virtual machine monitor. On macOS the entire hypervisor is a framework you call with messages; on Linux it is an ioctl protocol you implement:</p>
-<table><thead><tr><th>Job</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>create a VM</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>map guest memory</td><td>a property on the configuration</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>run a vcpu</td><td>the framework's own thread</td><td><code>mmap</code> the vcpu, then <code>ioctl(KVM_RUN)</code> in a loop and decode every exit reason</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>a user-space virtio device: queue pairs, descriptors, a <code>vhost-vsock</code> or hand-rolled transport</td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>, the FUSE-over-virtio protocol, and a daemon to talk to</td></tr><tr><td>guest console</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>another virtio device</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Job</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>create a VM</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>map guest memory</td><td>a property on the configuration</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>run a vcpu</td><td>the framework's own thread</td><td><code>mmap</code> the vcpu, then <code>ioctl(KVM_RUN)</code> in a loop and decode every exit reason</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>a user-space virtio device: queue pairs, descriptors, a <code>vhost-vsock</code> or hand-rolled transport</td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>, the FUSE-over-virtio protocol, and a daemon to talk to</td></tr><tr><td>guest console</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>another virtio device</td></tr></tbody></table></div>
 <p>Everything in the right-hand column is work this repository has not done. The macOS backend is roughly 3,600 lines of assembly across <code>src/vmm</code> and <code>src/net</code>; a KVM backend is another one of those, not a recompile.</p>
 <p>Windows is the same story with WHPX and Hyper-V instead of KVM, plus a different process, socket and console model.</p>
 <blockquote><p>There is a second reason nobody should want this on Linux: Linux already runs Linux containers natively. The wrapper stack this project exists to slim down — VM, supervisor, socket forwarder — does not exist there. A daemon on Linux would be competing with <code>dockerd</code> running on the bare kernel, which is faster than anything a VM can offer.</p></blockquote>
 <h2 id="what-is-portable-today">What is portable today</h2>
-<table><thead><tr><th>Module</th><th>Portable</th><th>Becomes</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>, <code>src/net/ringbuf.s</code>, <code>src/cli/argv.s</code></td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/daemon/ipc.s</code> (control protocol)</td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>no</td><td>epoll on Linux, IOCP on Windows</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>no</td><td><code>fork</code> on Linux, <code>CreateProcess</code> on Windows</td></tr><tr><td><code>src/vmm/*</code></td><td>no</td><td>a new backend per platform</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Module</th><th>Portable</th><th>Becomes</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>, <code>src/net/ringbuf.s</code>, <code>src/cli/argv.s</code></td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/daemon/ipc.s</code> (control protocol)</td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>no</td><td>epoll on Linux, IOCP on Windows</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>no</td><td><code>fork</code> on Linux, <code>CreateProcess</code> on Windows</td></tr><tr><td><code>src/vmm/*</code></td><td>no</td><td>a new backend per platform</td></tr></tbody></table></div>
 <p>The seam is written down in <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>, which lists the nine entry points a backend must provide.</p>
 <h2 id="the-realistic-path-to-apt-and-choco">The realistic path to <code>apt</code> and <code>choco</code></h2>
 <p>A package manager can only install something that runs. There are two artifacts that would make sense before a full port:</p>
-<ol><li><strong>A client.</strong> Split the CLI into a portable binary that speaks the control</li></ol>
-<p>protocol to a daemon running on a Mac, over TCP or SSH. The protocol is one line of text per connection, so the client is small — tens of KiB, no hypervisor, no guest. That would give <code>apt</code>, <code>choco</code> and Termux something real: <code>capybara status --remote mac.local</code> telling you what your Mac's containers are doing.</p>
-<ol><li><strong>A KVM backend</strong>, which is the actual port, and a much bigger project.</li></ol>
+<ol><li><strong>A client.</strong> Split the CLI into a portable binary that speaks the control protocol to a daemon running on a Mac, over TCP or SSH. The protocol is one line of text per connection, so the client is small — tens of KiB, no hypervisor, no guest. That would give <code>apt</code>, <code>choco</code> and Termux something real: <code>capybara status --remote mac.local</code> telling you what your Mac's containers are doing.</li><li><strong>A KVM backend</strong>, which is the actual port, and a much bigger project.</li></ol>
 <p>The client needs two things that do not exist yet: a network transport in the daemon (it listens on a unix socket today), and a syscall shim, because this codebase calls <code>libSystem</code> and a Linux build would map the same symbols onto <code>svc #0</code>.</p>
 <h2 id="driving-a-mac-from-another-machine">Driving a Mac from another machine</h2>
 <p>The hypervisor has to be on the Mac. The <em>client</em> side does not, and that is what makes this usable from Linux, WSL, Termux or a second Mac today — without any binary built for those platforms.</p>
@@ -95,37 +132,102 @@ docker ps</code></pre>
 <p>Windows the same with a <code>.nuspec</code> for Chocolatey, an install script that puts the binary in <code>ProgramData</code>, and a service registration.</p>
 <p>Neither exists. Adding them now would ship an installer for a binary that cannot run, which is worse than shipping nothing.</p>
 <h2 id="roadmap">Roadmap</h2>
-<ol><li>macOS — <strong>shipped</strong>: the guest boots, dockerd runs, compose works, the proxy</li></ol>
-<p>carries Docker traffic</p>
-<ol><li>a host-side port forwarder, so published ports answer on <code>localhost</code></li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
+<ol><li>macOS — <strong>shipped</strong>: the guest boots, dockerd runs, compose works, the proxy carries Docker traffic</li><li>a host-side port forwarder, so published ports answer on <code>localhost</code></li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
 <p>Steps 2 and 3 are the ones that matter, and 3 is small enough to be the next thing worth building.</p>
 <h2 id="what-we-will-not-do">What we will not do</h2>
 <p>Ship an <code>apt</code> or <code>choco</code> package that installs a binary which fails on first run. If <code>brew install capybara</code> works and <code>apt install capybara</code> refuses with a clear reason, that is the honest pair of outcomes.</p>
-    </article>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="install.html"><span>Previous</span><strong>Install</strong></a><a class="pager-link next" href="compose.html"><span>Next</span><strong>Dockerfile &amp; compose</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#support-matrix">Support matrix</a></li><li class="toc-l2"><a href="#why-linux-is-not-a-rebuild">Why Linux is not a rebuild</a></li><li class="toc-l2"><a href="#what-is-portable-today">What is portable today</a></li><li class="toc-l2"><a href="#the-realistic-path-to-apt-and-choco">The realistic path to apt and choco</a></li><li class="toc-l2"><a href="#driving-a-mac-from-another-machine">Driving a Mac from another machine</a></li><li class="toc-l2"><a href="#what-a-linux-package-would-contain-when-it-exists">What a Linux package would contain, when it exists</a></li><li class="toc-l2"><a href="#roadmap">Roadmap</a></li><li class="toc-l2"><a href="#what-we-will-not-do">What we will not do</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
   <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-137%20KiB-2ea44f?style=for-the-badge" alt="体积">
-  <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-71%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
+  <img src="https://img.shields.io/badge/%E6%A3%80%E6%9F%A5-84%20%E9%A1%B9%E9%80%9A%E8%BF%87-2ea44f?style=for-the-badge" alt="测试">
   <img src="https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%97%B6-%E6%97%A0-critical?style=for-the-badge" alt="运行时">
   <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-blue?style=for-the-badge" alt="许可证"></a>
 </p>
@@ -225,23 +225,23 @@ make test
 
 ## 📚 文档
 
-渲染版：**[docs/zh/index.html](docs/zh/index.html)** —— 纯 HTML 加 CSS，不需要
-构建、直接可读，就放在仓库里。
+渲染版：**[docs/zh/index.html](docs/zh/index.html)** —— 纯 HTML、CSS 加几行原生
+JS，不需要构建、直接可读，就放在仓库里。
 
 | | |
 | --- | --- |
 | [为什么](docs/why.zh-CN.md) | 问题是什么，守护进程到底应该有多重 |
 | [安装](docs/install.zh-CN.md) | Homebrew、发布包、源码编译、Gatekeeper、发布流程 |
 | [平台](docs/platforms.zh-CN.md) | 只支持 macOS，以及移植 Linux 或 Windows 的代价 |
-| [与 Colima 对比](docs/comparison.md) | 逐项对比，包括还没做的部分 |
-| [Dockerfile 与 compose](docs/compose.md) | 引擎等待、compose up、端口与排错 |
+| [与 Colima 对比（英文）](docs/comparison.md) | 逐项对比，包括还没做的部分 |
+| [Dockerfile 与 compose（英文）](docs/compose.md) | 引擎等待、compose up、端口与排错 |
 | [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
-| [协议](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
-| [构建](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
+| [协议（英文）](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
+| [构建（英文）](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
 | [测试](docs/testing.zh-CN.md) | 覆盖了什么，没覆盖什么 |
 | [实测数据](docs/benchmarks.zh-CN.md) | `make qa`：体积、内存、启动、吞吐 |
-| [ABI 笔记](docs/abi-notes.md) | arm64 Darwin 上值得写下来的坑 |
+| [ABI 笔记（英文）](docs/abi-notes.md) | arm64 Darwin 上值得写下来的坑 |
 | [贡献指南](CONTRIBUTING.zh-CN.md) | 构建、约定、测试、什么会被拒绝 |
 | [支持](SUPPORT.zh-CN.md) | 去哪儿问、要带什么、什么不管 |
 | [安全策略](SECURITY.zh-CN.md) | 私密报告、支持版本、威胁模型 |

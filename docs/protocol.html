@@ -3,37 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Protocol — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Protocol · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="protocol.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="protocol.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
-        <a href="protocol.html" class="active">Protocol</a>
+        <a href="protocol.html" class="active" aria-current="page">Protocol</a>
         <a href="building.html">Building</a>
         <a href="benchmarks.html">Measurements</a>
         <a href="testing.html">Testing</a>
@@ -50,17 +86,20 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
 <h1 id="protocol">Protocol</h1>
 <p>Two sockets, one private and one public, plus the guest half of the wire.</p>
 <h2 id="control-socket">Control socket</h2>
 <p><code>$HOME/.capybara/control.sock</code>, <code>AF_UNIX</code>, <code>SOCK_STREAM</code>, mode from <code>umask</code>.</p>
 <p>One command per connection. The client connects, writes one newline-terminated line and reads until EOF. The daemon closes after replying, so EOF is the end of the reply — there is no length prefix and nothing to parse beyond lines.</p>
 <p>Commands are uppercase and at most 63 bytes. Anything longer is truncated and therefore matches no verb, which fails safe: no command is recognised by a prefix.</p>
-<table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code> when the guest is running, <code>starting</code> while it boots, <code>failed</code> when it refused</td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then the daemon exits</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code> when the guest is running, <code>starting</code> while it boots, <code>failed</code> when it refused</td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then the daemon exits</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table></div>
 <p>Example:</p>
 <pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
 state=running
@@ -106,42 +145,109 @@ initrd        : /Users/you/.capybara/initramfs.cpio.gz</code></pre>
 <p>Kernel command line, set by <code>src/vmm/vz_vm.s</code>:</p>
 <pre><code>console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you</code></pre>
 <p>Two virtiofs shares are attached:</p>
-<table><thead><tr><th>Tag</th><th>Host path</th><th>Guest use</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>the engine-ready marker, <code>dockerd.log</code>, the rootfs the guest chroots into</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>mounted at the same absolute path, so compose bind mounts resolve on both sides</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Tag</th><th>Host path</th><th>Guest use</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>the engine-ready marker, <code>dockerd.log</code>, the rootfs the guest chroots into</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>mounted at the same absolute path, so compose bind mounts resolve on both sides</td></tr></tbody></table></div>
 <p><code>capyhome=</code> tells the guest which absolute path that second share belongs at. The guest touches <code>&lt;capyfs&gt;/engine-ready</code> once <code>docker version</code> answers inside the VM; that is the flag the host proxy waits for.</p>
 <p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
 <p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
 <h2 id="language">Language</h2>
 <p>The CLI answers in the device language (<code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, then the macOS locale, then English). Protocol keys are <strong>not</strong> translated: <code>state=</code>, <code>rss_kb=</code>, <code>pid=</code> and the rest stay English so a parser does not depend on the machine it happens to run against. Only what a person reads — help, errors, notes — follows the locale.</p>
 <h2 id="exit-codes">Exit codes</h2>
-<table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table></div>
 <p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>
 <h2 id="failure-surfaces">Failure surfaces</h2>
-<table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>guest engine never answers</td><td>docker clients wait 90 s, then get EOF; <code>status</code> stays <code>running</code>, the log has no <code>engine ready</code></td></tr><tr><td>vsock connect refused after the engine is ready</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table>
-    </article>
+<div class="table-wrap"><table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>guest engine never answers</td><td>docker clients wait 90 s, then get EOF; <code>status</code> stays <code>running</code>, the log has no <code>engine ready</code></td></tr><tr><td>vsock connect refused after the engine is ready</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="architecture.html"><span>Previous</span><strong>Architecture</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#control-socket">Control socket</a></li><li class="toc-l3"><a href="#client-behaviour">Client behaviour</a></li><li class="toc-l3"><a href="#daemon-behaviour">Daemon behaviour</a></li><li class="toc-l2"><a href="#data-socket">Data socket</a></li><li class="toc-l2"><a href="#guest-side">Guest side</a></li><li class="toc-l2"><a href="#language">Language</a></li><li class="toc-l2"><a href="#exit-codes">Exit codes</a></li><li class="toc-l2"><a href="#failure-surfaces">Failure surfaces</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

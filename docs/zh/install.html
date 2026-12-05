@@ -3,42 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>安装 — capybara</title>
-<meta name="description" content="capybara — Docker 守护进程，但用汇编写成">
+<meta name="description" content="安装 · Docker 守护进程，但用汇编写成">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../install.html">
 <link rel="alternate" hreflang="zh-CN" href="install.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
-    <a class="brand" href="../index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">Docker 守护进程，但用汇编写成</span>
-      </span>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="../install.html" data-lang="en" hreflang="en">English</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../install.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
         <div class="nav-group">
         <span class="nav-title">开始</span>
         <a href="index.html">概览</a>
         <a href="why.html">为什么</a>
-        <a href="install.html" class="active">安装</a>
+        <a href="install.html" class="active" aria-current="page">安装</a>
         <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile & compose <span class="en">EN</span></a>
-        <a href="../comparison.html">Compared to Colima <span class="en">EN</span></a>
+        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
         <a href="compatibility.html">兼容性</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">Protocol <span class="en">EN</span></a>
-        <a href="../building.html">Building <span class="en">EN</span></a>
+        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
         <a href="benchmarks.html">实测数据</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI notes <span class="en">EN</span></a>
+        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
@@ -51,15 +87,18 @@
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="安装">安装</h1>
 <p>capybara 是一个 macOS 宿主守护进程。只有一个受支持的目标 —— Apple Silicon、 macOS 13 以上 —— 而把它装到那台机器上有三种方式：Homebrew、发布包、自己编译。</p>
 <p>三种方式都不装访客机：第一次 <code>capybara start</code> 会从同一个发布页下载内核和 initramfs（约 110 MiB，只下一次）。没有单独的"装访客机"步骤。想把内核换回自己 的，仍然可以用 <code>--kernel PATH</code> 和 <code>--initrd PATH</code>；见<a href="../building.html#kernel-image">构建</a>。</p>
 <h2 id="环境要求">环境要求</h2>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（arm64），macOS 13 以上</td></tr><tr><td>Homebrew / 源码</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包</td><td>只要有 <code>curl</code> 和 <code>tar</code></td></tr><tr><td>第一次启动</td><td>能联网，用来下载约 110 MiB 的访客机镜像</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（arm64），macOS 13 以上</td></tr><tr><td>Homebrew / 源码</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包</td><td>只要有 <code>curl</code> 和 <code>tar</code></td></tr><tr><td>第一次启动</td><td>能联网，用来下载约 110 MiB 的访客机镜像</td></tr></tbody></table></div>
 <p>不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 <code>uname -m</code> 确认，输出必须是 <code>arm64</code>。</p>
 <h2 id="homebrew">Homebrew</h2>
 <pre><code>brew tap NezhaCyber/tap
@@ -104,7 +143,7 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p><code>install.sh</code> 会帮你做这一步。Homebrew 不需要，因为它是从源码编译的。</p>
 <p>真正的公证需要 Developer ID 证书和 Apple 账号。如果哪天这个项目要发给"不该读 这一节"的人，那就是要改的地方 —— 发布流程里签名那一步已经是独立的，替换掉就行。</p>
 <h2 id="我们不发布的包">我们不发布的包</h2>
-<table><thead><tr><th>包管理器</th><th>为什么不行</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见<a href="platforms.html">平台支持</a></td></tr><tr><td>Chocolatey、winget、scoop</td><td>同理，Windows 上没有</td></tr><tr><td>MacPorts、Nix</td><td>可行，都会像 Homebrew formula 一样从源码编译；目前还没有</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>包管理器</th><th>为什么不行</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标 —— 完整论证见<a href="platforms.html">平台支持</a></td></tr><tr><td>Chocolatey、winget、scoop</td><td>同理，Windows 上没有</td></tr><tr><td>MacPorts、Nix</td><td>可行，都会像 Homebrew formula 一样从源码编译；目前还没有</td></tr></tbody></table></div>
 <p>访客机也不是拿来装的东西。<code>guest/init.s</code> 编译成启动虚拟机用的 initramfs，它 从来不在宿主机上运行。</p>
 <h3 id="termux-与-android">Termux 与 Android</h3>
 <p>Termux 是 Linux arm64 用户态，capybara 的访客机那一半也是 Linux arm64，所以 误会很好理解 —— 但宿主这一半驱动的是 Virtualization.framework，而它只存在于 macOS。Android 上没有这个项目能驱动的 VMM，所以那边没有守护进程可装，安装脚本 也会主动拒绝，而不是留一个跑不起来的二进制。</p>
@@ -123,31 +162,98 @@ git push origin v0.1.6</code></pre>
 <p>发布流程会：</p>
 <ol><li>在 arm64 运行器上编译并签名</li><li>标签和二进制里的版本号对不上就拒绝继续</li><li>跑测试套件</li><li>打包 <code>capybara-&lt;version&gt;-arm64.tar.gz</code> 并生成 <code>SHA256SUMS</code></li><li>建 GitHub Release 并把两个文件挂上去</li><li>在任务摘要里打印源码包的 <code>sha256</code>，给 Homebrew formula 用</li></ol>
 <p>把那个哈希填进 <code>packaging/homebrew/capybara.rb</code>，推进 tap，<code>brew</code> 用户就能拿到 新版本了。</p>
-    </article>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="why.html"><span>上一页</span><strong>为什么</strong></a><a class="pager-link next" href="platforms.html"><span>下一页</span><strong>平台</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#环境要求">环境要求</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#发布包">发布包</a></li><li class="toc-l2"><a href="#源码编译">源码编译</a></li><li class="toc-l2"><a href="#验证">验证</a></li><li class="toc-l2"><a href="#gatekeeper">Gatekeeper</a></li><li class="toc-l2"><a href="#我们不发布的包">我们不发布的包</a></li><li class="toc-l3"><a href="#termux-与-android">Termux 与 Android</a></li><li class="toc-l2"><a href="#升级">升级</a></li><li class="toc-l2"><a href="#卸载">卸载</a></li><li class="toc-l2"><a href="#发版维护者">发版（维护者）</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>由仓库中的 markdown 生成</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

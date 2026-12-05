@@ -3,31 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Security policy — capybara</title>
-<meta name="description" content="capybara — the Docker daemon, but in assembly">
+<meta name="description" content="Security · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="security.html">
 <link rel="alternate" hreflang="zh-CN" href="zh/security.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
     <a class="brand" href="index.html">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">the Docker daemon, but in assembly</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
     </a>
-    <div class="lang-switch"><a href="zh/security.html" data-lang="zh" hreflang="zh-CN">简体中文</a></div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/security.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
         <div class="nav-group">
         <span class="nav-title">Start</span>
         <a href="index.html">Overview</a>
         <a href="why.html">Why</a>
         <a href="install.html">Install</a>
         <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile & compose</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
         <a href="comparison.html">Compared to Colima</a>
         <a href="compatibility.html">Compatibility</a>
         </div>
@@ -44,77 +80,134 @@
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
         <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html" class="active">Security</a>
+        <a href="security.html" class="active" aria-current="page">Security</a>
         <a href="support.html">Support</a>
         </div>
     </nav>
     <div class="side-foot">
       <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
       <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
 <h1 id="security-policy">Security policy</h1>
 <p>capybara runs a virtual machine and proxies a container engine's socket, so a bug can be more than a crash. Report it privately.</p>
 <h2 id="reporting">Reporting</h2>
 <p>Use GitHub's private reporting: <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">Report a vulnerability</a></strong></p>
 <p>Do not open a public issue, and do not post a working exploit in a discussion.</p>
 <p>Include what you can of:</p>
-<ul><li>what the bug lets an attacker do — read a file, escape the guest, reach a host</li></ul>
-<p>socket they should not, crash the daemon</p>
-<ul><li>the version from <code>capybara version</code></li><li>macOS version and chip</li><li>steps, or a script, that reproduces it</li><li>whether the daemon was running with <code>--no-vm</code> or a real guest</li></ul>
+<ul><li>what the bug lets an attacker do — read a file, escape the guest, reach a host socket they should not, crash the daemon</li><li>the version from <code>capybara version</code></li><li>macOS version and chip</li><li>steps, or a script, that reproduces it</li><li>whether the daemon was running with <code>--no-vm</code> or a real guest</li></ul>
 <h2 id="what-to-expect">What to expect</h2>
 <p>This is a small project with no security team and no SLA. Realistically:</p>
-<table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>acknowledgement</td><td>within a week, usually sooner</td></tr><tr><td>assessment</td><td>whether it is a bug, how bad, and which version is affected</td></tr><tr><td>fix</td><td>as fast as the bug deserves; a guest escape jumps the queue</td></tr><tr><td>credit</td><td>in the advisory, unless you ask otherwise</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>acknowledgement</td><td>within a week, usually sooner</td></tr><tr><td>assessment</td><td>whether it is a bug, how bad, and which version is affected</td></tr><tr><td>fix</td><td>as fast as the bug deserves; a guest escape jumps the queue</td></tr><tr><td>credit</td><td>in the advisory, unless you ask otherwise</td></tr></tbody></table></div>
 <p>If a fix is going to take longer than a month you will be told that early rather than left waiting.</p>
 <h2 id="supported-versions">Supported versions</h2>
-<table><thead><tr><th>Version</th><th>Supported</th></tr></thead><tbody><tr><td>0.1.x</td><td>yes</td></tr><tr><td>older</td><td>no</td></tr></tbody></table>
+<div class="table-wrap"><table><thead><tr><th>Version</th><th>Supported</th></tr></thead><tbody><tr><td>0.1.x</td><td>yes</td></tr><tr><td>older</td><td>no</td></tr></tbody></table></div>
 <p>Until 1.0, only the latest release gets fixes.</p>
 <h2 id="scope">Scope</h2>
 <p>In scope:</p>
 <ul><li>the daemon and the control protocol (<code>src/daemon</code>)</li><li>the socket proxy, ring buffers and event loop (<code>src/net</code>)</li><li>the Virtualization configuration and the entitlement handling (<code>src/vmm</code>)</li><li>the guest init and relay (<code>guest/init.s</code>)</li><li>the install script, Homebrew formula and release artifacts</li></ul>
 <p>Out of scope:</p>
-<ul><li>vulnerabilities in macOS, Virtualization.framework, or the Linux kernel</li><li>vulnerabilities inside <code>dockerd</code>, <code>containerd</code> or <code>runc</code> — those belong</li></ul>
-<p>upstream, though tell us if capybara makes them reachable</p>
-<ul><li>missing hardening that requires an already-compromised host</li><li>anything that needs the machine's administrator password first</li></ul>
+<ul><li>vulnerabilities in macOS, Virtualization.framework, or the Linux kernel</li><li>vulnerabilities inside <code>dockerd</code>, <code>containerd</code> or <code>runc</code> — those belong upstream, though tell us if capybara makes them reachable</li><li>missing hardening that requires an already-compromised host</li><li>anything that needs the machine's administrator password first</li></ul>
 <h2 id="security-model">Security model</h2>
 <p>Being explicit about what is and is not defended:</p>
-<ul><li>The control socket and the Docker socket are files under <code>$HOME/.capybara</code>.</li></ul>
-<p><strong>Access control is filesystem permissions.</strong> Any process running as your user can drive the daemon.</p>
-<ul><li>The control protocol has no authentication and no encryption. It is a local</li></ul>
-<p>unix socket and is not designed to be exposed to a network.</p>
-<ul><li>The binary is ad-hoc signed with <code>com.apple.security.virtualization</code>. It is not</li></ul>
-<p>notarised, so a downloaded copy needs its quarantine attribute cleared.</p>
-<ul><li>The guest is assumed untrusted with respect to the host: it should not be able</li></ul>
-<p>to reach host files outside the exported share. A way around that is a vulnerability and worth reporting.</p>
-<ul><li>The guest kernel and initramfs are supplied by the user. A bad kernel is not</li></ul>
-<p>a capybara vulnerability, but a capybara bug that lets a malformed kernel do something unexpected on the host is.</p>
-    </article>
+<ul><li>The control socket and the Docker socket are files under <code>$HOME/.capybara</code>. <strong>Access control is filesystem permissions.</strong> Any process running as your user can drive the daemon.</li><li>The control protocol has no authentication and no encryption. It is a local unix socket and is not designed to be exposed to a network.</li><li>The binary is ad-hoc signed with <code>com.apple.security.virtualization</code>. It is not notarised, so a downloaded copy needs its quarantine attribute cleared.</li><li>The guest is assumed untrusted with respect to the host: it should not be able to reach host files outside the exported share. A way around that is a vulnerability and worth reporting.</li><li>The guest kernel and initramfs are supplied by the user. A bad kernel is not a capybara vulnerability, but a capybara bug that lets a malformed kernel do something unexpected on the host is.</li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="code-of-conduct.html"><span>Previous</span><strong>Code of conduct</strong></a><a class="pager-link next" href="support.html"><span>Next</span><strong>Support</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#reporting">Reporting</a></li><li class="toc-l2"><a href="#what-to-expect">What to expect</a></li><li class="toc-l2"><a href="#supported-versions">Supported versions</a></li><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l2"><a href="#security-model">Security model</a></li></ul></nav>
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara v0.1.6 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>
 </div>
 <script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
   }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
   });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
 })();
 </script>
 </body>

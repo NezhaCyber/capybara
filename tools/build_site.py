@@ -20,6 +20,7 @@ raw HTML blocks (the readme hero). No markdown package, which is the point:
 
 from __future__ import annotations
 
+import base64
 import html
 import os
 import re
@@ -239,7 +240,8 @@ def render_table(lines: list[str], i: int) -> tuple[str, int]:
         cells = [c.strip() for c in lines[j].strip().strip("|").split("|")]
         rows.append("<tr>" + "".join(cell_html("td", c, n) for n, c in enumerate(cells)) + "</tr>")
         j += 1
-    return "<table><thead>" + rows[0] + "</thead><tbody>" + "".join(rows[1:]) + "</tbody></table>", j
+    table = "<table><thead>" + rows[0] + "</thead><tbody>" + "".join(rows[1:]) + "</tbody></table>"
+    return f'<div class="table-wrap">{table}</div>', j
 
 
 def render_list(lines: list[str], i: int) -> tuple[str, int]:
@@ -248,8 +250,17 @@ def render_list(lines: list[str], i: int) -> tuple[str, int]:
         m = BULLET.match(lines[i])
         if not m:
             break
-        items.append((len(m.group(1)), m.group(2)[0].isdigit(), m.group(3)))
+        # a soft-wrapped bullet continues on the following lines until the next
+        # bullet, a block start or a blank line; without this the tail of every
+        # long bullet became its own paragraph
+        text = [m.group(3).strip()]
         i += 1
+        while i < len(lines) and lines[i].strip():
+            if BULLET.match(lines[i]) or is_block_start(lines, i):
+                break
+            text.append(lines[i].strip())
+            i += 1
+        items.append((len(m.group(1)), m.group(2)[0].isdigit(), " ".join(text)))
 
     def build(pos: int, indent: int) -> tuple[str, int]:
         tag = "ol" if items[pos][1] else "ul"
@@ -393,14 +404,98 @@ def rewrite_links(fragment: str, page_out: str) -> str:
 
 # ---------------------------------------------------------------------------
 # page shell
+#
+# One static page per markdown file, with a shadcn/ui-shaped shell: neutral
+# tokens, a sticky header, a grouped sidebar, an "on this page" rail, a theme
+# toggle and a language switch that keeps the reader on the same page. No
+# framework, no build step -- the whole stylesheet is tools/site.css and the
+# only JavaScript is the few dozen lines below.
+
+NAV_GROUP = {"en": {"Start": "Start", "Reference": "Reference", "Project": "Project"},
+             "zh": {"Start": "开始", "Reference": "参考", "Project": "项目"}}
+
+LANG_LABEL = {"en": "EN", "zh": "中文"}
+
+# nav/pager labels for pages that have no Chinese source yet
+ZH_LABEL = {
+    "compose": "Dockerfile 与 compose",
+    "comparison": "与 Colima 对比",
+    "protocol": "协议",
+    "building": "构建",
+    "abi-notes": "ABI 备注",
+}
+
+UI = {
+    "en": {
+        "skip": "Skip to content",
+        "menu": "Menu",
+        "theme": "Toggle theme",
+        "language": "Language",
+        "nav": "Documentation",
+        "toc": "On this page",
+        "pages": "Pages",
+        "prev": "Previous",
+        "next": "Next",
+        "copy": "Copy",
+        "copied": "Copied",
+        "zh_missing": "This page has no Chinese version yet; opening the Chinese index",
+        "en_missing": "No English version; opening the English index",
+    },
+    "zh": {
+        "skip": "跳到正文",
+        "menu": "菜单",
+        "theme": "切换主题",
+        "language": "语言",
+        "nav": "文档",
+        "toc": "本页目录",
+        "pages": "翻页",
+        "prev": "上一页",
+        "next": "下一页",
+        "copy": "复制",
+        "copied": "已复制",
+        "zh_missing": "这一页还没有中文版，先看中文首页",
+        "en_missing": "没有英文版，先看英文首页",
+    },
+}
+
+CREDIT = {
+    "en": "built from the markdown in this repository",
+    "zh": "由仓库中的 markdown 生成",
+}
+
+TOC_HEADING = re.compile(r'<h([23]) id="([^"]+)">(.*?)</h\1>', re.S)
 
 
 def rel(from_out: str, to_out: str) -> str:
     return os.path.relpath(to_out, os.path.dirname(from_out) or ".")
 
 
-NAV_GROUP = {"en": {"Start": "Start", "Reference": "Reference", "Project": "Project"},
-             "zh": {"Start": "开始", "Reference": "参考", "Project": "项目"}}
+def read_version() -> str:
+    try:
+        src = (ROOT / "src" / "cli" / "main.s").read_text()
+    except OSError:
+        return ""
+    m = re.search(r'L_version:\s*\.asciz\s*"capybara ([0-9.]+)', src)
+    return m.group(1) if m else ""
+
+
+VERSION = read_version()
+
+FAVICON_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
+    "<rect width='32' height='32' rx='7' fill='#09090b'/>"
+    "<text x='16' y='21.5' font-family='ui-monospace,monospace' font-size='13' "
+    "font-weight='600' fill='#fafafa' text-anchor='middle'>cb</text></svg>"
+)
+FAVICON = "data:image/svg+xml;base64," + base64.b64encode(FAVICON_SVG.encode()).decode()
+
+
+def index_out(code: str) -> str:
+    for entry in PAGE_SET:
+        if entry["key"] == "index":
+            page = entry.get(code) or entry["en"]
+            return page[1]
+    return "index.html"
 
 
 def nav(current_out: str, lang: str) -> str:
@@ -419,9 +514,16 @@ def nav(current_out: str, lang: str) -> str:
         page = entry.get(lang) or entry["en"]
         _, out, label = page
         untranslated = lang != "en" and entry.get(lang) is None
-        marker = ' <span class="en">EN</span>' if untranslated else ""
-        active = ' class="active"' if out == current_out else ""
-        out_html.append(f'<a href="{rel(current_out, out)}"{active}>{label}{marker}</a>')
+        if untranslated:
+            label = ZH_LABEL.get(entry["key"], label)
+        marker = '<span class="en" aria-hidden="true">EN</span>' if untranslated else ""
+        label = html.escape(label)
+        if out == current_out:
+            out_html.append(
+                f'<a href="{rel(current_out, out)}" class="active" aria-current="page">{label}{marker}</a>'
+            )
+        else:
+            out_html.append(f'<a href="{rel(current_out, out)}">{label}{marker}</a>')
 
     if current_group is not None:
         out_html.append("</div>")
@@ -429,90 +531,282 @@ def nav(current_out: str, lang: str) -> str:
 
 
 def lang_switch(entry: dict, current_out: str, lang: str) -> str:
-    other = "en" if lang == "zh" else "zh"
-    target = entry.get(other) or entry["en"]
-    label = "English" if other == "en" else "简体中文"
+    """A two-item segmented control. The other language links to the same page
+    when it exists, and to that language's index when it does not, with a title
+    that says which happened."""
+    parts: list[str] = []
+    for code in ("en", "zh"):
+        label = LANG_LABEL[code]
+        hreflang = "en" if code == "en" else "zh-CN"
+        if code == lang:
+            parts.append(f'<span class="lang active" aria-current="true">{label}</span>')
+        elif entry.get(code):
+            parts.append(
+                f'<a class="lang" href="{rel(current_out, entry[code][1])}" '
+                f'hreflang="{hreflang}">{label}</a>'
+            )
+        else:
+            title = UI[lang]["zh_missing"] if code == "zh" else UI[lang]["en_missing"]
+            parts.append(
+                f'<a class="lang missing" href="{rel(current_out, index_out(code))}" '
+                f'hreflang="{hreflang}" title="{html.escape(title)}" '
+                f'aria-label="{html.escape(title)}">{label}</a>'
+            )
+    return "".join(parts)
+
+
+def toc(body: str, lang: str) -> str:
+    """The "on this page" rail, from the h2/h3 ids the converter already made."""
+    items = []
+    for level, hid, inner in TOC_HEADING.findall(body):
+        text = html.unescape(re.sub(r"<[^>]+>", "", inner)).strip()
+        if text:
+            items.append((int(level), hid, text))
+    if len(items) < 2:
+        return ""
+    rows = "".join(
+        f'<li class="toc-l{level}"><a href="#{hid}">{text}</a></li>'
+        for level, hid, text in items
+    )
+    title = UI[lang]["toc"]
     return (
-        f'<a href="{rel(current_out, target[1])}" data-lang="{other}" '
-        f'hreflang="{"en" if other == "en" else "zh-CN"}">{label}</a>'
+        f'<nav class="toc" aria-label="{title}">'
+        f'<div class="toc-title">{title}</div><ul>{rows}</ul></nav>'
     )
 
 
-SCRIPT = """<script>
-/* Pick the language the browser asks for, once, unless the reader has already
-   chosen. The switch stores that choice so a redirect never fights the user. */
+def pager(entry: dict, current_out: str, lang: str) -> str:
+    """Previous/next in the sidebar order, so a reader can keep going."""
+    seq: list[tuple[str, str]] = []
+    for item in PAGE_SET:
+        page = item.get(lang) or item["en"]
+        label = page[2]
+        if lang == "zh" and item.get(lang) is None:
+            label = ZH_LABEL.get(item["key"], label)
+        seq.append((page[1], label))
+    idx = None
+    for i, (out, _) in enumerate(seq):
+        if out == current_out:
+            idx = i
+            break
+    if idx is None:
+        return ""
+    ui = UI[lang]
+    parts = []
+    if idx > 0:
+        out, label = seq[idx - 1]
+        parts.append(
+            f'<a class="pager-link prev" href="{rel(current_out, out)}">'
+            f'<span>{ui["prev"]}</span><strong>{html.escape(label)}</strong></a>'
+        )
+    if idx + 1 < len(seq):
+        out, label = seq[idx + 1]
+        parts.append(
+            f'<a class="pager-link next" href="{rel(current_out, out)}">'
+            f'<span>{ui["next"]}</span><strong>{html.escape(label)}</strong></a>'
+        )
+    if not parts:
+        return ""
+    return f'<nav class="pager" aria-label="{ui["pages"]}">' + "".join(parts) + "</nav>"
+
+
+def translation_notice(entry: dict) -> str:
+    """A page with no Chinese source is readable, but say so instead of letting
+    the language switch look broken."""
+    if entry.get("zh"):
+        return ""
+    return '<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>'
+
+
+BOOT_SCRIPT = """<script>
 (function () {
-  var KEY = "capybara-lang", saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var want = String(saved || navigator.language || "en").toLowerCase();
-  var other = document.querySelector("[data-lang]");
-  if (!other) return;
-  var hereZh = document.documentElement.lang === "zh-CN";
-  var otherZh = other.getAttribute("data-lang") === "zh";
-  if ((want.indexOf("zh") === 0) !== hereZh && otherZh === (want.indexOf("zh") === 0)) {
-    location.replace(other.getAttribute("href"));
-    return;
-  }
-  other.addEventListener("click", function () {
-    try { localStorage.setItem(KEY, other.getAttribute("data-lang")); } catch (e) {}
-  });
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
 })();
-</script>
-"""
+</script>"""
+
+SCRIPT = """<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "__COPY__", copiedLabel = "__COPIED__";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>"""
 
 TEMPLATE = """<!doctype html>
 <html lang="{html_lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>{title}</title>
-<meta name="description" content="capybara — {tagline}">
+<meta name="description" content="{description}">
+<link rel="icon" href="{favicon}">
 <link rel="stylesheet" href="{css}">
 {alternates}
+<!--BOOT-->
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy {{ display: none !important; }}
+  @media (max-width: 900px) {{
+    .sidebar {{ position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }}
+    body.nav-open::before {{ display: none; }}
+  }}
+</style></noscript>
 </head>
 <body>
-<div class="shell">
-  <aside class="sidebar">
+<a class="skip" href="#content">{skip}</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="{menu}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>{menu}</span>
+    </button>
     <a class="brand" href="{home}">
-      <span class="mark">cb</span>
-      <span class="brand-text">
-        <span class="name">capybara</span>
-        <span class="tag">{tagline}</span>
-      </span>
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">{version}</span>
     </a>
-    <div class="lang-switch">{langswitch}</div>
-    <nav>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="{language}">{langswitch}</div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="{theme}" title="{theme}">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="{repo}" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="{nav_label}">
         {nav}
     </nav>
     <div class="side-foot">
       <a href="{repo}">GitHub</a>
       <a href="{repo}/releases">Releases</a>
+      <a href="{repo}/blob/main/LICENSE">MIT</a>
     </div>
   </aside>
-  <main>
-    <article>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+{notice}
 {body}
-    </article>
+{pager}
+      </article>
+      {toc}
+    </div>
     <footer>
-      <span>capybara</span>
+      <span>capybara {version} · MIT</span>
       <span>{credit}</span>
     </footer>
   </main>
 </div>
+<!--SCRIPT-->
 </body>
 </html>
 """
 
-CREDIT = {
-    "en": "built from the markdown in this repository",
-    "zh": "由仓库中的 markdown 生成",
-}
-
 
 def title_of(markdown: str, fallback: str) -> str:
-    m = re.search(r"^#\s+(.+)$", markdown, re.M)
-    if m:
-        name = re.sub(r"`", "", m.group(1)).strip()
+    in_code = False
+    heading = None
+    for line in markdown.splitlines():
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            continue
+        if in_code:
+            continue
+        m = re.match(r"^#\s+(.+)$", line)
+        if m:
+            heading = m.group(1)
+            break
+    if heading:
+        name = re.sub(r"`", "", heading).strip()
         return "capybara" if name.lower() == "capybara" else f"{name} — capybara"
     m = re.search(r"<h1[^>]*>(.+?)</h1>", markdown, re.S)
     if m:
@@ -527,12 +821,15 @@ def build_page(entry: dict, lang: str) -> str:
     body = rewrite_links(convert(text), out)
 
     if entry["key"] == "index":
-        # the sidebar already carries the name; the first thing a reader should
+        # the header already carries the name; the first thing a reader should
         # see is the tagline, not the same word again
         body = re.sub(r"^<h1[^>]*>.*?</h1>\s*", "", body, count=1)
-        # and it carries the language switch too, so drop the copy in the hero
+        # the header carries the language switch, so drop the copy in the hero
         body = re.sub(r"<p>\s*<a [^>]*>English</a>.*?</p>\s*", "", body, count=1, flags=re.S)
 
+    ui = UI[lang]
+    tagline = TAGLINE_ZH if lang == "zh" else TAGLINE_EN
+    title = f"capybara — {tagline}" if entry["key"] == "index" else title_of(text, label)
     alternates = "\n".join(
         f'<link rel="alternate" hreflang="{"en" if code == "en" else "zh-CN"}" '
         f'href="{rel(out, entry[code][1])}">'
@@ -540,19 +837,32 @@ def build_page(entry: dict, lang: str) -> str:
         if entry.get(code)
     )
 
-    return TEMPLATE.format(
+    page = TEMPLATE.format(
         html_lang="zh-CN" if lang == "zh" else "en",
-        title=title_of(text, label),
-        tagline=TAGLINE_ZH if lang == "zh" else TAGLINE_EN,
+        title=title,
+        description=f"{label} · {tagline}",
+        favicon=FAVICON,
         css=rel(out, "assets/style.css"),
-        home=rel(out, "index.html"),
+        home=rel(out, index_out(lang)),
+        version=f"v{VERSION}" if VERSION else "",
+        skip=ui["skip"],
+        menu=ui["menu"],
+        theme=ui["theme"],
+        language=ui["language"],
+        nav_label=ui["nav"],
         nav=nav(out, lang),
         langswitch=lang_switch(entry, out, lang),
+        notice=translation_notice(entry),
+        toc=toc(body, lang),
+        pager=pager(entry, out, lang),
+        body=body,
         repo=REPO,
         credit=CREDIT[lang],
         alternates=alternates,
-        body=body,
-    ).replace("</body>", SCRIPT + "</body>")
+    )
+    page = page.replace("<!--BOOT-->", BOOT_SCRIPT)
+    script = SCRIPT.replace("__COPY__", ui["copy"]).replace("__COPIED__", ui["copied"])
+    return page.replace("<!--SCRIPT-->", script)
 
 
 # ---------------------------------------------------------------------------
@@ -575,7 +885,7 @@ def check_links(written: list[str]) -> list[str]:
     for name in written:
         page = DOCS / name
         for target in LINK.findall(page.read_text()):
-            if target.startswith(("http://", "https://", "#", "mailto:")):
+            if target.startswith(("http://", "https://", "#", "mailto:", "data:")):
                 continue
             if "?" in target or GITHUB_ROUTE.match(target):
                 # routes into the repository on github.com, not files

@@ -141,7 +141,10 @@ a clone and GitHub Pages can serve it from `/docs` with no action beyond picking
 that folder. `docs/.nojekyll` stops Jekyll from touching the assets.
 
 The generator is deliberately small and dependency-free: it understands the
-markdown this repository uses and nothing else. Two details that matter:
+markdown this repository uses and nothing else. The page shell (sticky header,
+grouped sidebar, on-this-page rail, theme toggle, copy buttons, language switch)
+is `tools/site.css` plus the inline script in `build_site.py`; there is no
+framework and no bundle. Two details that matter:
 
 * every build verifies that each relative `href` and `src` resolves on disk, so
   a renamed page fails the build instead of shipping a 404;
