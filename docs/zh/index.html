@@ -212,7 +212,7 @@ docker compose logs -f</code></pre>
 <p><code>capybara-mcp</code> 让 MCP 客户端直接驱动 capybara：一个命令一个工具，外加三个提示模板 （装好、排错、给访客机定尺寸），参考文档则作为资源来读。编译之后，把二进制自己打印 出来的那段配置交给客户端就行：</p>
 <pre><code class="language-sh">make mcp
 capybara-mcp --print-config</code></pre>
-<p>其余都不需要配：它先在自己旁边找 <code>capybara</code>，找不到再走 <code>PATH</code>。工具清单和协议格式 见 <a href="mcp.html">docs/mcp.zh-CN.md</a>。</p>
+<p>其余都不需要配：它先在自己旁边找 <code>capybara</code>，找不到再走 <code>PATH</code>。界面语言和命令行同一 套规则，中文环境就是中文。工具清单和协议格式见 <a href="mcp.html">docs/mcp.zh-CN.md</a>。</p>
 <h2 id="多语言">🌏 多语言</h2>
 <p>命令行界面跟随设备语言：依次读 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>，三者都没设就取 macOS 的区域设置，再取不到就用英文。区域设置是中文就显示中文；如果显式设成非中文（例如 <code>LANG=C</code>），界面就走英文，不会因为机器本身是中文而被覆盖回来。</p>
 <pre><code>$ LANG=en_US.UTF-8 capybara help

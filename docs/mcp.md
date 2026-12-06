@@ -3,8 +3,9 @@
 `capybara-mcp` speaks the Model Context Protocol on stdin and stdout, so an LLM
 client can run capybara, read what it printed, and walk a user through setup
 without inventing command lines. It is a second binary, built from `src/mcp/`
-in the same assembly as the rest of the tree, linking no framework and keeping
-no state of its own.
+in the same assembly as the rest of the tree. It links no hypervisor framework
+-- only CoreFoundation, because the locale logic it shares with the CLI asks
+the device for its language -- and keeps no state of its own.
 
 ## Setup
 
@@ -59,6 +60,22 @@ Four resources, readable in full without a shell:
 * `capybara://reference/config`
 * `capybara://reference/troubleshooting`
 * `capybara://reference/mcp`
+
+## Languages
+
+The server answers in the language the CLI would use: `LC_ALL`, then
+`LC_MESSAGES`, then `LANG`, then the device setting, then English. A locale
+that is set and is not Chinese wins, so `LC_ALL=C` stays English on a Chinese
+machine.
+
+Translated: tool descriptions and argument schemas, prompt descriptions and
+their bodies, resource names and their bodies, the `instructions` field,
+`--help`, and the protocol error messages.
+
+Not translated: tool names, prompt names, resource URIs, and the `status` /
+`ps` / `stat` keys inside the CLI's own output. Identifiers do not move between
+languages -- a model that saw a call recorded in English has to be able to
+repeat it on a Chinese machine.
 
 ## What it is not
 

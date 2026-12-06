@@ -30,7 +30,8 @@ MCP_SRC   := $(sort $(wildcard src/mcp/*.s))
 MCP_OBJ   := $(patsubst src/mcp/%.s,$(BUILD)/mcp/%.o,$(MCP_SRC))
 MCP_BIN   := $(BUILD)/capybara-mcp
 MCP_VER   := $(BUILD)/mcp/version.s
-MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o
+MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o $(BUILD)/host/sys/i18n.o
+MCP_LIBS  := -framework CoreFoundation
 
 GUEST_TARGET := aarch64-unknown-linux-gnu
 GUEST_SRC := $(sort $(wildcard guest/*.s))
@@ -68,7 +69,9 @@ $(BIN): $(HOST_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
 
 # ---------------------------------------------------------------------------
-# capybara-mcp: the MCP server. Same assembler, same helpers, no frameworks.
+# capybara-mcp: the MCP server. Same assembler, same helpers, no hypervisor
+# framework. It links CoreFoundation only because the shared locale logic in
+# src/sys/i18n.s asks the device for its language.
 #
 # The version it reports comes from the string the CLI prints, so the two
 # binaries cannot disagree about what release this is.
@@ -89,7 +92,7 @@ mcp: $(MCP_BIN)
 
 $(MCP_BIN): $(MCP_OBJ) $(BUILD)/mcp/version.o $(MCP_SYS)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $^
+	$(CC) $(LDFLAGS) -o $@ $^ $(MCP_LIBS)
 
 # Objects always assemble; linking the guest is what needs ld.lld.
 guest-obj: $(GUEST_OBJ)

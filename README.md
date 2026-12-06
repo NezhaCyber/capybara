@@ -270,7 +270,8 @@ capybara-mcp --print-config
 ```
 
 There is nothing else to configure: it looks for `capybara` next to itself,
-then on `PATH`. The tool list and the wire format are in
+then on `PATH`. It answers in English or Chinese, following the same locale
+rules as the CLI. The tool list and the wire format are in
 [docs/mcp.md](docs/mcp.md).
 
 ## 🌏 Language

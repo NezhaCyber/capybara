@@ -96,7 +96,7 @@
       <article class="prose">
 
 <h1 id="mcp-server">MCP server</h1>
-<p><code>capybara-mcp</code> speaks the Model Context Protocol on stdin and stdout, so an LLM client can run capybara, read what it printed, and walk a user through setup without inventing command lines. It is a second binary, built from <code>src/mcp/</code> in the same assembly as the rest of the tree, linking no framework and keeping no state of its own.</p>
+<p><code>capybara-mcp</code> speaks the Model Context Protocol on stdin and stdout, so an LLM client can run capybara, read what it printed, and walk a user through setup without inventing command lines. It is a second binary, built from <code>src/mcp/</code> in the same assembly as the rest of the tree. It links no hypervisor framework -- only CoreFoundation, because the locale logic it shares with the CLI asks the device for its language -- and keeps no state of its own.</p>
 <h2 id="setup">Setup</h2>
 <p>Two commands, and one of them is the build:</p>
 <pre><code class="language-sh">make mcp          # build/capybara-mcp
@@ -113,6 +113,10 @@ sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
 <ul><li><code>setup</code> — install, size the guest, first container</li><li><code>troubleshoot</code> — find out why docker cannot reach the socket</li><li><code>size-the-guest</code> — choose <code>--cpus</code> and <code>--memory</code> for this machine</li></ul>
 <p>Four resources, readable in full without a shell:</p>
 <ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
+<h2 id="languages">Languages</h2>
+<p>The server answers in the language the CLI would use: <code>LC_ALL</code>, then <code>LC_MESSAGES</code>, then <code>LANG</code>, then the device setting, then English. A locale that is set and is not Chinese wins, so <code>LC_ALL=C</code> stays English on a Chinese machine.</p>
+<p>Translated: tool descriptions and argument schemas, prompt descriptions and their bodies, resource names and their bodies, the <code>instructions</code> field, <code>--help</code>, and the protocol error messages.</p>
+<p>Not translated: tool names, prompt names, resource URIs, and the <code>status</code> / <code>ps</code> / <code>stat</code> keys inside the CLI's own output. Identifiers do not move between languages -- a model that saw a call recorded in English has to be able to repeat it on a Chinese machine.</p>
 <h2 id="what-it-is-not">What it is not</h2>
 <p>It does not replace the CLI. There is no state to get out of sync, no cache, no daemon of its own: every tool call forks the real <code>capybara</code> and returns what it printed, with <code>isError</code> set from the exit status. The model therefore cannot be told a command succeeded when it did not.</p>
 <p>It also never loads Virtualization.framework. A crash here cannot take the daemon with it.</p>
@@ -133,7 +137,7 @@ capybara-mcp --version        one line
 capybara-mcp --help           usage</code></pre>
 <nav class="pager" aria-label="Pages"><a class="pager-link prev" href="protocol.html"><span>Previous</span><strong>Protocol</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#what-the-model-gets">What the model gets</a></li><li class="toc-l2"><a href="#what-it-is-not">What it is not</a></li><li class="toc-l2"><a href="#finding-the-capybara-binary">Finding the capybara binary</a></li><li class="toc-l2"><a href="#the-wire">The wire</a></li><li class="toc-l2"><a href="#checking-it">Checking it</a></li><li class="toc-l2"><a href="#flags">Flags</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#what-the-model-gets">What the model gets</a></li><li class="toc-l2"><a href="#languages">Languages</a></li><li class="toc-l2"><a href="#what-it-is-not">What it is not</a></li><li class="toc-l2"><a href="#finding-the-capybara-binary">Finding the capybara binary</a></li><li class="toc-l2"><a href="#the-wire">The wire</a></li><li class="toc-l2"><a href="#checking-it">Checking it</a></li><li class="toc-l2"><a href="#flags">Flags</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.1.6 · MIT</span>

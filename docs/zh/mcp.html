@@ -96,7 +96,7 @@
       <article class="prose">
 
 <h1 id="mcp-服务器">MCP 服务器</h1>
-<p><code>capybara-mcp</code> 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接 运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个 二进制，源码在 <code>src/mcp/</code>，和仓库其余部分一样用汇编写成，不链接任何框架，自己也不 保存状态。</p>
+<p><code>capybara-mcp</code> 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接 运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个 二进制，源码在 <code>src/mcp/</code>，和仓库其余部分一样用汇编写成。它不链接任何虚拟化框架，只链接了 CoreFoundation，因为和命令行共用的语言判断要向系统询问区域设置；自己也不保存状态。</p>
 <h2 id="安装">安装</h2>
 <p>两条命令，其中一条就是编译：</p>
 <pre><code class="language-sh">make mcp          # build/capybara-mcp
@@ -113,6 +113,10 @@ sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
 <ul><li><code>setup</code>：装好、给访客机定好尺寸、跑起第一个容器</li><li><code>troubleshoot</code>：查清楚 docker 为什么连不上套接字</li><li><code>size-the-guest</code>：给这台机器挑 <code>--cpus</code> 和 <code>--memory</code></li></ul>
 <p>4 个资源，不开终端也能读全：</p>
 <ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
+<h2 id="多语言">多语言</h2>
+<p>服务器的语言和命令行一致：先读 <code>LC_ALL</code>，再读 <code>LC_MESSAGES</code>、<code>LANG</code>，然后是系统区域 设置，最后才是英文。显式设成非中文的区域设置优先，所以中文本机上的 <code>LC_ALL=C</code> 仍然是 英文。</p>
+<p>会翻译的部分：工具描述和参数说明、提示模板的描述和正文、资源的名字和正文、 <code>instructions</code> 字段、<code>--help</code>，以及协议层的错误信息。</p>
+<p>不翻译的部分：工具名、提示模板名、资源 URI，以及命令行自己输出里的 <code>status</code>、<code>ps</code>、 <code>stat</code> 键名。标识符在两种语言下是同一个：模型在英文环境里见过的那次调用，到中文机器 上必须还能照着重放。</p>
 <h2 id="它不是什么">它不是什么</h2>
 <p>它不替代命令行。这里没有会不同步的状态，没有缓存，也没有自己的守护进程：每次工具 调用都是 fork 出真正的 <code>capybara</code>，把它的输出原样返回，<code>isError</code> 取自子进程的退出码。 所以模型没有办法被误导成“命令成功了”，只要它其实没有成功。</p>
 <p>它同样从不加载 Virtualization.framework，这里出问题也带不倒守护进程。</p>
@@ -133,7 +137,7 @@ capybara-mcp --version        一行版本号
 capybara-mcp --help           用法</code></pre>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../protocol.html"><span>上一页</span><strong>协议</strong></a><a class="pager-link next" href="../building.html"><span>下一页</span><strong>构建</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#安装">安装</a></li><li class="toc-l2"><a href="#模型拿到什么">模型拿到什么</a></li><li class="toc-l2"><a href="#它不是什么">它不是什么</a></li><li class="toc-l2"><a href="#怎么找到-capybara">怎么找到 capybara</a></li><li class="toc-l2"><a href="#协议">协议</a></li><li class="toc-l2"><a href="#怎么验证">怎么验证</a></li><li class="toc-l2"><a href="#参数">参数</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#安装">安装</a></li><li class="toc-l2"><a href="#模型拿到什么">模型拿到什么</a></li><li class="toc-l2"><a href="#多语言">多语言</a></li><li class="toc-l2"><a href="#它不是什么">它不是什么</a></li><li class="toc-l2"><a href="#怎么找到-capybara">怎么找到 capybara</a></li><li class="toc-l2"><a href="#协议">协议</a></li><li class="toc-l2"><a href="#怎么验证">怎么验证</a></li><li class="toc-l2"><a href="#参数">参数</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.1.6 · MIT</span>

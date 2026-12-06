@@ -19,6 +19,10 @@
 // one the lookup needs.
 .equ X_OK, 1
 
+// Payload indices for the string table. Generated, so the numbers and the
+// table order in text.s cannot drift apart.
+.include "mcp/mcp_text.inc"
+
 // JSON-RPC error codes, from the spec. Kept positive: the response prints the
 // minus sign itself, because a negative immediate costs an extra instruction
 // to materialise and reads worse at the call site.

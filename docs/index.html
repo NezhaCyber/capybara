@@ -212,7 +212,7 @@ docker compose logs -f</code></pre>
 <p><code>capybara-mcp</code> lets an MCP client drive capybara: one tool per command, three prompts for setup, troubleshooting and sizing the guest, and the reference pages as resources. Build it, then hand the client the snippet it prints:</p>
 <pre><code class="language-sh">make mcp
 capybara-mcp --print-config</code></pre>
-<p>There is nothing else to configure: it looks for <code>capybara</code> next to itself, then on <code>PATH</code>. The tool list and the wire format are in <a href="mcp.html">docs/mcp.md</a>.</p>
+<p>There is nothing else to configure: it looks for <code>capybara</code> next to itself, then on <code>PATH</code>. It answers in English or Chinese, following the same locale rules as the CLI. The tool list and the wire format are in <a href="mcp.html">docs/mcp.md</a>.</p>
 <h2 id="language">🌏 Language</h2>
 <p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
 <pre><code>$ LANG=zh_CN.UTF-8 capybara help

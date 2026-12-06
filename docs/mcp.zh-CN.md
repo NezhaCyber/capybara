@@ -2,8 +2,8 @@
 
 `capybara-mcp` 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接
 运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个
-二进制，源码在 `src/mcp/`，和仓库其余部分一样用汇编写成，不链接任何框架，自己也不
-保存状态。
+二进制，源码在 `src/mcp/`，和仓库其余部分一样用汇编写成。它不链接任何虚拟化框架，只链接了
+CoreFoundation，因为和命令行共用的语言判断要向系统询问区域设置；自己也不保存状态。
 
 ## 安装
 
@@ -58,6 +58,19 @@ Claude Desktop 把这对象写进
 * `capybara://reference/config`
 * `capybara://reference/troubleshooting`
 * `capybara://reference/mcp`
+
+## 多语言
+
+服务器的语言和命令行一致：先读 `LC_ALL`，再读 `LC_MESSAGES`、`LANG`，然后是系统区域
+设置，最后才是英文。显式设成非中文的区域设置优先，所以中文本机上的 `LC_ALL=C` 仍然是
+英文。
+
+会翻译的部分：工具描述和参数说明、提示模板的描述和正文、资源的名字和正文、
+`instructions` 字段、`--help`，以及协议层的错误信息。
+
+不翻译的部分：工具名、提示模板名、资源 URI，以及命令行自己输出里的 `status`、`ps`、
+`stat` 键名。标识符在两种语言下是同一个：模型在英文环境里见过的那次调用，到中文机器
+上必须还能照着重放。
 
 ## 它不是什么
 

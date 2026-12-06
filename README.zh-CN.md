@@ -256,8 +256,8 @@ make mcp
 capybara-mcp --print-config
 ```
 
-其余都不需要配：它先在自己旁边找 `capybara`，找不到再走 `PATH`。工具清单和协议格式
-见 [docs/mcp.zh-CN.md](docs/mcp.zh-CN.md)。
+其余都不需要配：它先在自己旁边找 `capybara`，找不到再走 `PATH`。界面语言和命令行同一
+套规则，中文环境就是中文。工具清单和协议格式见 [docs/mcp.zh-CN.md](docs/mcp.zh-CN.md)。
 
 ## 🌏 多语言
 

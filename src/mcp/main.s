@@ -45,6 +45,10 @@ _main:
     mov     w1, #SIG_IGN
     bl      _signal
 
+    // Same locale logic as the CLI (src/sys/i18n.s): LC_ALL, LC_MESSAGES,
+    // LANG, then the device setting, then English. One call, one global.
+    bl      _capy_lang_init
+
     // Defaults first, so every branch below can assume both paths exist.
     adrp    x0, _mcp_self@PAGE
     add     x0, x0, _mcp_self@PAGEOFF
@@ -89,8 +93,8 @@ _main:
     b       .Lexit
 
 .Lhelp:
-    adrp    x0, _mcp_help@PAGE
-    add     x0, x0, _mcp_help@PAGEOFF
+    mov     w0, #TXT_HELP
+    bl      _mcp_txt
     bl      _mcp_say
     mov     w0, #0
     b       .Lexit
@@ -418,15 +422,13 @@ _mcp_handle:
     bl      _cb_streq
     cbnz    w0, .Lh_resources_read
 
-    adrp    x0, L_msg_nomethod@PAGE
-    add     x0, x0, L_msg_nomethod@PAGEOFF
+    mov     w0, #TXT_MSG_NOMETHOD
     mov     w1, #RPC_METHOD
     bl      _mcp_error
     b       .Lh_done
 
 .Lh_malformed:
-    adrp    x0, L_msg_badreq@PAGE
-    add     x0, x0, L_msg_badreq@PAGEOFF
+    mov     w0, #TXT_MSG_BADREQ
     mov     w1, #RPC_INVALID
     bl      _mcp_error
     b       .Lh_done
@@ -441,38 +443,44 @@ _mcp_handle:
 
 .Lh_initialize:
     bl      _mcp_reply_open
-    adrp    x0, L_init_body@PAGE
-    add     x0, x0, L_init_body@PAGEOFF
+    adrp    x0, L_init_head@PAGE
+    add     x0, x0, L_init_head@PAGEOFF
     bl      _mcp_put
     adrp    x0, _mcp_version_str@PAGE
     add     x0, x0, _mcp_version_str@PAGEOFF
     bl      _mcp_put
-    adrp    x0, L_init_tail@PAGE
-    add     x0, x0, L_init_tail@PAGEOFF
+    adrp    x0, L_init_mid@PAGE
+    add     x0, x0, L_init_mid@PAGEOFF
+    bl      _mcp_put
+    mov     w0, #TXT_INSTRUCTIONS
+    bl      _mcp_txt
+    bl      _mcp_put_escaped
+    adrp    x0, L_init_end@PAGE
+    add     x0, x0, L_init_end@PAGEOFF
     bl      _mcp_put
     bl      _mcp_reply_close
     b       .Lh_done
 
 .Lh_tools_list:
     bl      _mcp_reply_open
-    adrp    x0, _mcp_txt_tools@PAGE
-    add     x0, x0, _mcp_txt_tools@PAGEOFF
+    mov     w0, #TXT_TOOLS
+    bl      _mcp_txt
     bl      _mcp_put
     bl      _mcp_reply_close
     b       .Lh_done
 
 .Lh_prompts_list:
     bl      _mcp_reply_open
-    adrp    x0, _mcp_txt_prompts@PAGE
-    add     x0, x0, _mcp_txt_prompts@PAGEOFF
+    mov     w0, #TXT_PROMPTS
+    bl      _mcp_txt
     bl      _mcp_put
     bl      _mcp_reply_close
     b       .Lh_done
 
 .Lh_resources_list:
     bl      _mcp_reply_open
-    adrp    x0, _mcp_txt_resources@PAGE
-    add     x0, x0, _mcp_txt_resources@PAGEOFF
+    mov     w0, #TXT_RESOURCES
+    bl      _mcp_txt
     bl      _mcp_put
     bl      _mcp_reply_close
     b       .Lh_done
@@ -512,34 +520,39 @@ _mcp_handle:
     bl      _cb_streq
     cbnz    w0, .Lh_prompt_size
 
-    adrp    x0, L_msg_noprompt@PAGE
-    add     x0, x0, L_msg_noprompt@PAGEOFF
+    mov     w0, #TXT_MSG_NOPROMPT
     mov     w1, #RPC_PARAMS
     bl      _mcp_error
     b       .Lh_done
 
 .Lh_prompt_setup:
-    adrp    x10, _mcp_prompt_setup@PAGE
-    add     x10, x10, _mcp_prompt_setup@PAGEOFF
-    adrp    x11, L_desc_setup@PAGE
-    add     x11, x11, L_desc_setup@PAGEOFF
+    mov     w0, #TXT_PROMPT_SETUP
+    bl      _mcp_txt
+    mov     x22, x0
+    mov     w0, #TXT_DESC_SETUP
+    bl      _mcp_txt
+    mov     x23, x0
     b       .Lh_prompt_render
 
 .Lh_prompt_trouble:
-    adrp    x10, _mcp_prompt_trouble@PAGE
-    add     x10, x10, _mcp_prompt_trouble@PAGEOFF
-    adrp    x11, L_desc_trouble@PAGE
-    add     x11, x11, L_desc_trouble@PAGEOFF
+    mov     w0, #TXT_PROMPT_TROUBLE
+    bl      _mcp_txt
+    mov     x22, x0
+    mov     w0, #TXT_DESC_TROUBLE
+    bl      _mcp_txt
+    mov     x23, x0
     b       .Lh_prompt_render
 
 .Lh_prompt_size:
-    adrp    x10, _mcp_prompt_size@PAGE
-    add     x10, x10, _mcp_prompt_size@PAGEOFF
-    adrp    x11, L_desc_size@PAGE
-    add     x11, x11, L_desc_size@PAGEOFF
+    mov     w0, #TXT_PROMPT_SIZE
+    bl      _mcp_txt
+    mov     x22, x0
+    mov     w0, #TXT_DESC_SIZE
+    bl      _mcp_txt
+    mov     x23, x0
 
 .Lh_prompt_render:
-    stp     x10, x11, [sp, #64]
+    stp     x22, x23, [sp, #64]
 
     bl      _mcp_reply_open
     adrp    x0, L_prompt_head@PAGE
@@ -599,41 +612,44 @@ _mcp_handle:
     bl      _cb_streq
     cbnz    w0, .Lh_res_mcp
 
-    adrp    x0, L_msg_nores@PAGE
-    add     x0, x0, L_msg_nores@PAGEOFF
+    mov     w0, #TXT_MSG_NORES
     mov     w1, #RPC_PARAMS
     bl      _mcp_error
     b       .Lh_done
 
 .Lh_res_commands:
-    adrp    x10, L_u_commands@PAGE
-    add     x10, x10, L_u_commands@PAGEOFF
-    adrp    x11, _mcp_res_commands@PAGE
-    add     x11, x11, _mcp_res_commands@PAGEOFF
+    adrp    x22, L_u_commands@PAGE
+    add     x22, x22, L_u_commands@PAGEOFF
+    mov     w0, #TXT_RES_COMMANDS
+    bl      _mcp_txt
+    mov     x23, x0
     b       .Lh_res_render
 
 .Lh_res_config:
-    adrp    x10, L_u_config@PAGE
-    add     x10, x10, L_u_config@PAGEOFF
-    adrp    x11, _mcp_res_config@PAGE
-    add     x11, x11, _mcp_res_config@PAGEOFF
+    adrp    x22, L_u_config@PAGE
+    add     x22, x22, L_u_config@PAGEOFF
+    mov     w0, #TXT_RES_CONFIG
+    bl      _mcp_txt
+    mov     x23, x0
     b       .Lh_res_render
 
 .Lh_res_trouble:
-    adrp    x10, L_u_trouble@PAGE
-    add     x10, x10, L_u_trouble@PAGEOFF
-    adrp    x11, _mcp_res_trouble@PAGE
-    add     x11, x11, _mcp_res_trouble@PAGEOFF
+    adrp    x22, L_u_trouble@PAGE
+    add     x22, x22, L_u_trouble@PAGEOFF
+    mov     w0, #TXT_RES_TROUBLE
+    bl      _mcp_txt
+    mov     x23, x0
     b       .Lh_res_render
 
 .Lh_res_mcp:
-    adrp    x10, L_u_mcp@PAGE
-    add     x10, x10, L_u_mcp@PAGEOFF
-    adrp    x11, _mcp_res_mcp@PAGE
-    add     x11, x11, _mcp_res_mcp@PAGEOFF
+    adrp    x22, L_u_mcp@PAGE
+    add     x22, x22, L_u_mcp@PAGEOFF
+    mov     w0, #TXT_RES_MCP
+    bl      _mcp_txt
+    mov     x23, x0
 
 .Lh_res_render:
-    stp     x10, x11, [sp, #64]
+    stp     x22, x23, [sp, #64]
 
     bl      _mcp_reply_open
     adrp    x0, L_res_head@PAGE
@@ -653,8 +669,7 @@ _mcp_handle:
     b       .Lh_done
 
 .Lh_badparams:
-    adrp    x0, L_msg_badparams@PAGE
-    add     x0, x0, L_msg_badparams@PAGEOFF
+    mov     w0, #TXT_MSG_BADPARAMS
     mov     w1, #RPC_PARAMS
     bl      _mcp_error
     b       .Lh_done
@@ -752,8 +767,7 @@ _mcp_handle:
     bl      _cb_streq
     cbnz    w0, .Ltool_logs
 
-    adrp    x0, L_msg_notool@PAGE
-    add     x0, x0, L_msg_notool@PAGEOFF
+    mov     w0, #TXT_MSG_NOTOOL
     mov     w1, #RPC_PARAMS
     bl      _mcp_error
     b       .Lh_done
@@ -966,8 +980,9 @@ _mcp_error:
     mov     x29, sp
     stp     x19, x20, [sp, #16]
 
-    mov     x19, x0
     mov     w20, w1
+    bl      _mcp_txt
+    mov     x19, x0
 
     adrp    x9, _mcp_idlen@PAGE
     add     x9, x9, _mcp_idlen@PAGEOFF
@@ -1037,13 +1052,11 @@ _mcp_tool_reply:
     bl      _mcp_put_escaped
     b       2f
 1:  cmp     w19, #0
-    b.eq    3f
-    adrp    x0, L_msg_nobin@PAGE
-    add     x0, x0, L_msg_nobin@PAGEOFF
-    bl      _mcp_put
-    b       2f
-3:  adrp    x0, L_tool_none@PAGE
-    add     x0, x0, L_tool_none@PAGEOFF
+    b.eq    6f
+    mov     w0, #TXT_MSG_NOBIN
+    b       7f
+6:  mov     w0, #TXT_MSG_NONE
+7:  bl      _mcp_txt
     bl      _mcp_put
 2:
     adrp    x0, L_tool_mid@PAGE
@@ -1368,8 +1381,11 @@ _mcp_read_log:
     str     xzr, [x9]
     adrp    x0, _mcp_cap@PAGE
     add     x0, x0, _mcp_cap@PAGEOFF
-    adrp    x1, L_msg_nolog@PAGE
-    add     x1, x1, L_msg_nolog@PAGEOFF
+    str     x0, [sp, #64]
+    mov     w0, #TXT_MSG_NOLOG
+    bl      _mcp_txt
+    mov     x1, x0
+    ldr     x0, [sp, #64]
     mov     x2, #160
     bl      _cb_strlcpy
     adrp    x9, _mcp_caplen@PAGE
@@ -1387,6 +1403,27 @@ _mcp_read_log:
 
 // ---------------------------------------------------------------------------
 // small helpers
+
+// const char *mcp_txt(int index /w0/)
+// One table lookup per string. The language was chosen once at startup, so no
+// handler ever asks what the locale is.
+.globl  _mcp_txt
+.p2align 2
+_mcp_txt:
+    adrp    x9, _capy_lang@PAGE
+    add     x9, x9, _capy_lang@PAGEOFF
+    ldr     w10, [x9]
+
+    mov     w11, #1                      // anything nonzero means Chinese
+    cbnz    w10, 1f
+    mov     w11, #0
+1:  adrp    x9, _mcp_txt_table@PAGE
+    add     x9, x9, _mcp_txt_table@PAGEOFF
+    mov     x12, #16                     // two pointers per payload
+    mul     x13, x0, x12
+    add     x9, x9, x13
+    ldr     x0, [x9, x11, lsl #3]
+    ret
 
 // char *mcp_params_ptr(const char *buf /x0/)
 .globl  _mcp_params_ptr
@@ -1577,9 +1614,6 @@ L_opt_memory:   .asciz "--memory"
 L_n_setup:      .asciz "setup"
 L_n_trouble:    .asciz "troubleshoot"
 L_n_size:       .asciz "size-the-guest"
-L_desc_setup:   .asciz "Install capybara and get the first container running on this Mac"
-L_desc_trouble: .asciz "Work out why docker cannot reach the capybara socket"
-L_desc_size:    .asciz "Pick --cpus and --memory for this machine"
 
 L_u_commands:   .asciz "capybara://reference/commands"
 L_u_config:     .asciz "capybara://reference/config"
@@ -1594,12 +1628,12 @@ L_empty_obj:    .asciz "{}"
 L_close_obj:    .asciz "}"
 L_minus:        .asciz "-"
 
-L_init_body:    .asciz "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{},\"prompts\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"capybara\",\"version\":\""
-L_init_tail:    .asciz "\"},\"instructions\":\"capybara runs Docker containers in a lightweight arm64 VM. Call capybara_doctor first when anything looks broken: it checks every link in the chain. Guest memory is in MiB, and sizes only take effect at start time.\"}"
+L_init_head:    .asciz "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{\"tools\":{},\"prompts\":{},\"resources\":{}},\"serverInfo\":{\"name\":\"capybara\",\"version\":\""
+L_init_mid:     .asciz "\"},\"instructions\":\""
+L_init_end:     .asciz "\"}"
 
 L_tool_head:    .asciz "{\"content\":[{\"type\":\"text\",\"text\":\""
 L_tool_mid:     .asciz "\"}],\"isError\":"
-L_tool_none:    .asciz "(no output)"
 L_true:         .asciz "true"
 L_false:        .asciz "false"
 
@@ -1616,14 +1650,6 @@ L_err_mid:      .asciz ",\"error\":{\"code\":-"
 L_err_msg:      .asciz ",\"message\":\""
 L_err_tail:     .asciz "\"}}\n"
 
-L_msg_nomethod: .asciz "method not found"
-L_msg_badreq:   .asciz "invalid request: no method"
-L_msg_badparams:.asciz "missing params"
-L_msg_notool:   .asciz "unknown tool"
-L_msg_noprompt: .asciz "unknown prompt"
-L_msg_nores:    .asciz "unknown resource"
-L_msg_nobin:    .asciz "could not run capybara: check that it is installed and on PATH, or set CAPYBARA_BIN"
-L_msg_nolog:    .asciz "no log yet: start capybara once so it writes ~/.capybara/capybara.log"
 
 .section __DATA,__bss
 .p2align 4
