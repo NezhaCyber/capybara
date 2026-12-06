@@ -308,7 +308,6 @@ _cb_emit:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 // Result lines a person reads directly: one glyph, a message, and an optional
 // second string. Colored only when the destination is a terminal, so redirected
 // output stays plain for scripts and test greps.

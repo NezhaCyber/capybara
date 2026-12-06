@@ -159,7 +159,6 @@ _st_append:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_cmd_head:     .asciz "/usr/bin/curl -fsSL -o \""

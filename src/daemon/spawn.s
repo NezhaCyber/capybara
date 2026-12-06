@@ -147,7 +147,6 @@ _capy_spawn_daemon:
     bl      _cb_die
     b       .Lspawn_fail
 
-// ---------------------------------------------------------------------------
 .section __TEXT,__const
 .p2align 3
 L_dev_null:     .asciz "/dev/null"
@@ -159,7 +158,6 @@ L_flag_cpus:    .asciz "--cpus"
 L_flag_mem:     .asciz "--memory"
 L_flag_novm:    .asciz "--no-vm"
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 3
 _capy_daemon_argv:  .space 128

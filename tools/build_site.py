@@ -149,7 +149,6 @@ PAGE_SET = [
 ]
 
 
-# ---------------------------------------------------------------------------
 # inline
 
 
@@ -190,7 +189,6 @@ def slug(text: str) -> str:
     return re.sub(r"[\s_]+", "-", s)
 
 
-# ---------------------------------------------------------------------------
 # block
 
 CODE_OPEN = re.compile(r"^\s*```(.*)$")
@@ -359,7 +357,6 @@ def convert(md: str) -> str:
     return "\n".join(out)
 
 
-# ---------------------------------------------------------------------------
 # links: every target is normalised to a path relative to docs/, then made
 # relative to the page that contains it
 
@@ -408,7 +405,6 @@ def rewrite_links(fragment: str, page_out: str) -> str:
     return re.sub(r'(href|src)="([^"]+)"', sub, fragment)
 
 
-# ---------------------------------------------------------------------------
 # page shell
 #
 # One static page per markdown file, with a shadcn/ui-shaped shell: neutral
@@ -871,7 +867,6 @@ def build_page(entry: dict, lang: str) -> str:
     return page.replace("<!--SCRIPT-->", script)
 
 
-# ---------------------------------------------------------------------------
 # link checking
 
 

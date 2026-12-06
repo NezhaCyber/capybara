@@ -331,7 +331,6 @@ _mcp_escape:
     mov     x0, x8
     ret
 
-// ---------------------------------------------------------------------------
 // output buffer
 //
 // One response is assembled in _mcp_out and written with a single write(2).

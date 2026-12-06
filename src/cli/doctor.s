@@ -259,7 +259,6 @@ _capy_context_release:
 9:  ldp     x29, x30, [sp], #32
     ret
 
-// ---------------------------------------------------------------------------
 // The probes. $HOME is expanded by the shell that runs them, so the paths do
 // not have to be built here.
 .section __DATA,__const

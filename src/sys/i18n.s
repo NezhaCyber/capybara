@@ -116,7 +116,6 @@ _capy_msg:
 1:  ldr     x0, [x9, w0, uxtw #3]
     ret
 
-// ---------------------------------------------------------------------------
 .section __DATA,__const
 .p2align 3
 msg_en:
@@ -202,7 +201,6 @@ L_zh_guest_booting: .asciz "访客机正在后台启动，docker 命令会等引
 L_en_logline:    .asciz "log: "
 L_zh_logline:    .asciz "日志："
 
-// ---------------------------------------------------------------------------
 .bss
 .p2align 3
 .globl  _capy_lang

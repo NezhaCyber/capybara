@@ -32,7 +32,6 @@ mkdir -p "$DEMO_HOME/.capybara"
 # enough of a header for the start-time kernel check to accept it
 printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
 
-# ---------------------------------------------------------------------------
 # quickstart: build, start, inspect, stop
 {
     echo '$ make'
@@ -52,14 +51,12 @@ printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
     "$BIN" stop 2>&1
 } | perl -pe 's/\e\[[0-9;]*m//g' >"$CAP/quickstart.txt"
 
-# ---------------------------------------------------------------------------
 # selftest: the proxy data plane without a VM
 {
     echo '$ ./build/capybara selftest'
     "$BIN" selftest 2>&1
 } >"$CAP/selftest.txt"
 
-# ---------------------------------------------------------------------------
 # suite: both layers, trimmed to the last lines so the image stays readable.
 # The unit run's own summary line is inside the window, so nothing is hidden
 # about what ran -- only the per-check lines above it are cut.
@@ -68,7 +65,6 @@ printf '\037\213\010\000' >"$DEMO_HOME/.capybara/vmlinuz"
     make --no-print-directory test 2>&1 | tail -n 46
 } >"$CAP/suite.txt"
 
-# ---------------------------------------------------------------------------
 # help: the hero image. Generated like the rest now, so the screenshot cannot
 # drift from the binary's actual help text.
 {

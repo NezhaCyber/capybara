@@ -68,7 +68,6 @@ $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
 
-# ---------------------------------------------------------------------------
 # capybara-mcp: the MCP server. Same assembler, same helpers, no hypervisor
 # framework. It links CoreFoundation only because the shared locale logic in
 # src/sys/i18n.s asks the device for its language.

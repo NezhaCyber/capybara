@@ -24,9 +24,6 @@
 
 .text
 
-// ---------------------------------------------------------------------------
-// startup
-
 .globl  _main
 .p2align 2
 _main:
@@ -144,9 +141,6 @@ _main:
     ldp     x29, x30, [sp], #96
     ret
 
-// ---------------------------------------------------------------------------
-// locating things
-
 // void mcp_find_self(const char *argv0 /x0/)
 // realpath(argv[0]) into _mcp_self, for --print-config. Falls back to the
 // literal argv[0] when realpath refuses, which still beats printing nothing.
@@ -263,9 +257,6 @@ _mcp_locate_capybara:
     ldp     x29, x30, [sp], #64
     ret
 
-// ---------------------------------------------------------------------------
-// the loop
-
 // void mcp_loop(void)
 .globl  _mcp_loop
 .p2align 2
@@ -290,9 +281,6 @@ _mcp_loop:
 
 2:  ldp     x29, x30, [sp], #32
     ret
-
-// ---------------------------------------------------------------------------
-// one message
 
 // void mcp_handle(char *line /x0/)
 .globl  _mcp_handle
@@ -808,7 +796,6 @@ _mcp_handle:
     adrp    x0, L_verb_stop@PAGE
     add     x0, x0, L_verb_stop@PAGEOFF
 
-
 .Ltool_simple:
     stp     x29, x30, [sp, #-64]!
     mov     x29, sp
@@ -927,9 +914,6 @@ _mcp_handle:
     ldp     x23, x24, [sp, #48]
     ldp     x29, x30, [sp], #128
     ret
-
-// ---------------------------------------------------------------------------
-// replies
 
 // void mcp_reply_open(void) -- {"jsonrpc":"2.0","id":<id>,"result":
 .globl  _mcp_reply_open
@@ -1080,9 +1064,6 @@ _mcp_tool_reply:
     ldr     x19, [sp, #16]
     ldp     x29, x30, [sp], #48
     ret
-
-// ---------------------------------------------------------------------------
-// running the CLI
 
 // int mcp_exec(char **argv /x0/)
 // Runs argv with stdout and stderr on one pipe, captures up to MCP_CAP_MAX
@@ -1401,9 +1382,6 @@ _mcp_read_log:
     ldp     x29, x30, [sp], #128
     ret
 
-// ---------------------------------------------------------------------------
-// small helpers
-
 // const char *mcp_txt(int index /w0/)
 // One table lookup per string. The language was chosen once at startup, so no
 // handler ever asks what the locale is.
@@ -1649,7 +1627,6 @@ L_err_head:     .asciz "{\"jsonrpc\":\"2.0\",\"id\":"
 L_err_mid:      .asciz ",\"error\":{\"code\":-"
 L_err_msg:      .asciz ",\"message\":\""
 L_err_tail:     .asciz "\"}}\n"
-
 
 .section __DATA,__bss
 .p2align 4

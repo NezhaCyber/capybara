@@ -28,7 +28,6 @@ need() {
     command -v "$1" >/dev/null 2>&1 || die "missing $1"
 }
 
-# ---------------------------------------------------------------------------
 # this binary is useless anywhere else: Virtualization.framework is macOS on
 # Apple Silicon, and nothing in the guest can be installed on the host
 
@@ -70,7 +69,6 @@ say "  checksum ok"
 
 tar -xzf "$TMP/$NAME.tar.gz" -C "$TMP"
 
-# ---------------------------------------------------------------------------
 # /usr/local normally needs root; fall back to sudo rather than failing with a
 # bare permission error
 

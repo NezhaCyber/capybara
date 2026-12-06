@@ -20,7 +20,6 @@ echo "capybara QA"
 echo "  $(uname -m) · $(sw_vers -productVersion) · $(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
 echo "  built $(date -r "$BIN" '+%Y-%m-%d %H:%M')"
 
-# ---------------------------------------------------------------------------
 echo
 echo "build"
 size=$(stat -f%z "$BIN")
@@ -31,14 +30,12 @@ if [ -n "${bss_hex:-}" ]; then
     row "static memory (__bss)" "$((bss / 1024)) KiB"
 fi
 
-# ---------------------------------------------------------------------------
 echo
 echo "tests"
 row "unit checks" "$("$(dirname "$BIN")/unittest" 2>/dev/null | tail -1)"
 row "integration checks" "$(sh tests/run.sh 2>&1 | tail -1)"
 row "proxy self-test" "$("./$BIN" selftest 2>&1 | grep -c '^ok') checks"
 
-# ---------------------------------------------------------------------------
 echo
 echo "runtime"
 export HOME=$(mktemp -d /tmp/capy-qa.XXXXXX)
@@ -74,7 +71,6 @@ PY
 )
 row "status round trip" "$rtt ms (includes process spawn)"
 
-# ---------------------------------------------------------------------------
 echo
 echo "data plane"
 "./$BIN" bench | sed 's/^/  /'
