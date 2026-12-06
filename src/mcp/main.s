@@ -152,8 +152,22 @@ _mcp_find_self:
     stp     x19, x20, [sp, #16]
     mov     x19, x0
 
+    adrp    x0, _mcp_self@PAGE
+    add     x0, x0, _mcp_self@PAGEOFF
+    mov     x1, x19
+    mov     x2, #PATH_MAX
+    bl      _cb_strlcpy
+
+    // An absolute path is kept exactly as invoked. Resolving it would turn
+    // /opt/homebrew/bin/capybara-mcp into the versioned Cellar directory, and
+    // a client config holding that path breaks on the next brew upgrade.
+    ldrb    w9, [x19]
+    cmp     w9, #47
+    beq     1f
+
     adrp    x1, _mcp_self@PAGE
     add     x1, x1, _mcp_self@PAGEOFF
+    mov     x0, x19
     bl      _realpath
     cbnz    x0, 1f
 

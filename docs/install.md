@@ -69,7 +69,7 @@ and is not hidden.
 Doing it by hand, if you would rather see every step:
 
 ```
-version=0.2.0
+version=0.2.1
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -175,8 +175,8 @@ Maintainers, once the version in `src/cli/main.s` is what you want to publish:
 
 ```
 make test
-git tag -a v0.2.0 -m v0.2.0
-git push origin v0.2.0
+git tag -a v0.2.1 -m v0.2.1
+git push origin v0.2.1
 ```
 
 The release workflow then:
