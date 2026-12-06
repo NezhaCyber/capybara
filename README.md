@@ -265,12 +265,14 @@ prompts for setup, troubleshooting and sizing the guest, and the reference
 pages as resources. Build it, then hand the client the snippet it prints:
 
 ```sh
-make mcp
-capybara-mcp --print-config
+make mcp                 # build/capybara-mcp
+capybara mcp --print-config
 ```
 
-There is nothing else to configure: it looks for `capybara` next to itself,
-then on `PATH`. It answers in English or Chinese, following the same locale
+`capybara mcp` runs the server: the verb is a thin exec of the sibling binary,
+so `capybara help` lists it and there is only one command name to remember.
+There is nothing else to configure: the server looks for `capybara` next to
+itself, then on `PATH`. It answers in English or Chinese, following the same locale
 rules as the CLI. The tool list and the wire format are in
 [docs/mcp.md](docs/mcp.md).
 

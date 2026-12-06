@@ -20,7 +20,8 @@
 .equ MSG_CONTEXT,       14
 .equ MSG_GUEST_BOOTING, 15
 .equ MSG_LOG_LINE,      16
-.equ MSG_COUNT,         17
+.equ MSG_MCP_MISSING,   17
+.equ MSG_COUNT,         18
 
 .equ LANG_EN,           0
 .equ LANG_ZH,           1

@@ -136,6 +136,7 @@ msg_en:
     .quad   L_en_context
     .quad   L_en_guest_booting
     .quad   L_en_logline
+    .quad   L_en_mcp_missing
 
 msg_zh:
     .quad   L_zh_help
@@ -155,6 +156,7 @@ msg_zh:
     .quad   L_zh_context
     .quad   L_zh_guest_booting
     .quad   L_zh_logline
+    .quad   L_zh_mcp_missing
 
 .section __TEXT,__const
 .p2align 3
@@ -163,10 +165,10 @@ L_env_lc_messages:  .asciz "LC_MESSAGES"
 L_env_lang:         .asciz "LANG"
 
 L_en_help:
-    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n──────────────────────────────────────────────────────\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- Linux containers on a lightweight arm64 VM\n──────────────────────────────────────────────────────\n\nusage: capybara <command> [options]\n\ncommands:\n  start        boot the VM and start the socket proxy\n  stop         shut the VM down\n  status       report VM state\n  ps           list the VM\n  stat         memory, uptime, connections, paths\n  selftest     exercise the proxy engine without a VM\n  bench        push 16 MiB through the proxy and report MiB/s\n  mcp          run the MCP server on stdin/stdout (capybara-mcp)\n  version      print the version\n  help         this text\n\nstart options:\n  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)\n  --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)\n  --cpus N        vcpu count (default 4)\n  --memory MB     guest memory in MiB (default 4096)\n  --foreground    do not detach; log to stderr\n  --no-vm         run the proxy without a guest (testing)\n\nThe Docker CLI talks to $HOME/.capybara/docker.sock\nMCP clients: capybara mcp --print-config prints the snippet to paste\n"
 
 L_zh_help:
-    .asciz "capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器\n────────────────────────────────────────────────────\n\n用法: capybara <命令> [选项]\n\n命令:\n  start        启动虚拟机并开启套接字代理\n  stop         关闭虚拟机\n  status       查看虚拟机状态\n  ps           列出虚拟机\n  stat         内存、运行时长、连接数、路径\n  selftest     不启动虚拟机，直接跑代理自检\n  bench        推 16 MiB 过代理，报告 MiB/s\n  version      打印版本\n  help         显示这段帮助\n\nstart 选项:\n  --kernel PATH   arm64 内核镜像（默认 <目录>/vmlinuz）\n  --initrd PATH   initramfs（默认 <目录>/initramfs.cpio.gz）\n  --cpus N        vcpu 数量（默认 4）\n  --memory MB     访客机内存 MiB（默认 4096）\n  --foreground    不转入后台，日志输出到 stderr\n  --no-vm         只跑代理，不启动访客机（测试用）\n\nDocker CLI 连接 $HOME/.capybara/docker.sock\n"
+    .asciz "capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器\n────────────────────────────────────────────────────\n\n用法: capybara <命令> [选项]\n\n命令:\n  start        启动虚拟机并开启套接字代理\n  stop         关闭虚拟机\n  status       查看虚拟机状态\n  ps           列出虚拟机\n  stat         内存、运行时长、连接数、路径\n  selftest     不启动虚拟机，直接跑代理自检\n  bench        推 16 MiB 过代理，报告 MiB/s\n  mcp          在 stdin/stdout 上跑 MCP 服务器（capybara-mcp）\n  version      打印版本\n  help         显示这段帮助\n\nstart 选项:\n  --kernel PATH   arm64 内核镜像（默认 <目录>/vmlinuz）\n  --initrd PATH   initramfs（默认 <目录>/initramfs.cpio.gz）\n  --cpus N        vcpu 数量（默认 4）\n  --memory MB     访客机内存 MiB（默认 4096）\n  --foreground    不转入后台，日志输出到 stderr\n  --no-vm         只跑代理，不启动访客机（测试用）\n\nDocker CLI 连接 $HOME/.capybara/docker.sock\nMCP 客户端：capybara mcp --print-config 会打印要粘贴的那段\n"
 
 L_en_down:       .asciz "daemon is not running"
 L_zh_down:       .asciz "守护进程没有运行"
@@ -199,7 +201,9 @@ L_zh_context:    .asciz "docker 上下文：capybara"
 L_en_guest_booting: .asciz "guest booting in the background; docker commands wait for the engine (first start provisions the disk)"
 L_zh_guest_booting: .asciz "访客机正在后台启动，docker 命令会等引擎就绪（首次启动会准备磁盘）"
 L_en_logline:    .asciz "log: "
+L_en_mcp_missing: .asciz "capybara-mcp is not next to capybara; reinstall, or run make mcp in the source tree"
 L_zh_logline:    .asciz "日志："
+L_zh_mcp_missing: .asciz "capybara 旁边没有 capybara-mcp；请重新安装，或在源码目录里跑 make mcp"
 
 .bss
 .p2align 3

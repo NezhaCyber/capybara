@@ -17,9 +17,12 @@ sudo make install # /usr/local/bin/{capybara,capybara-mcp}
 然后把二进制自己打印出来的那段配置粘过去：
 
 ```sh
-$ capybara-mcp --print-config
+$ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}
 ```
+
+`capybara mcp` 就是同一个服务器：这个动词只是 exec 同目录下的二进制，所以 `capybara
+help` 里列得出来，客户端指向哪个名字都行。`mcp` 之后的参数会原样传下去。
 
 Claude Desktop 把这对象写进
 `~/Library/Application Support/Claude/claude_desktop_config.json`。其他 MCP 客户端

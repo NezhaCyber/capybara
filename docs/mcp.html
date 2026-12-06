@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">cb</span>
       <span class="brand-name">capybara</span>
-      <span class="brand-version">v0.1.6</span>
+      <span class="brand-version">v0.2.0</span>
     </a>
     <div class="topbar-actions">
       <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/mcp.html" hreflang="zh-CN">中文</a></div>
@@ -102,8 +102,9 @@
 <pre><code class="language-sh">make mcp          # build/capybara-mcp
 sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
 <p>Then paste the snippet the binary prints:</p>
-<pre><code class="language-sh">$ capybara-mcp --print-config
+<pre><code class="language-sh">$ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}</code></pre>
+<p><code>capybara mcp</code> is the same server: the CLI verb is a thin <code>exec</code> of the sibling binary, which is why <code>capybara help</code> lists it and why a client can point at either name. Arguments after <code>mcp</code> are passed through untouched.</p>
 <p>For Claude Desktop that object goes in <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Every other MCP client takes the same <code>command</code>, so the snippet is the whole configuration.</p>
 <p>There is nothing else to configure. The server finds the capybara binary next to itself, and the two are installed side by side.</p>
 <h2 id="what-the-model-gets">What the model gets</h2>
@@ -140,7 +141,7 @@ capybara-mcp --help           usage</code></pre>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#what-the-model-gets">What the model gets</a></li><li class="toc-l2"><a href="#languages">Languages</a></li><li class="toc-l2"><a href="#what-it-is-not">What it is not</a></li><li class="toc-l2"><a href="#finding-the-capybara-binary">Finding the capybara binary</a></li><li class="toc-l2"><a href="#the-wire">The wire</a></li><li class="toc-l2"><a href="#checking-it">Checking it</a></li><li class="toc-l2"><a href="#flags">Flags</a></li></ul></nav>
     </div>
     <footer>
-      <span>capybara v0.1.6 · MIT</span>
+      <span>capybara v0.2.0 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>

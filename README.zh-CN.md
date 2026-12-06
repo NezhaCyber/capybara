@@ -252,11 +252,13 @@ docker compose logs -f
 出来的那段配置交给客户端就行：
 
 ```sh
-make mcp
-capybara-mcp --print-config
+make mcp                 # build/capybara-mcp
+capybara mcp --print-config
 ```
 
-其余都不需要配：它先在自己旁边找 `capybara`，找不到再走 `PATH`。界面语言和命令行同一
+`capybara mcp` 就是启动服务器：这个动词只是 exec 同目录下的二进制，所以 `capybara
+help` 里列得出来，也只有一个命令名要记。其余都不需要配：服务器先在自己旁边找
+`capybara`，找不到再走 `PATH`。界面语言和命令行同一
 套规则，中文环境就是中文。工具清单和协议格式见 [docs/mcp.zh-CN.md](docs/mcp.zh-CN.md)。
 
 ## 🌏 多语言

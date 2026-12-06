@@ -112,6 +112,12 @@ _main:
     bl      _cb_streq
     cbnz    w0, .Lcmd_bench
 
+    mov     x0, x19
+    adrp    x1, L_v_mcp@PAGE
+    add     x1, x1, L_v_mcp@PAGEOFF
+    bl      _cb_streq
+    cbnz    w0, .Lcmd_mcp
+
     // internal verb, the foreground daemon
     mov     x0, x19
     adrp    x1, L_v_daemon@PAGE
@@ -304,6 +310,11 @@ _main:
 
 .Lcmd_doctor:
     bl      _capy_doctor
+    b       .Lexit
+
+.Lcmd_mcp:
+    // never returns on success; the process becomes the MCP server
+    bl      _capy_mcp_exec
     b       .Lexit
 
 .Lcmd_daemon:
@@ -806,6 +817,7 @@ L_v_version:    .asciz "version"
 L_v_selftest:   .asciz "selftest"
 L_v_bench:      .asciz "bench"
 L_v_doctor:     .asciz "doctor"
+L_v_mcp:        .asciz "mcp"
 L_v_daemon:     .asciz "__daemon"
 
 L_flag_cpus:    .asciz "--cpus"
@@ -826,7 +838,7 @@ L_verb_stat:    .asciz "STAT"
 L_verb_ready:   .asciz "READY"
 L_verb_stop:    .asciz "STOP"
 
-L_version:      .asciz "capybara 0.1.6\n"
+L_version:      .asciz "capybara 0.2.0\n"
 L_msg_fetching: .asciz "no guest image yet, downloading the kernel and initramfs (about 110 MiB, once)"
 
 .section __DATA,__bss

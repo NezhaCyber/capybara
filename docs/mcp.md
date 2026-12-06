@@ -19,9 +19,13 @@ sudo make install # /usr/local/bin/{capybara,capybara-mcp}
 Then paste the snippet the binary prints:
 
 ```sh
-$ capybara-mcp --print-config
+$ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}
 ```
+
+`capybara mcp` is the same server: the CLI verb is a thin `exec` of the sibling
+binary, which is why `capybara help` lists it and why a client can point at
+either name. Arguments after `mcp` are passed through untouched.
 
 For Claude Desktop that object goes in
 `~/Library/Application Support/Claude/claude_desktop_config.json`. Every other
