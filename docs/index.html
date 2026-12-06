@@ -149,6 +149,25 @@ brew install capybara</code></pre>
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>The installer verifies the published SHA-256 before it runs anything, and clears the quarantine bit that an ad-hoc signed binary needs.</p>
 <blockquote><p><strong>Platform.</strong> Apple Silicon, macOS 13 or newer. The host half needs Virtualization.framework, which exists nowhere else. Termux, Linux and Windows are not supported — <a href="platforms.html">docs/platforms.md</a> explains what a port would actually take, and why an <code>apt</code> package would be a lie today.</p></blockquote>
+<h2 id="requirements">✅ Requirements</h2>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon, macOS 13 or newer</td></tr><tr><td>Docker CLI</td><td>with the Compose v2 plugin — <code>docker compose version</code> answers</td></tr><tr><td>Docker Buildx</td><td>for <code>docker compose build</code> — <code>docker buildx version</code> answers</td></tr><tr><td>Guest image</td><td>about 110 MiB, downloaded once on the first <code>capybara start</code></td></tr><tr><td>Engine disk</td><td>32 GiB at <code>~/.capybara/disk.img</code>, created on the first start</td></tr></tbody></table></div>
+<p><code>capybara doctor</code> checks each link in the chain and prints the install command next to whatever is missing:</p>
+<pre><code>$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'</code></pre>
+<p>If <code>docker buildx version</code> fails, install the plugin and link it where the Docker CLI looks:</p>
+<pre><code class="language-sh">brew install docker-buildx
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
+        ~/.docker/cli-plugins/docker-buildx
+docker buildx version</code></pre>
+<p>Without it Compose falls back to the classic builder, and a Dockerfile that uses <code>$BUILDPLATFORM</code> fails with <code>failed to parse platform : "" is an invalid OS component</code>.</p>
 <h2 id="quickstart">🚀 Quickstart</h2>
 <pre><code class="language-sh">capybara start</code></pre>
 <p>No arguments. On first run it downloads the guest image from the release, boots it, and starts the proxy:</p>
@@ -172,6 +191,22 @@ capybara · start
 capybara status
 capybara ps
 capybara stop</code></pre>
+<h3 id="sizing-the-guest">Sizing the guest</h3>
+<p>The guest defaults to 4 vCPU and 4096 MiB, both given to the VM at <code>start</code>:</p>
+<pre><code class="language-sh">capybara start --cpus 6 --memory 8192</code></pre>
+<p><code>--memory</code> is in <strong>MiB</strong>, not GiB: 8192 is 8 GiB, and <code>--memory 8</code> is ignored, as are <code>--cpus</code> values outside 1–32. Both are read only when a daemon starts; if one is already running, <code>start</code> just reports that it is up, so run <code>capybara stop</code> first. There is no disk-size flag either: the engine disk is a fixed 32 GiB image at <code>~/.capybara/disk.img</code>.</p>
+<h3 id="logs-status-stop">Logs, status, stop</h3>
+<pre><code class="language-sh">tail -f ~/.capybara/capybara.log   # host log and guest console, in one file
+capybara status                    # state, pid, cpus, memory
+capybara stop                      # asks the guest to power off
+capybara doctor                    # checks the chain from CLI to engine</code></pre>
+<p><code>stop</code> leaves the Docker context on <code>capybara</code>: a later <code>docker</code> command fails on the missing socket instead of quietly reaching another daemon. Hand it back with <code>docker context use default</code>.</p>
+<h3 id="the-usual-loop">The usual loop</h3>
+<pre><code class="language-sh">capybara start --cpus 4 --memory 8192
+docker context ls                  # capybara should be selected
+docker compose up -d --build
+docker compose logs -f</code></pre>
+<p>The first <code>docker</code> command after <code>start</code> waits for the guest engine; that is expected. <a href="compose.html">docs/compose.md</a> covers the wait, the guest-side ports and the rest.</p>
 <h2 id="language">🌏 Language</h2>
 <p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
 <pre><code>$ LANG=zh_CN.UTF-8 capybara help
@@ -195,6 +230,8 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p><code>make qa</code> runs both suites plus the measurements: 137 KiB binary, about 8 MiB resident when idle, ~115 ms to ready, 585–868 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
 <p>Nothing in the suite needs a VM, so it runs anywhere without downloading a guest image. The guest half is exercised by hand and by the released image — the demo above is one of those runs. <a href="testing.html">docs/testing.md</a> is explicit about which half is which.</p>
 <p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 48 integration checks"></p>
+<h2 id="troubleshooting">🩺 Troubleshooting</h2>
+<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr></thead><tbody><tr><td><code>buildx Docker CLI plugin not found: falling back to the classic builder</code></td><td>Compose cannot find the buildx plugin</td><td>install and link it (above), then <code>docker buildx version</code></td></tr><tr><td><code>failed to parse platform : "" is an invalid OS component</code></td><td>the classic builder has no <code>$BUILDPLATFORM</code></td><td>fix buildx and rebuild</td></tr><tr><td><code>failed to solve: Canceled: context canceled</code></td><td>the build ran out of guest memory, or the client was interrupted</td><td><code>capybara stop</code>, then start with <code>--memory 8192</code> or more; keep <code>node_modules</code> and <code>.git</code> out with <code>.dockerignore</code></td></tr><tr><td><code>docker compose</code> cannot reach the engine</td><td>the context is not <code>capybara</code>, or the daemon is stopped</td><td><code>docker context ls</code>, <code>capybara status</code>, <code>capybara start</code></td></tr><tr><td>a <code>docker</code> command waits, then fails with EOF</td><td>the guest did not reach its engine within 90 s</td><td><code>capybara doctor</code>; read <code>~/.capybara/capybara.log</code> and <code>~/.capybara/dockerd.log</code></td></tr><tr><td>published ports do not answer on <code>127.0.0.1</code></td><td>ports are bound inside the guest; there is no host forwarder</td><td>use the guest address from the log (<code>[guest] INFO :: guest network …</code>)</td></tr><tr><td><code>kubectl</code> cannot reach a cluster</td><td>capybara runs one Docker daemon, not a Kubernetes cluster</td><td>not supported — see <a href="compose.html#limits">limits</a></td></tr></tbody></table></div>
 <h2 id="documentation">📚 Documentation</h2>
 <p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML, CSS and a few lines of vanilla JS, no build step needed to read it, served straight out of the repository.</p>
 <div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="comparison.html">Compared to Colima</a></td><td>feature by feature, including what is missing</td></tr><tr><td><a href="compose.html">Dockerfile &amp; compose</a></td><td>the engine wait, compose up, ports and troubleshooting</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="benchmarks.html">Measurements</a></td><td><code>make qa</code>: size, memory, startup, throughput</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="code-of-conduct.html">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table></div>
@@ -206,7 +243,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
 <p>MIT — see <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>.</p>
 <nav class="pager" aria-label="Pages"><a class="pager-link next" href="why.html"><span>Next</span><strong>Why</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#demo">🎬 Demo</a></li><li class="toc-l2"><a href="#what-this-is">🔥 What this is</a></li><li class="toc-l2"><a href="#why-we-built-it">🎯 Why we built it</a></li><li class="toc-l2"><a href="#where-the-speed-comes-from">⚡ Where the speed comes from</a></li><li class="toc-l2"><a href="#install">📦 Install</a></li><li class="toc-l2"><a href="#quickstart">🚀 Quickstart</a></li><li class="toc-l2"><a href="#language">🌏 Language</a></li><li class="toc-l2"><a href="#how-it-is-put-together">🧱 How it is put together</a></li><li class="toc-l2"><a href="#tests">🧪 Tests</a></li><li class="toc-l2"><a href="#documentation">📚 Documentation</a></li><li class="toc-l2"><a href="#contributing">🤝 Contributing</a></li><li class="toc-l2"><a href="#license">📄 License</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#demo">🎬 Demo</a></li><li class="toc-l2"><a href="#what-this-is">🔥 What this is</a></li><li class="toc-l2"><a href="#why-we-built-it">🎯 Why we built it</a></li><li class="toc-l2"><a href="#where-the-speed-comes-from">⚡ Where the speed comes from</a></li><li class="toc-l2"><a href="#install">📦 Install</a></li><li class="toc-l2"><a href="#requirements">✅ Requirements</a></li><li class="toc-l2"><a href="#quickstart">🚀 Quickstart</a></li><li class="toc-l3"><a href="#sizing-the-guest">Sizing the guest</a></li><li class="toc-l3"><a href="#logs-status-stop">Logs, status, stop</a></li><li class="toc-l3"><a href="#the-usual-loop">The usual loop</a></li><li class="toc-l2"><a href="#language">🌏 Language</a></li><li class="toc-l2"><a href="#how-it-is-put-together">🧱 How it is put together</a></li><li class="toc-l2"><a href="#tests">🧪 Tests</a></li><li class="toc-l2"><a href="#troubleshooting">🩺 Troubleshooting</a></li><li class="toc-l2"><a href="#documentation">📚 Documentation</a></li><li class="toc-l2"><a href="#contributing">🤝 Contributing</a></li><li class="toc-l2"><a href="#license">📄 License</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.1.6 · MIT</span>

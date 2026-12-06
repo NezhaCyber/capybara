@@ -122,6 +122,43 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 > —— [docs/platforms.zh-CN.md](docs/platforms.zh-CN.md) 写清楚了移植一个平台到底
 > 要多少工作量，以及为什么今天发一个 `apt` 包等于骗人。
 
+## ✅ 环境要求
+
+| | |
+| --- | --- |
+| 宿主 | Apple Silicon，macOS 13 或更新 |
+| Docker CLI | 带 Compose v2 插件，`docker compose version` 有输出 |
+| Docker Buildx | `docker compose build` 要用，`docker buildx version` 有输出 |
+| 访客机镜像 | 约 110 MiB，首次 `capybara start` 时下载一次 |
+| 引擎磁盘 | 32 GiB，位于 `~/.capybara/disk.img`，首次启动时创建 |
+
+`capybara doctor` 会逐项检查整条链路，缺什么就把安装命令印在旁边：
+
+```
+$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'
+```
+
+如果 `docker buildx version` 报错，装好插件并链到 Docker CLI 会去找的位置：
+
+```sh
+brew install docker-buildx
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
+        ~/.docker/cli-plugins/docker-buildx
+docker buildx version
+```
+
+没有它，Compose 会退回 classic builder，用到 `$BUILDPLATFORM` 的 Dockerfile 就会报
+`failed to parse platform : "" is an invalid OS component`。
+
 ## 🚀 快速开始
 
 ```sh
@@ -170,6 +207,43 @@ capybara status
 capybara ps
 capybara stop
 ```
+
+### 给访客机分配资源
+
+访客机默认 4 vCPU、4096 MiB，都在 `start` 时定：
+
+```sh
+capybara start --cpus 6 --memory 8192
+```
+
+`--memory` 的单位是 **MiB**，不是 GiB：8 GiB 要写 `8192`。`--memory 8` 会被忽略，
+`--cpus` 超出 1–32 也一样。改配置之前先 `capybara stop`：守护进程已经在跑时，
+`start` 只会提示它已在运行，新参数不会生效。磁盘没有参数可调：引擎盘固定 32 GiB，
+路径是 `~/.capybara/disk.img`。
+
+### 日志、状态与停止
+
+```sh
+tail -f ~/.capybara/capybara.log   # 宿主日志和访客机控制台，同一个文件
+capybara status                    # 状态、pid、cpu、内存
+capybara stop                      # 让访客机关机
+capybara doctor                    # 从 CLI 到引擎逐项检查
+```
+
+`stop` 之后 Docker context 仍然停在 `capybara`：后面的 `docker` 命令会因为找不到
+套接字而报错，而不是悄悄连到别的守护进程。交回去用 `docker context use default`。
+
+### 一次完整会话
+
+```sh
+capybara start --cpus 4 --memory 8192
+docker context ls                  # 当前应选中 capybara
+docker compose up -d --build
+docker compose logs -f
+```
+
+`start` 之后的第一条 `docker` 命令会等访客机引擎就绪，这是正常的；等待、端口和
+其余细节见 [Dockerfile 与 compose（英文）](docs/compose.md)。
 
 ## 🌏 多语言
 
@@ -222,6 +296,18 @@ make test
 [docs/testing.zh-CN.md](docs/testing.zh-CN.md) 分得很清楚。
 
 ![测试套件：36 项单元检查，48 项集成检查](docs/images/test-suite.png)
+
+## 🩺 常见问题
+
+| 现象 | 常见原因 | 处理 |
+| --- | --- | --- |
+| `buildx Docker CLI plugin not found: falling back to the classic builder` | Compose 找不到 buildx 插件 | 按上面的步骤安装并链接，再用 `docker buildx version` 确认 |
+| `failed to parse platform : "" is an invalid OS component` | 退回 classic builder 后 `$BUILDPLATFORM` 为空 | 修好 buildx 再重新构建 |
+| `failed to solve: Canceled: context canceled` | 构建超出访客机内存，或客户端被中断 | `capybara stop` 后用更大的 `--memory`（如 8192 或更多）重启；用 `.dockerignore` 排除 `node_modules`、`.git` |
+| `docker compose` 连不上引擎 | context 不是 `capybara`，或守护进程没起 | `docker context ls`、`capybara status`、`capybara start` |
+| `docker` 命令等一会儿后报 EOF | 访客机 90 秒内没把引擎拉起来 | `capybara doctor`；看 `~/.capybara/capybara.log` 与 `~/.capybara/dockerd.log` |
+| 发布端口在 `127.0.0.1` 上访问不到 | 端口绑在访客机内部，没有宿主转发 | 用日志里的访客机地址（`[guest] INFO :: guest network …`） |
+| `kubectl` 连不上集群 | capybara 只跑一个 Docker 守护进程，不是 Kubernetes 集群 | 不支持 —— 见 [限制（英文）](docs/compose.md#limits) |
 
 ## 📚 文档
 

@@ -127,6 +127,46 @@ the quarantine bit that an ad-hoc signed binary needs.
 > are not supported — [docs/platforms.md](docs/platforms.md) explains what a
 > port would actually take, and why an `apt` package would be a lie today.
 
+## ✅ Requirements
+
+| | |
+| --- | --- |
+| Host | Apple Silicon, macOS 13 or newer |
+| Docker CLI | with the Compose v2 plugin — `docker compose version` answers |
+| Docker Buildx | for `docker compose build` — `docker buildx version` answers |
+| Guest image | about 110 MiB, downloaded once on the first `capybara start` |
+| Engine disk | 32 GiB at `~/.capybara/disk.img`, created on the first start |
+
+`capybara doctor` checks each link in the chain and prints the install command
+next to whatever is missing:
+
+```
+$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'
+```
+
+If `docker buildx version` fails, install the plugin and link it where the
+Docker CLI looks:
+
+```sh
+brew install docker-buildx
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
+        ~/.docker/cli-plugins/docker-buildx
+docker buildx version
+```
+
+Without it Compose falls back to the classic builder, and a Dockerfile that
+uses `$BUILDPLATFORM` fails with `failed to parse platform : "" is an invalid
+OS component`.
+
 ## 🚀 Quickstart
 
 ```sh
@@ -177,6 +217,46 @@ capybara status
 capybara ps
 capybara stop
 ```
+
+### Sizing the guest
+
+The guest defaults to 4 vCPU and 4096 MiB, both given to the VM at `start`:
+
+```sh
+capybara start --cpus 6 --memory 8192
+```
+
+`--memory` is in **MiB**, not GiB: 8192 is 8 GiB, and `--memory 8` is ignored,
+as are `--cpus` values outside 1–32. Both are read only when a daemon starts;
+if one is already running, `start` just reports that it is up, so run
+`capybara stop` first. There is no disk-size flag either: the engine disk is a
+fixed 32 GiB image at `~/.capybara/disk.img`.
+
+### Logs, status, stop
+
+```sh
+tail -f ~/.capybara/capybara.log   # host log and guest console, in one file
+capybara status                    # state, pid, cpus, memory
+capybara stop                      # asks the guest to power off
+capybara doctor                    # checks the chain from CLI to engine
+```
+
+`stop` leaves the Docker context on `capybara`: a later `docker` command fails
+on the missing socket instead of quietly reaching another daemon. Hand it back
+with `docker context use default`.
+
+### The usual loop
+
+```sh
+capybara start --cpus 4 --memory 8192
+docker context ls                  # capybara should be selected
+docker compose up -d --build
+docker compose logs -f
+```
+
+The first `docker` command after `start` waits for the guest engine; that is
+expected. [docs/compose.md](docs/compose.md) covers the wait, the guest-side
+ports and the rest.
 
 ## 🌏 Language
 
@@ -232,6 +312,18 @@ above is one of those runs. [docs/testing.md](docs/testing.md) is explicit about
 which half is which.
 
 ![test suite: 36 unit checks then 48 integration checks](docs/images/test-suite.png)
+
+## 🩺 Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| `buildx Docker CLI plugin not found: falling back to the classic builder` | Compose cannot find the buildx plugin | install and link it (above), then `docker buildx version` |
+| `failed to parse platform : "" is an invalid OS component` | the classic builder has no `$BUILDPLATFORM` | fix buildx and rebuild |
+| `failed to solve: Canceled: context canceled` | the build ran out of guest memory, or the client was interrupted | `capybara stop`, then start with `--memory 8192` or more; keep `node_modules` and `.git` out with `.dockerignore` |
+| `docker compose` cannot reach the engine | the context is not `capybara`, or the daemon is stopped | `docker context ls`, `capybara status`, `capybara start` |
+| a `docker` command waits, then fails with EOF | the guest did not reach its engine within 90 s | `capybara doctor`; read `~/.capybara/capybara.log` and `~/.capybara/dockerd.log` |
+| published ports do not answer on `127.0.0.1` | ports are bound inside the guest; there is no host forwarder | use the guest address from the log (`[guest] INFO :: guest network …`) |
+| `kubectl` cannot reach a cluster | capybara runs one Docker daemon, not a Kubernetes cluster | not supported — see [limits](docs/compose.md#limits) |
 
 ## 📚 Documentation
 
