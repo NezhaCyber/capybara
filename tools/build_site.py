@@ -32,7 +32,7 @@ DOCS = ROOT / "docs"
 CSS_SRC = ROOT / "tools" / "site.css"
 
 TAGLINE_EN = "the Docker daemon, but in assembly"
-TAGLINE_ZH = "Docker 守护进程，但用汇编写成"
+TAGLINE_ZH = "用汇编写成的 Docker 守护进程"
 REPO = "https://github.com/NezhaCyber/capybara"
 
 # One entry per page, with the source and output for each language. A missing

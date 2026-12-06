@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>实测数据 — capybara</title>
-<meta name="description" content="实测数据 · Docker 守护进程，但用汇编写成">
+<meta name="description" content="实测数据 · 用汇编写成的 Docker 守护进程">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../benchmarks.html">
@@ -95,29 +95,29 @@
       <article class="prose">
 
 <h1 id="实测数据">实测数据</h1>
-<p>这一页的每个数字都是跑出来的，不是设计文档里写的。复现：</p>
+<p>这一页的每个数字都是实测跑出来的，不是设计文档里写下的目标值。复现方式：</p>
 <pre><code>make qa</code></pre>
-<p>Apple M2、macOS 26.7.2、arm64 上的一次运行：</p>
+<p>下面是一次运行的记录，机器为 Apple M2、macOS 26.7.2、arm64：</p>
 <div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>137 KiB</td></tr><tr><td>二进制（签名前）</td><td>118 KiB（临时签名再加约 19 KiB）</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程（<code>--no-vm</code>）空闲常驻</td><td>约 8 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>10.5 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>约 600–870 MiB/s</td></tr></tbody></table></div>
 <h2 id="测试">测试</h2>
 <div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>48 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table></div>
-<p><code>make test</code> 会跑这两套。单元层链接的是真实目标文件，所以 <code>memcpy</code> 写错了会在那里失败， 而不是变成"守护进程莫名其妙不响应"。</p>
+<p><code>make test</code> 会把这两套都跑一遍。单元层链接的是真实目标文件，所以 <code>memcpy</code> 一旦写错， 问题会当场在那里失败，而不会变成“守护进程莫名其妙不响应”。</p>
 <h2 id="吞吐这个数字测的是什么">吞吐这个数字测的是什么</h2>
-<p><code>capybara bench</code> 往 socketpair 写一块数据，跑真实的 <code>capy_fill</code> 和 <code>capy_flush</code> 穿过环形缓冲区，再从另一边读回来。它测的是：</p>
+<p><code>capybara bench</code> 会往 socketpair 写一块数据，让它经过真实的 <code>capy_fill</code> 和 <code>capy_flush</code> 穿过环形缓冲区，再从另一边读回来。也就是测这个：</p>
 <pre><code>write() -&gt; a 环 -&gt; write()          两次系统调用进出</code></pre>
-<p>它<strong>不</strong>测：</p>
-<ul><li><code>dockerd</code> 解压镜像层有多快</li><li>VirtioFS 搬文件有多快</li><li>访客机内核启动有多快</li><li>Docker 协议的任何东西 —— 代理根本不解析它</li></ul>
-<p>这个数字每次跑都会变（观察到 585–868 MiB/s），因为在笔记本上它主要受调度抖动影响。 把它当作数量级看，不要当成规格。</p>
+<p>它<strong>不</strong>测这些东西：</p>
+<ul><li><code>dockerd</code> 解压镜像层有多快</li><li>VirtioFS 搬文件有多快</li><li>访客机内核启动有多快</li><li>任何跟 Docker 协议有关的东西，因为代理根本不解析它</li></ul>
+<p>这个数字每次跑都会变（实测观察到 585–868 MiB/s），因为在笔记本上它主要受调度抖动 影响。请把它当作数量级来看，不要当成规格。</p>
 <h2 id="内存那几个数字是什么意思">内存那几个数字是什么意思</h2>
-<ul><li><strong><code>.bss</code> 1 MiB</strong> —— 环形池（2 × 16 × 32 KiB）加上连接表和事件批次。加载时预留， 用到才实际占用。</li><li><strong>空闲常驻约 8 MiB</strong> —— 这是 <code>--no-vm</code> 下守护进程的数字。二进制在加载时就链接了 Foundation 和 Virtualization，即使没有访客机，这两个框架也已经映射进来，8 MiB 里 大部分是它们。真正跑虚拟机时，再加上你用 <code>--memory</code> 配的那块内存。</li><li><strong>磁盘上 137 KiB</strong> —— 118 KiB 的代码和数据；临时签名再加约 19 KiB 的代码目录和 分页哈希。</li></ul>
+<ul><li><strong><code>.bss</code> 1 MiB</strong>：环形池（2 × 16 × 32 KiB）加上连接表和事件批次。加载时会预留， 但只有真正用到才会被占用。</li><li><strong>空闲常驻约 8 MiB</strong>：这是 <code>--no-vm</code> 下守护进程的数字。二进制在加载时就链接了 Foundation 和 Virtualization，即使没有访客机，这两个框架也已经映射进来，8 MiB 里 大部分是它们。真正跑虚拟机时，还要再加上你用 <code>--memory</code> 配的那块内存。</li><li><strong>磁盘上 137 KiB</strong>：118 KiB 是代码和数据，临时签名再占约 19 KiB 的代码目录和分页 哈希。</li></ul>
 <h2 id="没有测什么">没有测什么</h2>
-<p>上面这些是宿主机这一侧、<code>make qa</code> 会测的部分。没有跑分的是：访客机启动到 <code>engine-ready</code>（热磁盘上观察到大约 15–20 秒，首次启动还要算上准备磁盘的时间）、 拉镜像、容器启动和 compose 构建。它们取决于访客机镜像、网络和磁盘，给一个数字出来 只能算故事，不算测量。</p>
+<p>上面这些都属于宿主机这一侧，是 <code>make qa</code> 会测的部分。没有跑分的是：访客机启动到 <code>engine-ready</code>（热磁盘上观察到大约 15–20 秒，首次启动还要算上准备磁盘的时间）、拉镜像、 容器启动和 compose 构建。它们取决于访客机镜像、网络和磁盘，在这种条件下给一个数字 出来只是故事，不是测量。</p>
 <h2 id="在你自己的机器上复现">在你自己的机器上复现</h2>
 <pre><code>git clone https://github.com/NezhaCyber/capybara
 cd capybara
 make &amp;&amp; make sign
 make qa</code></pre>
-<p><code>make qa</code> 会用 <code>--no-vm</code> 起一个守护进程、测量、然后停掉。它不会碰你真实的 <code>$HOME</code>。</p>
+<p><code>make qa</code> 会用 <code>--no-vm</code> 起一个守护进程，测量，然后停掉。它不会碰你真实的 <code>$HOME</code>。</p>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../building.html"><span>上一页</span><strong>构建</strong></a><a class="pager-link next" href="testing.html"><span>下一页</span><strong>测试</strong></a></nav>
       </article>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#测试">测试</a></li><li class="toc-l2"><a href="#吞吐这个数字测的是什么">吞吐这个数字测的是什么</a></li><li class="toc-l2"><a href="#内存那几个数字是什么意思">内存那几个数字是什么意思</a></li><li class="toc-l2"><a href="#没有测什么">没有测什么</a></li><li class="toc-l2"><a href="#在你自己的机器上复现">在你自己的机器上复现</a></li></ul></nav>

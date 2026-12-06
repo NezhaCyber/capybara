@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>安全策略 — capybara</title>
-<meta name="description" content="安全 · Docker 守护进程，但用汇编写成">
+<meta name="description" content="安全 · 用汇编写成的 Docker 守护进程">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../security.html">
@@ -95,27 +95,27 @@
       <article class="prose">
 
 <h1 id="安全策略">安全策略</h1>
-<p>capybara 会运行一台虚拟机，并代理容器引擎的套接字，所以一个 bug 可能不只是崩溃。 请私下报告。</p>
+<p>capybara 会运行一台虚拟机，并代理容器引擎的套接字，所以一个 bug 的后果可能不只是崩溃。 请私下报告。</p>
 <h2 id="如何报告">如何报告</h2>
-<p>使用 GitHub 的私密报告通道： <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">报告漏洞</a></strong></p>
-<p>不要开公开 issue，也不要在讨论区贴可用的利用代码。</p>
-<p>尽量附上：</p>
-<ul><li>这个漏洞让攻击者能做什么 —— 读文件、逃出访客机、访问本不该碰的宿主套接字、 让守护进程崩溃</li><li><code>capybara version</code> 的输出</li><li>macOS 版本与芯片型号</li><li>复现步骤或脚本</li><li>出问题时守护进程是 <code>--no-vm</code> 还是有真实访客机</li></ul>
+<p>用 GitHub 的私密报告通道： <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">报告漏洞</a></strong></p>
+<p>请不要开公开 issue，也不要在讨论区贴出可用的利用代码。</p>
+<p>如果方便，请附上这些信息：</p>
+<ul><li>这个漏洞能让攻击者做什么：读文件、逃出访客机、访问本不该碰的宿主机套接字，或者让 守护进程崩溃</li><li><code>capybara version</code> 的输出</li><li>macOS 版本与芯片型号</li><li>复现步骤或脚本</li><li>出问题时守护进程处于 <code>--no-vm</code> 模式，还是有真实访客机在跑</li></ul>
 <h2 id="你会得到什么">你会得到什么</h2>
-<p>这是一个小项目，没有安全团队，也没有 SLA。现实一点：</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>确认收到</td><td>一周之内，通常更快</td></tr><tr><td>评估</td><td>是不是 bug、严重程度、影响哪个版本</td></tr><tr><td>修复</td><td>按严重程度排；访客机逃逸会插队</td></tr><tr><td>致谢</td><td>写进安全公告，除非你要求匿名</td></tr></tbody></table></div>
-<p>如果修复预计要一个月以上，会尽早告诉你，而不是让你干等。</p>
+<p>这是一个小项目，没有安全团队，也没有 SLA。实际情况是这样的：</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>确认收到</td><td>一周之内，通常更快</td></tr><tr><td>评估</td><td>是不是 bug、严重程度如何、影响哪个版本</td></tr><tr><td>修复</td><td>按严重程度排序；访客机逃逸会插队</td></tr><tr><td>致谢</td><td>写进安全公告，除非你要求匿名</td></tr></tbody></table></div>
+<p>如果修复预计要一个月以上，我们会尽早告诉你，不让你干等。</p>
 <h2 id="支持的版本">支持的版本</h2>
 <div class="table-wrap"><table><thead><tr><th>版本</th><th>是否支持</th></tr></thead><tbody><tr><td>0.1.x</td><td>是</td></tr><tr><td>更早</td><td>否</td></tr></tbody></table></div>
-<p>1.0 之前，只有最新发布版本会拿到修复。</p>
+<p>1.0 之前，只有最新的发布版本会拿到修复。</p>
 <h2 id="范围">范围</h2>
 <p>在范围内：</p>
 <ul><li>守护进程与控制协议（<code>src/daemon</code>）</li><li>套接字代理、环形缓冲区与事件循环（<code>src/net</code>）</li><li>虚拟化配置与授权处理（<code>src/vmm</code>）</li><li>访客机 init 与中继（<code>guest/init.s</code>）</li><li>安装脚本、Homebrew formula 与发布产物</li></ul>
 <p>不在范围内：</p>
-<ul><li>macOS、Virtualization.framework、Linux 内核自身的漏洞</li><li><code>dockerd</code>、<code>containerd</code>、<code>runc</code> 内部的漏洞 —— 那些属于上游，但如果 capybara 让它们 变得可以被触达，请告诉我们</li><li>需要宿主机已经被攻陷才成立的加固缺失</li><li>需要先拿到管理员密码的问题</li></ul>
+<ul><li>macOS、Virtualization.framework、Linux 内核自身的漏洞</li><li><code>dockerd</code>、<code>containerd</code>、<code>runc</code> 内部的漏洞。这些属于上游；但如果 capybara 让它们 变得可以被触达，请告诉我们</li><li>需要宿主机已经被攻陷才成立的加固缺失</li><li>需要先拿到管理员密码的问题</li></ul>
 <h2 id="安全模型">安全模型</h2>
-<p>把"防什么、不防什么"写清楚：</p>
-<ul><li>控制套接字和 Docker 套接字是 <code>$HOME/.capybara</code> 下的文件。 <strong>访问控制就是文件系统权限。</strong> 以你的用户身份运行的任何进程都能驱动这个守护进程。</li><li>控制协议没有认证，也没有加密。它是本地 Unix 套接字，设计上不考虑暴露到网络。</li><li>二进制使用 <code>com.apple.security.virtualization</code> 做临时签名，没有公证，所以下载来的 副本需要清掉隔离属性。</li><li>访客机相对宿主视为不可信：它不应该能访问导出共享目录之外的宿主文件。绕过这一点 就是漏洞，值得报告。</li><li>访客机内核和 initramfs 由用户自己提供。内核有问题不算 capybara 的漏洞；但如果 capybara 的 bug 让一个畸形内核在宿主侧做出预期之外的事，那就算。</li></ul>
+<p>它防什么、不防什么，逐条写在下面：</p>
+<ul><li>控制套接字和 Docker 套接字是 <code>$HOME/.capybara</code> 下的文件。 <strong>访问控制就是文件系统权限。</strong> 以你的用户身份运行的任何进程，都能驱动这个守护进程。</li><li>控制协议没有认证，也没有加密。它是本地 Unix 套接字，设计上从不考虑暴露到网络上。</li><li>二进制用 <code>com.apple.security.virtualization</code> 做临时签名，没有公证，所以下载来的 副本需要清掉隔离属性。</li><li>访客机一律视为相对宿主机不可信：它不应该能访问导出共享目录之外的宿主文件。绕过这 一点就是漏洞，值得报告。</li><li>访客机内核和 initramfs 由用户自己提供。内核本身有问题不算 capybara 的漏洞；但如果 capybara 的 bug 让一个畸形内核在宿主机侧做出预期之外的事，那就算。</li></ul>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="code-of-conduct.html"><span>上一页</span><strong>行为准则</strong></a><a class="pager-link next" href="support.html"><span>下一页</span><strong>支持</strong></a></nav>
       </article>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#如何报告">如何报告</a></li><li class="toc-l2"><a href="#你会得到什么">你会得到什么</a></li><li class="toc-l2"><a href="#支持的版本">支持的版本</a></li><li class="toc-l2"><a href="#范围">范围</a></li><li class="toc-l2"><a href="#安全模型">安全模型</a></li></ul></nav>

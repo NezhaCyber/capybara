@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>支持 — capybara</title>
-<meta name="description" content="支持 · Docker 守护进程，但用汇编写成">
+<meta name="description" content="支持 · 用汇编写成的 Docker 守护进程">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../support.html">
@@ -95,26 +95,26 @@
       <article class="prose">
 
 <h1 id="支持">支持</h1>
-<p>去哪儿问，以及要带什么。开口之前先看这里。</p>
+<p>去哪儿问、该带什么，都写在这一页。开口之前先看一眼。</p>
 <h2 id="找对门">找对门</h2>
-<div class="table-wrap"><table><thead><tr><th>你想要</th><th>去哪儿</th></tr></thead><tbody><tr><td>先确认是不是出问题了</td><td><a href="https://github.com/NezhaCyber/capybara/discussions">讨论区</a></td></tr><tr><td>报告可复现的 bug</td><td><a href="../../issues/new?template=bug_report.yml">开 issue</a></td></tr><tr><td>提一个改动建议</td><td><a href="../../issues/new?template=feature_request.yml">开 issue</a></td></tr><tr><td>报告安全漏洞</td><td><a href="security.html">私密报告</a> —— 绝不要开公开 issue</td></tr><tr><td>贡献代码</td><td><a href="contributing.html">CONTRIBUTING.zh-CN.md</a></td></tr></tbody></table></div>
-<p>讨论区需要先在仓库设置里开启，否则链接打不开。打不开就开 issue，会有人帮你转过去。</p>
+<div class="table-wrap"><table><thead><tr><th>你想要</th><th>去哪儿</th></tr></thead><tbody><tr><td>先确认是不是出问题了</td><td><a href="https://github.com/NezhaCyber/capybara/discussions">讨论区</a></td></tr><tr><td>报告可复现的 bug</td><td><a href="../../issues/new?template=bug_report.yml">开 issue</a></td></tr><tr><td>提一个改动建议</td><td><a href="../../issues/new?template=feature_request.yml">开 issue</a></td></tr><tr><td>报告安全漏洞</td><td><a href="security.html">私密报告</a>，绝不要开公开 issue</td></tr><tr><td>贡献代码</td><td><a href="contributing.html">CONTRIBUTING.zh-CN.md</a></td></tr></tbody></table></div>
+<p>讨论区需要先在仓库设置里开启，否则链接打不开。真打不开就开 issue，会有人帮你转过去。</p>
 <h2 id="提问之前">提问之前</h2>
 <p>三条命令能回答大部分问题：</p>
 <pre><code class="language-sh">capybara version
 capybara selftest
 tail -40 ~/.capybara/capybara.log</code></pre>
-<p><code>selftest</code> 不需要访客机就能跑通代理，所以它失败和"启动虚拟机之后才失败"是两种不同的 bug。请说明你遇到的是哪一种。</p>
+<p><code>selftest</code> 不需要访客机就能跑通代理，所以“它失败”和“启动虚拟机之后才失败”是两种 不同的 bug。请说明你遇到的是哪一种。</p>
 <h2 id="要带什么">要带什么</h2>
-<ul><li><code>capybara version</code> 的输出</li><li><code>sw_vers -productVersion</code> 和 <code>uname -m</code></li><li>怎么装的：Homebrew、发布包，还是源码编译</li><li>你敲的确切命令和它的输出，直接粘贴</li><li>如果涉及守护进程，附上 <code>~/.capybara/capybara.log</code></li></ul>
+<ul><li><code>capybara version</code> 的输出</li><li><code>sw_vers -productVersion</code> 和 <code>uname -m</code></li><li>你是怎么装的：Homebrew、发布包，还是源码编译</li><li>你敲的确切命令和它的输出，直接粘贴就好</li><li>如果涉及守护进程，附上 <code>~/.capybara/capybara.log</code></li></ul>
 <h2 id="支持力度">支持力度</h2>
-<p>这是一个小项目，没有支持合同。现实情况：</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>issue 分诊</td><td>有人有空的时候，通常一周内</td></tr><tr><td>提问</td><td>尽力而为，可能别的用户先回答</td></tr><tr><td>安全</td><td>时间线见 <a href="security.html">SECURITY.zh-CN.md</a></td></tr><tr><td>商业支持</td><td>没有</td></tr></tbody></table></div>
-<p>如果没人回复，通常是因为：信息不够复现、文档里已经有答案，或者话题不在范围内 （Linux、Windows、Termux —— 见<a href="platforms.html">平台支持</a>）。</p>
+<p>这是一个小项目，没有支持合同。现实情况是这样：</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>issue 分诊</td><td>有人有空的时候处理，通常一周内</td></tr><tr><td>提问</td><td>尽力而为，也可能别的用户先回答</td></tr><tr><td>安全</td><td>时间线见 <a href="security.html">SECURITY.zh-CN.md</a></td></tr><tr><td>商业支持</td><td>没有</td></tr></tbody></table></div>
+<p>如果没人回复，通常是因为：给的信息不够复现、文档里已经有答案，或者话题不在范围内 （Linux、Windows、Termux，见<a href="platforms.html">平台支持</a>）。</p>
 <h2 id="支持的版本">支持的版本</h2>
-<p>只有最新发布版本会拿到修复和回答。如果你在旧版本上，先在当前版本复现再提。</p>
+<p>只有最新的发布版本会拿到修复和回答。如果你还在旧版本上，请先在当前版本复现再提。</p>
 <h2 id="这里不处理什么">这里不处理什么</h2>
-<ul><li>Docker 或 containerd 自身的 bug —— 那属于上游，但如果 capybara 让它变得可以被触达， 请告诉我们</li><li>你自己提供的 Linux 内核或 initramfs</li><li>macOS 本身、Virtualization.framework，以及第三方工具</li><li>Linux、Windows、Termux 作为宿主机 —— <a href="platforms.html">平台支持</a>写了原因和代价</li></ul>
+<ul><li>Docker 或 containerd 自身的 bug。这些属于上游；但如果 capybara 让它们变得可以被 触达，请告诉我们</li><li>你自己提供的 Linux 内核或 initramfs</li><li>macOS 本身、Virtualization.framework，以及第三方工具</li><li>把 Linux、Windows、Termux 当作宿主机。<a href="platforms.html">平台支持</a> 写了 原因和代价</li></ul>
 <h2 id="english">English</h2>
 <p><a href="../support.html">SUPPORT.md</a></p>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="security.html"><span>上一页</span><strong>安全</strong></a></nav>

@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>capybara — Docker 守护进程，但用汇编写成</title>
-<meta name="description" content="概览 · Docker 守护进程，但用汇编写成">
+<title>capybara — 用汇编写成的 Docker 守护进程</title>
+<meta name="description" content="概览 · 用汇编写成的 Docker 守护进程">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../index.html">
@@ -96,11 +96,11 @@
 
 <div align="center">
 <h1>capybara</h1>
-<p><b>想象一下 Docker 守护进程，但用汇编写。</b><br>
-没有 Go 运行时。没有垃圾回收。没有包装进程。<br>
-从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间不到 140 KiB 的 AArch64。</p>
+<p><b>如果 Docker 守护进程是用汇编写成的，大概就是这个样子。</b><br>
+不依赖 Go 运行时，没有垃圾回收器，也不再额外套一层包装进程。<br>
+从 <code>docker ps</code> 到访客机里的 <code>containerd</code>，中间只有不到 140 KiB 的 AArch64 代码。</p>
 <p>
-  <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主平台">
+  <img src="https://img.shields.io/badge/%E5%AE%BF%E4%B8%BB-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="宿主机平台">
   <img src="https://img.shields.io/badge/%E5%AE%A2%E6%88%B7%E7%AB%AF-%E4%BB%BB%E6%84%8F%E7%B3%BB%E7%BB%9F%EF%BC%88ssh%EF%BC%89-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="客户端平台">
   <img src="https://img.shields.io/badge/%E8%AF%AD%E8%A8%80-ARM64%20%E6%B1%87%E7%BC%96-ff6600?style=for-the-badge" alt="语言">
   <img src="https://img.shields.io/badge/%E4%BA%A7%E7%89%A9-137%20KiB-2ea44f?style=for-the-badge" alt="体积">
@@ -111,11 +111,11 @@
 </div>
 <p><img src="../images/help.png" alt="capybara 在终端里的帮助输出"></p>
 <h2 id="演示">🎬 演示</h2>
-<p><code>capybara start</code> 约 100 ms 就返回；访客机在后台继续启动，第一条 docker 命令会等 引擎就绪，而不是直接报 EOF —— 然后项目就起来了。</p>
+<p><code>capybara start</code> 大约 100 ms 就会返回，访客机在后台继续启动；这期间敲的第一条 <code>docker</code> 命令不会直接报 EOF，而是先等访客机里的引擎就绪，然后项目就跑起来了。</p>
 <p><img src="../video/demo.gif" alt="capybara status、capybara start，然后 docker compose up"></p>
 <p><a href="../video/demo.mp4">完整演示，44 秒（MP4，1.4 MB）</a></p>
 <h2 id="这是什么">🔥 这是什么</h2>
-<p>一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接 <code>$HOME/.capybara/docker.sock</code>，套接字背后是 Virtualization.framework 的 VMM 控制器、kqueue 字节流代理，以及 Linux 访客机的 init，全部用 AArch64 汇编写成， 只链接 <code>libSystem</code>、<code>libobjc</code> 和 <code>Virtualization.framework</code>。</p>
+<p>这是一个跑在 Apple Silicon macOS 上的容器运行时宿主。Docker CLI 连接到 <code>$HOME/.capybara/docker.sock</code>，套接字背后是 Virtualization.framework 的 VMM 控制器、 一个 kqueue 字节流代理，以及 Linux 访客机的 init。它们全部用 AArch64 汇编写成，且只 链接 <code>libSystem</code>、<code>libobjc</code> 和 <code>Virtualization.framework</code>。</p>
 <pre><code>macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
 +--------------------------------+              +--------------------------------+
 | docker CLI / compose           |              | containerd / dockerd           |
@@ -129,29 +129,29 @@
 | VZVirtualMachine (src/vmm)     |== virtiofs =&gt;| /mnt/host                      |
 +--------------------------------+              +--------------------------------+</code></pre>
 <h2 id="为什么要做它">🎯 为什么要做它</h2>
-<blockquote><p>守护进程，比它要跑的东西还重。</p></blockquote>
-<p>macOS 上的 Docker 是一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个垃圾 回收器，外加每个容器一个管理进程。一天两次还行；本地跑模型、跑长期项目就不是 一天两次了 —— 镜像、镜像层、构建缓存越攒越多，负责管道的那部分内存跟着一起涨。 最能说明问题的是：大家给的标准答案是"重启一下虚拟机"。</p>
+<blockquote><p>守护进程本身，已经比它要运行的东西还重。</p></blockquote>
+<p>在 Mac 上跑 Docker，等于同时背着一台虚拟机、一套 Linux 用户态、一个 Go 守护进程、一个 垃圾回收器，以及每个容器一个管理进程。偶尔用两次还看不出代价；可如果是天天在本地跑 模型、跑长期项目，镜像、镜像层和构建缓存就会不断堆积，维护这套管道所需的内存也随之 上涨。最能说明问题的是：当它变慢时，大家给出的标准答案竟然是“重启一下虚拟机”。</p>
 <p>守护进程更小，容器还是那些容器：</p>
-<ul><li><strong>没有需要预热的运行时</strong> —— 没有 GC 停顿，没有只涨不落的堆</li><li><strong>没有包装层</strong> —— 一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong> —— 每条连接两个固定环形缓冲区，从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong> —— 137 KiB、无状态</li></ul>
-<p>不声称的：它不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快。那些仍然是 瓶颈。变便宜的是它们周围的一切 —— 启动、控制面，以及每条 <code>docker</code> 命令都要经过的 那段套接字路径。</p>
+<ul><li><strong>没有需要预热的运行时</strong>：没有 GC 停顿，也没有只涨不落的堆</li><li><strong>没有多余的包装层</strong>：一个进程、一个 kqueue、一张连接表</li><li><strong>启动之后不再分配</strong>：每条连接两个固定环形缓冲区，都从 1 MiB 静态池里切出来</li><li><strong>重启是免费的</strong>：137 KiB，而且无状态</li></ul>
+<p>它不承诺什么：不会让 <code>dockerd</code> 解压镜像层更快，也不会让访客机内核更快，这两件事 仍然是瓶颈。变便宜的只是它们周围的一切，也就是启动、控制面，以及每条 <code>docker</code> 命令 都要经过的那段套接字路径。</p>
 <p><a href="why.html">docs/why.zh-CN.md</a></p>
 <h2 id="快在哪里">⚡ 快在哪里</h2>
-<div class="table-wrap"><table><thead><tr><th>机制</th><th>换来什么</th></tr></thead><tbody><tr><td>直接 <code>objc_msgSend</code> 调用 <code>Virtualization.framework</code></td><td>命令行到虚拟化层之间没有桥接层、没有 C++ 中间层</td></tr><tr><td>手写 Objective-C block 字面量</td><td>完成回调没有捕获上下文，也不碰堆</td></tr><tr><td>一个 kqueue，读事件电平触发、写事件边沿触发</td><td>环形缓冲区满了就停掉读侧，而不是让循环空转</td></tr><tr><td>直接在环的连续区间上 <code>read</code>/<code>write</code></td><td>一次系统调用进、一次出，热路径没有 <code>memcpy</code></td></tr><tr><td>每个槽位 16 位代数</td><td>被回收的连接不会收到过期的旧事件</td></tr><tr><td>所有缓冲区静态放在 <code>.bss</code></td><td>启动后零分配，也就没有每次请求的分配器开销</td></tr></tbody></table></div>
-<p>完整说明：<a href="architecture.html">docs/architecture.zh-CN.md</a>。</p>
+<div class="table-wrap"><table><thead><tr><th>机制</th><th>换来什么</th></tr></thead><tbody><tr><td>直接 <code>objc_msgSend</code> 调用 <code>Virtualization.framework</code></td><td>命令行到虚拟化层之间不再有桥接层和 C++ 中间层</td></tr><tr><td>手写 Objective-C block 字面量</td><td>完成回调不捕获上下文，也不碰堆</td></tr><tr><td>单个 kqueue，读事件电平触发、写事件边沿触发</td><td>环形缓冲区满了就停掉读侧，而不是让循环空转</td></tr><tr><td>直接在环的连续区间上 <code>read</code>/<code>write</code></td><td>进出各一次系统调用，热路径上不需要 <code>memcpy</code></td></tr><tr><td>每个槽位带 16 位代际号</td><td>连接回收之后，不会再收到迟到的旧事件</td></tr><tr><td>所有缓冲区静态放在 <code>.bss</code></td><td>启动后零分配，也就不再有每次请求的分配器开销</td></tr></tbody></table></div>
+<p>完整说明见 <a href="architecture.html">docs/architecture.zh-CN.md</a>。</p>
 <h2 id="安装">📦 安装</h2>
 <pre><code class="language-sh">brew tap NezhaCyber/tap
 brew trust NezhaCyber/tap      # 第三方 tap，Homebrew 要求先信任
 brew install capybara</code></pre>
 <p>或者一行搞定，它会自动 tap：</p>
 <pre><code class="language-sh">brew install NezhaCyber/tap/capybara</code></pre>
-<p>单独敲 <code>brew install capybara</code> 是不行的：homebrew-core 里没有这个 formula， 必须先 tap 过，Homebrew 才知道这个名字。三条路 —— Homebrew、发布包、源码编译 —— 都写在 <a href="install.html">docs/install.zh-CN.md</a>。</p>
+<p>只敲 <code>brew install capybara</code> 是不行的：homebrew-core 里没有这个 formula，必须先 tap 过 一次，Homebrew 才知道这个名字。Homebrew、发布包、源码编译这三条路都写在 <a href="install.html">docs/install.zh-CN.md</a>。</p>
 <pre><code class="language-sh"># 或者直接从发布页安装
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
-<p>安装脚本会先校验发布页上的 SHA-256，通过了才动手，然后清掉临时签名二进制必须 清掉的隔离属性。</p>
-<blockquote><p><strong>平台。</strong> 需要 Apple Silicon、macOS 13 以上。宿主这一半依赖 Virtualization.framework，别处没有这个框架。Termux、Linux、Windows 都不支持 —— <a href="platforms.html">docs/platforms.zh-CN.md</a> 写清楚了移植一个平台到底 要多少工作量，以及为什么今天发一个 <code>apt</code> 包等于骗人。</p></blockquote>
+<p>安装脚本会先用发布页上的 SHA-256 校验一遍，全部通过才开始安装，最后清掉隔离属性； 临时签名的二进制必须有这一步。</p>
+<blockquote><p><strong>平台。</strong> 需要 Apple Silicon 和 macOS 13 以上。宿主机这一半依赖 Virtualization.framework，换到别处没有这个框架。Termux、Linux、Windows 一律不支持， 移植一个平台的实际工作量、以及为什么今天发一个 <code>apt</code> 包是不诚实的，都写在 <a href="platforms.html">docs/platforms.zh-CN.md</a>。</p></blockquote>
 <h2 id="环境要求">✅ 环境要求</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主</td><td>Apple Silicon，macOS 13 或更新</td></tr><tr><td>Docker CLI</td><td>带 Compose v2 插件，<code>docker compose version</code> 有输出</td></tr><tr><td>Docker Buildx</td><td><code>docker compose build</code> 要用，<code>docker buildx version</code> 有输出</td></tr><tr><td>访客机镜像</td><td>约 110 MiB，首次 <code>capybara start</code> 时下载一次</td></tr><tr><td>引擎磁盘</td><td>32 GiB，位于 <code>~/.capybara/disk.img</code>，首次启动时创建</td></tr></tbody></table></div>
-<p><code>capybara doctor</code> 会逐项检查整条链路，缺什么就把安装命令印在旁边：</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon，macOS 13 或更新</td></tr><tr><td>Docker CLI</td><td>带 Compose v2 插件，<code>docker compose version</code> 有输出</td></tr><tr><td>Docker Buildx</td><td><code>docker compose build</code> 要用，<code>docker buildx version</code> 有输出</td></tr><tr><td>访客机镜像</td><td>约 110 MiB，首次 <code>capybara start</code> 时下载一次</td></tr><tr><td>引擎磁盘</td><td>32 GiB，位于 <code>~/.capybara/disk.img</code>，首次启动时创建</td></tr></tbody></table></div>
+<p><code>capybara doctor</code> 会把整条链路逐项检查一遍，缺什么就把安装命令印在旁边：</p>
 <pre><code>$ capybara doctor
 capybara · doctor
 ──────────────────────────────
@@ -161,7 +161,7 @@ capybara · doctor
 ✔ daemon
 ✔ docker endpoint (docker version over the capybara socket)
 ✔ docker context 'capybara'</code></pre>
-<p>如果 <code>docker buildx version</code> 报错，装好插件并链到 Docker CLI 会去找的位置：</p>
+<p>如果 <code>docker buildx version</code> 报错，把插件装好，再链接到 Docker CLI 会去找的位置：</p>
 <pre><code class="language-sh">brew install docker-buildx
 mkdir -p ~/.docker/cli-plugins
 ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
@@ -170,7 +170,7 @@ docker buildx version</code></pre>
 <p>没有它，Compose 会退回 classic builder，用到 <code>$BUILDPLATFORM</code> 的 Dockerfile 就会报 <code>failed to parse platform : "" is an invalid OS component</code>。</p>
 <h2 id="快速开始">🚀 快速开始</h2>
 <pre><code class="language-sh">capybara start</code></pre>
-<p>不需要任何参数。第一次运行会从发布页下载访客机镜像、启动它、并把代理拉起来：</p>
+<p>不需要任何参数。第一次运行会从发布页下载访客机镜像，启动虚拟机，再拉起代理：</p>
 <pre><code>$ capybara start
 capybara · start
 ──────────────────────────────
@@ -183,35 +183,35 @@ capybara · start
 [guest] INFO :: vsock and net modules loaded
 [guest] INFO :: mounts done
 [guest] INFO :: listening on vsock 2375</code></pre>
-<p>它从 <code>/mods</code> 里加载 vsock、virtio-net，以及后者依赖的 failover，然后 chroot 进 Alpine 根文件系统，把启动交给 <code>/etc/capybara-boot.sh</code>。宿主机这边挂的是 <code>VZNATNetworkDeviceAttachment</code>，所以发行版里的 DHCP 客户端能拿到地址 —— 控制台上 是 <code>[guest] INFO :: guest network 192.168.64.11/24</code> —— <code>apk</code> 也连得上镜像站。 拉镜像要的就是这条出口。</p>
-<p>内核起来之后，引擎还要一会儿才就绪。这时 <code>start</code> 早就返回了，于是第一条 docker 命令会等它 —— 上面演示里那段等待就是这件事 —— 之后 <code>docker compose up -d</code> 就把 项目跑起来。</p>
-<p><code>--kernel</code> 和 <code>--initrd</code> 仍然保留，用于指定自己的镜像。</p>
-<p><code>--no-vm</code> 会把守护进程和两个套接字都拉起来，只是不启动访客机。测试套件就是用它 来跑控制面的，这样不用下载镜像：</p>
+<p>它先从 <code>/mods</code> 加载 vsock、virtio-net 以及 virtio-net 依赖的 failover，然后 chroot 进 Alpine 根文件系统，把启动交给 <code>/etc/capybara-boot.sh</code>。宿主机这一侧挂的是 <code>VZNATNetworkDeviceAttachment</code>，所以发行版自带的 DHCP 客户端能正常拿到地址（控制台上 是 <code>[guest] INFO :: guest network 192.168.64.11/24</code>），<code>apk</code> 也因此连得上镜像站。 拉镜像靠的就是这条出口。</p>
+<p>虚拟机启动之后，引擎还要过一会儿才就绪，而这时 <code>start</code> 早就返回了。第一条 <code>docker</code> 命令会一直等它，也就是演示里那段等待；引擎一就绪，<code>docker compose up -d</code> 就把项目 跑起来。</p>
+<p><code>--kernel</code> 和 <code>--initrd</code> 仍然保留，用来指定自己的镜像。</p>
+<p><code>--no-vm</code> 会拉起守护进程和两个套接字，只是不启动访客机。测试套件正是用它来跑控制面， 这样就不必先下载镜像：</p>
 <pre><code class="language-sh">capybara start --no-vm
 capybara status
 capybara ps
 capybara stop</code></pre>
 <h3 id="给访客机分配资源">给访客机分配资源</h3>
-<p>访客机默认 4 vCPU、4096 MiB，都在 <code>start</code> 时定：</p>
+<p>访客机默认 4 vCPU、4096 MiB，都在 <code>start</code> 时一次定下来：</p>
 <pre><code class="language-sh">capybara start --cpus 6 --memory 8192</code></pre>
-<p><code>--memory</code> 的单位是 <strong>MiB</strong>，不是 GiB：8 GiB 要写 <code>8192</code>。<code>--memory 8</code> 会被忽略， <code>--cpus</code> 超出 1–32 也一样。改配置之前先 <code>capybara stop</code>：守护进程已经在跑时， <code>start</code> 只会提示它已在运行，新参数不会生效。磁盘没有参数可调：引擎盘固定 32 GiB， 路径是 <code>~/.capybara/disk.img</code>。</p>
+<p>注意 <code>--memory</code> 的单位是 <strong>MiB</strong> 而不是 GiB：8 GiB 要写 <code>8192</code>。<code>--memory 8</code> 会被 忽略，<code>--cpus</code> 超出 1–32 也一样。想改配置得先 <code>capybara stop</code>：守护进程已经在跑时， <code>start</code> 只会提示它已在运行，新参数不会生效。磁盘没有可调参数，引擎盘固定 32 GiB， 路径是 <code>~/.capybara/disk.img</code>。</p>
 <h3 id="日志状态与停止">日志、状态与停止</h3>
-<pre><code class="language-sh">tail -f ~/.capybara/capybara.log   # 宿主日志和访客机控制台，同一个文件
+<pre><code class="language-sh">tail -f ~/.capybara/capybara.log   # 宿主机日志和访客机控制台，同一个文件
 capybara status                    # 状态、pid、cpu、内存
 capybara stop                      # 让访客机关机
 capybara doctor                    # 从 CLI 到引擎逐项检查</code></pre>
-<p><code>stop</code> 之后 Docker context 仍然停在 <code>capybara</code>：后面的 <code>docker</code> 命令会因为找不到 套接字而报错，而不是悄悄连到别的守护进程。交回去用 <code>docker context use default</code>。</p>
+<p><code>stop</code> 之后 Docker context 仍然停在 <code>capybara</code>：后续的 <code>docker</code> 命令会因为找不到套接字 而报错，不会悄悄连到别的守护进程上。要交回去，用 <code>docker context use default</code>。</p>
 <h3 id="一次完整会话">一次完整会话</h3>
 <pre><code class="language-sh">capybara start --cpus 4 --memory 8192
 docker context ls                  # 当前应选中 capybara
 docker compose up -d --build
 docker compose logs -f</code></pre>
-<p><code>start</code> 之后的第一条 <code>docker</code> 命令会等访客机引擎就绪，这是正常的；等待、端口和 其余细节见 <a href="../compose.html">Dockerfile 与 compose（英文）</a>。</p>
+<p><code>start</code> 之后的第一条 <code>docker</code> 命令会等访客机里的引擎就绪，这是正常现象。等待、端口 和其余细节见 <a href="../compose.html">Dockerfile 与 compose（英文）</a>。</p>
 <h2 id="多语言">🌏 多语言</h2>
-<p>命令行跟随设备语言：优先 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>，没设就用 macOS 的区域设置， 再没有就英文。中文区域显示中文；如果显式设了非中文的区域（例如 <code>LANG=C</code>），就按英文走， 不会因为机器是中文就把英文覆盖掉。</p>
+<p>命令行界面跟随设备语言：依次读 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>，三者都没设就取 macOS 的区域设置，再取不到就用英文。区域设置是中文就显示中文；如果显式设成非中文（例如 <code>LANG=C</code>），界面就走英文，不会因为机器本身是中文而被覆盖回来。</p>
 <pre><code>$ LANG=en_US.UTF-8 capybara help
 capybara -- Linux containers on a lightweight arm64 VM</code></pre>
-<p><code>status</code>、<code>ps</code> 和 <code>stat</code> 的键名保持英文：那是给脚本解析的接口，<code>state</code> 不该因为笔记本 是中文就变样。值统一渲染成对齐的 <code>标签 : 值</code> 表格。</p>
+<p><code>status</code>、<code>ps</code> 和 <code>stat</code> 的键名固定用英文：这几个字段是给脚本解析的接口，<code>state</code> 不该 因为笔记本的语言是中文就换个名字。值统一渲染成对齐的 <code>标签 : 值</code> 表格。</p>
 <h2 id="代码结构">🧱 代码结构</h2>
 <pre><code>src/cli/        命令分发、参数解析、控制套接字客户端
 src/daemon/     fork/setsid、pid 文件、信号、事件循环、控制协议
@@ -225,22 +225,22 @@ packaging/      安装脚本与 Homebrew formula
 tools/          站点生成器、终端录制与图片渲染</code></pre>
 <h2 id="测试">🧪 测试</h2>
 <pre><code>make test</code></pre>
-<p>84 项检查，两层：</p>
+<p>84 项检查，分两层：</p>
 <div class="table-wrap"><table><thead><tr><th>层次</th><th>数量</th><th>覆盖什么</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>基础函数，直接链接真实目标文件：0–100 每种长度的 <code>memcpy</code>、<code>strlcpy</code> 截断、<code>utoa</code> 与 <code>snprintf</code> 对拍、环形缓冲区的回绕与区间截断</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>二进制本身：命令行、控制面、守护进程生命周期、套接字清理，以及 <code>capybara selftest</code> 用 socketpair 驱动代理</td></tr></tbody></table></div>
-<p><code>make qa</code> 会把两套测试和实测数据一起跑一遍：137 KiB 二进制、空闲约 8 MiB 常驻、 约 115 ms 就绪、代理 585–868 MiB/s。这些数字是什么、不是什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
-<p>测试套件完全不需要虚拟机，所以随便哪台机器都能跑，不用先下载访客机镜像。访客机 那一半由手工运行和发布镜像覆盖 —— 上面的演示就是其中一次。 <a href="testing.html">docs/testing.zh-CN.md</a> 分得很清楚。</p>
+<p><code>make qa</code> 会把两套测试和实测数据一次跑完：二进制 137 KiB，空闲时常驻约 8 MiB，约 115 ms 就绪，代理吞吐 585–868 MiB/s。这些数字各自说明什么、不说明什么，都写在 <a href="benchmarks.html">docs/benchmarks.zh-CN.md</a>。</p>
+<p>测试套件完全不需要虚拟机，随便哪台机器都能跑，不必先下载访客机镜像。访客机那一半靠 手工运行和发布镜像来覆盖，上面的演示就是其中一次。<a href="testing.html">docs/testing.zh-CN.md</a> 把这条界线划得很清楚。</p>
 <p><img src="../images/test-suite.png" alt="测试套件：36 项单元检查，48 项集成检查"></p>
 <h2 id="常见问题">🩺 常见问题</h2>
-<div class="table-wrap"><table><thead><tr><th>现象</th><th>常见原因</th><th>处理</th></tr></thead><tbody><tr><td><code>buildx Docker CLI plugin not found: falling back to the classic builder</code></td><td>Compose 找不到 buildx 插件</td><td>按上面的步骤安装并链接，再用 <code>docker buildx version</code> 确认</td></tr><tr><td><code>failed to parse platform : "" is an invalid OS component</code></td><td>退回 classic builder 后 <code>$BUILDPLATFORM</code> 为空</td><td>修好 buildx 再重新构建</td></tr><tr><td><code>failed to solve: Canceled: context canceled</code></td><td>构建超出访客机内存，或客户端被中断</td><td><code>capybara stop</code> 后用更大的 <code>--memory</code>（如 8192 或更多）重启；用 <code>.dockerignore</code> 排除 <code>node_modules</code>、<code>.git</code></td></tr><tr><td><code>docker compose</code> 连不上引擎</td><td>context 不是 <code>capybara</code>，或守护进程没起</td><td><code>docker context ls</code>、<code>capybara status</code>、<code>capybara start</code></td></tr><tr><td><code>docker</code> 命令等一会儿后报 EOF</td><td>访客机 90 秒内没把引擎拉起来</td><td><code>capybara doctor</code>；看 <code>~/.capybara/capybara.log</code> 与 <code>~/.capybara/dockerd.log</code></td></tr><tr><td>发布端口在 <code>127.0.0.1</code> 上访问不到</td><td>端口绑在访客机内部，没有宿主转发</td><td>用日志里的访客机地址（<code>[guest] INFO :: guest network …</code>）</td></tr><tr><td><code>kubectl</code> 连不上集群</td><td>capybara 只跑一个 Docker 守护进程，不是 Kubernetes 集群</td><td>不支持 —— 见 <a href="../compose.html#limits">限制（英文）</a></td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>现象</th><th>常见原因</th><th>处理</th></tr></thead><tbody><tr><td><code>buildx Docker CLI plugin not found: falling back to the classic builder</code></td><td>Compose 找不到 buildx 插件</td><td>按上面的步骤安装并链接，再用 <code>docker buildx version</code> 确认</td></tr><tr><td><code>failed to parse platform : "" is an invalid OS component</code></td><td>退回 classic builder 后 <code>$BUILDPLATFORM</code> 为空</td><td>先修好 buildx，再重新构建</td></tr><tr><td><code>failed to solve: Canceled: context canceled</code></td><td>构建超出访客机内存，或者客户端被中断</td><td><code>capybara stop</code> 之后用更大的 <code>--memory</code>（如 8192 或更多）重启；再用 <code>.dockerignore</code> 排除 <code>node_modules</code>、<code>.git</code></td></tr><tr><td><code>docker compose</code> 连不上引擎</td><td>context 不是 <code>capybara</code>，或者守护进程没起来</td><td>依次看 <code>docker context ls</code>、<code>capybara status</code>、<code>capybara start</code></td></tr><tr><td><code>docker</code> 命令等一会儿之后报 EOF</td><td>访客机在 90 秒内没能把引擎拉起来</td><td>跑 <code>capybara doctor</code>，再看 <code>~/.capybara/capybara.log</code> 和 <code>~/.capybara/dockerd.log</code></td></tr><tr><td>发布端口在 <code>127.0.0.1</code> 上访问不到</td><td>端口绑在访客机内部，宿主机没有做转发</td><td>用日志里的访客机地址（<code>[guest] INFO :: guest network …</code>）访问</td></tr><tr><td><code>kubectl</code> 连不上集群</td><td>capybara 只跑一个 Docker 守护进程，不是 Kubernetes 集群</td><td>不支持，原因见 <a href="../compose.html#limits">限制（英文）</a></td></tr></tbody></table></div>
 <h2 id="文档">📚 文档</h2>
-<p>渲染版：<strong><a href="index.html">docs/zh/index.html</a></strong> —— 纯 HTML、CSS 加几行原生 JS，不需要构建、直接可读，就放在仓库里。</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底应该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植 Linux 或 Windows 的代价</td></tr><tr><td><a href="../comparison.html">与 Colima 对比（英文）</a></td><td>逐项对比，包括还没做的部分</td></tr><tr><td><a href="../compose.html">Dockerfile 与 compose（英文）</a></td><td>引擎等待、compose up、端口与排错</td></tr><tr><td><a href="compatibility.html">兼容性</a></td><td>跑过什么、预期可用什么、什么没测过</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议（英文）</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建（英文）</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="benchmarks.html">实测数据</a></td><td><code>make qa</code>：体积、内存、启动、吞吐</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记（英文）</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr><tr><td><a href="contributing.html">贡献指南</a></td><td>构建、约定、测试、什么会被拒绝</td></tr><tr><td><a href="support.html">支持</a></td><td>去哪儿问、要带什么、什么不管</td></tr><tr><td><a href="security.html">安全策略</a></td><td>私密报告、支持版本、威胁模型</td></tr><tr><td><a href="code-of-conduct.html">行为准则</a></td><td>很短，而且会执行</td></tr></tbody></table></div>
+<p>渲染版在 <strong><a href="index.html">docs/zh/index.html</a></strong>：纯 HTML 加 CSS 和几行原生 JS， 不需要构建，用浏览器直接打开就行，就放在仓库里。</p>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">为什么</a></td><td>问题是什么，守护进程到底该有多重</td></tr><tr><td><a href="install.html">安装</a></td><td>Homebrew、发布包、源码编译、Gatekeeper、发布流程</td></tr><tr><td><a href="platforms.html">平台</a></td><td>只支持 macOS，以及移植到 Linux 或 Windows 的代价</td></tr><tr><td><a href="../comparison.html">与 Colima 对比（英文）</a></td><td>逐项对比，包括还没做的部分</td></tr><tr><td><a href="../compose.html">Dockerfile 与 compose（英文）</a></td><td>引擎等待、compose up、端口与排错</td></tr><tr><td><a href="compatibility.html">兼容性</a></td><td>跑过什么、预期可用什么、什么没测过</td></tr><tr><td><a href="architecture.html">架构</a></td><td>进程模型、状态机、环形缓冲区、事件标记</td></tr><tr><td><a href="../protocol.html">协议（英文）</a></td><td>控制命令、数据套接字、访客机线上格式</td></tr><tr><td><a href="../building.html">构建（英文）</a></td><td>工具链、签名、内核镜像、CI 运行器</td></tr><tr><td><a href="testing.html">测试</a></td><td>覆盖了什么，没覆盖什么</td></tr><tr><td><a href="benchmarks.html">实测数据</a></td><td><code>make qa</code>：体积、内存、启动、吞吐</td></tr><tr><td><a href="../abi-notes.html">ABI 笔记（英文）</a></td><td>arm64 Darwin 上值得写下来的坑</td></tr><tr><td><a href="contributing.html">贡献指南</a></td><td>构建、约定、测试、什么会被拒绝</td></tr><tr><td><a href="support.html">支持</a></td><td>去哪儿问、要带什么、什么不管</td></tr><tr><td><a href="security.html">安全策略</a></td><td>私密报告、支持版本、威胁模型</td></tr><tr><td><a href="code-of-conduct.html">行为准则</a></td><td>很短，而且会执行</td></tr></tbody></table></div>
 <p>English: <a href="../index.html">README.md</a> · <a href="../index.html">docs/index.html</a></p>
 <h2 id="参与贡献">🤝 参与贡献</h2>
 <p><a href="contributing.html">CONTRIBUTING.zh-CN.md</a> · <a href="security.html">SECURITY.zh-CN.md</a></p>
-<p>bug 和功能请求有 issue 模板；安全漏洞走私下报告，不要开公开 issue。</p>
+<p>bug 和功能请求都有 issue 模板；安全漏洞请走私下报告，不要开公开 issue。</p>
 <h2 id="许可证">📄 许可证</h2>
-<p>MIT —— 见 <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>。</p>
+<p>MIT，见 <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>。</p>
 <nav class="pager" aria-label="翻页"><a class="pager-link next" href="why.html"><span>下一页</span><strong>为什么</strong></a></nav>
       </article>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#演示">🎬 演示</a></li><li class="toc-l2"><a href="#这是什么">🔥 这是什么</a></li><li class="toc-l2"><a href="#为什么要做它">🎯 为什么要做它</a></li><li class="toc-l2"><a href="#快在哪里">⚡ 快在哪里</a></li><li class="toc-l2"><a href="#安装">📦 安装</a></li><li class="toc-l2"><a href="#环境要求">✅ 环境要求</a></li><li class="toc-l2"><a href="#快速开始">🚀 快速开始</a></li><li class="toc-l3"><a href="#给访客机分配资源">给访客机分配资源</a></li><li class="toc-l3"><a href="#日志状态与停止">日志、状态与停止</a></li><li class="toc-l3"><a href="#一次完整会话">一次完整会话</a></li><li class="toc-l2"><a href="#多语言">🌏 多语言</a></li><li class="toc-l2"><a href="#代码结构">🧱 代码结构</a></li><li class="toc-l2"><a href="#测试">🧪 测试</a></li><li class="toc-l2"><a href="#常见问题">🩺 常见问题</a></li><li class="toc-l2"><a href="#文档">📚 文档</a></li><li class="toc-l2"><a href="#参与贡献">🤝 参与贡献</a></li><li class="toc-l2"><a href="#许可证">📄 许可证</a></li></ul></nav>
