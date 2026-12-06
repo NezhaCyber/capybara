@@ -93,6 +93,12 @@ PAGE_SET = [
         "zh": None,
     },
     {
+        "key": "mcp",
+        "group": "Reference",
+        "en": ("docs/mcp.md", "mcp.html", "MCP server"),
+        "zh": ("docs/mcp.zh-CN.md", "zh/mcp.html", "MCP 服务器"),
+    },
+    {
         "key": "building",
         "group": "Reference",
         "en": ("docs/building.md", "building.html", "Building"),

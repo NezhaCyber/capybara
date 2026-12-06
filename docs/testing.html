@@ -71,6 +71,7 @@
         <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
+        <a href="mcp.html">MCP server</a>
         <a href="building.html">Building</a>
         <a href="benchmarks.html">Measurements</a>
         <a href="testing.html" class="active" aria-current="page">Testing</a>
@@ -110,6 +111,9 @@ peer(guest)  -&gt; [slot 0: ring b] -&gt; peer(client)    "pong!"</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Area</th><th>Why</th><th>How to check by hand</th></tr></thead><tbody><tr><td>guest boot</td><td>needs the released kernel and initramfs</td><td><code>--foreground</code>, watch <code>capybara.log</code></td></tr><tr><td>vsock connect and the engine wait</td><td>needs a running guest</td><td>start the VM, then <code>docker version</code></td></tr><tr><td>a project with compose</td><td>needs the guest engine</td><td>the <a href="video/demo.gif">demo</a> is exactly that</td></tr><tr><td>entitlement</td><td>needs signing</td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>ELF linking</td><td><code>ld.lld</code> is not installed</td><td><code>make guest-obj</code> proves it assembles</td></tr></tbody></table></div>
 <p>The suite is host-only on purpose: it runs anywhere without downloading a guest image, and a failure is a bug in this tree rather than in the environment. The guest half is exercised by the released image and by hand — the demo recording is one of those runs, not a mock-up.</p>
 <p>The one honest gap left is that <code>guest/init.s</code> is assembled but not executed by <code>make test</code>; the image that boots in the demo was built from it by the release process. Treat the guest half as reviewed and demonstrated, not as unit-tested.</p>
+<h2 id="the-mcp-server">The MCP server</h2>
+<p><code>make mcp-test</code> is a third suite, and the only one that does not link the C objects: it starts <code>build/capybara-mcp</code>, feeds it a scripted session on stdin and checks the replies as JSON with <code>python3</code>. One case per message shape — handshake, both lists, a tool that runs the real CLI, a tool that cannot, the two error paths, a string id — plus the silence a notification has to produce.</p>
+<p>It stays out of <code>make test</code> because it needs the second binary and a working <code>python3</code>, neither of which the C suites care about.</p>
 <h2 id="writing-a-check">Writing a check</h2>
 <p>The helpers at the top of <code>tests/run.sh</code> are the whole API:</p>
 <pre><code class="language-sh">check_status 1 "status without a daemon exits 1" "$BIN" status
@@ -122,7 +126,7 @@ check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p>Every image is generated from a capture, <code>help.png</code> included, so there is no hand-made screenshot to forget: a change to the help text shows up as a <code>docs/captures/help.txt</code> diff before it shows up in the image. The captures pin <code>LANG=en_US.UTF-8</code> and strip the CLI's ANSI sequences, so the committed text is plain and readable.</p>
 <nav class="pager" aria-label="Pages"><a class="pager-link prev" href="benchmarks.html"><span>Previous</span><strong>Measurements</strong></a><a class="pager-link next" href="abi-notes.html"><span>Next</span><strong>ABI notes</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#what-is-covered">What is covered</a></li><li class="toc-l2"><a href="#the-data-plane-test">The data plane test</a></li><li class="toc-l2"><a href="#what-is-not-covered">What is not covered</a></li><li class="toc-l2"><a href="#writing-a-check">Writing a check</a></li><li class="toc-l2"><a href="#regenerating-the-images">Regenerating the images</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#what-is-covered">What is covered</a></li><li class="toc-l2"><a href="#the-data-plane-test">The data plane test</a></li><li class="toc-l2"><a href="#what-is-not-covered">What is not covered</a></li><li class="toc-l2"><a href="#the-mcp-server">The MCP server</a></li><li class="toc-l2"><a href="#writing-a-check">Writing a check</a></li><li class="toc-l2"><a href="#regenerating-the-images">Regenerating the images</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.1.6 · MIT</span>

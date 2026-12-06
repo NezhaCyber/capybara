@@ -8,18 +8,21 @@
 * `python3` with Pillow, only for `make shots`
 
 No package manager, no Swift toolchain, no Rust. `make` is the whole build
-system: 21 assembly files and one link step.
+system: 24 assembly files and two link steps, one per binary.
 
 ```
-make            # build/capybara, a Mach-O arm64 executable
+make            # build/capybara and build/capybara-mcp
+make host       # just the CLI and the daemon
+make mcp        # just the MCP server
 make sign       # ad-hoc sign with the virtualization entitlement
 make test       # the suite
+make mcp-test   # a scripted MCP session, checked as JSON
 make shots      # regenerate docs/images from the binary's own output
 make site       # markdown -> docs/*.html and docs/assets/style.css
 make site-check # fail if the committed HTML is stale
 make guest-obj  # guest/init.s -> ELF arm64 relocatable object
 make guest      # same, linked; needs ld.lld, skipped with a note otherwise
-make install    # /usr/local/bin/capybara
+make install    # /usr/local/bin/{capybara,capybara-mcp}
 ```
 
 ## What the linker needs

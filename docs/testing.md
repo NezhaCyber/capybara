@@ -64,6 +64,17 @@ The one honest gap left is that `guest/init.s` is assembled but not executed by
 `make test`; the image that boots in the demo was built from it by the release
 process. Treat the guest half as reviewed and demonstrated, not as unit-tested.
 
+## The MCP server
+
+`make mcp-test` is a third suite, and the only one that does not link the C
+objects: it starts `build/capybara-mcp`, feeds it a scripted session on stdin
+and checks the replies as JSON with `python3`. One case per message shape —
+handshake, both lists, a tool that runs the real CLI, a tool that cannot, the
+two error paths, a string id — plus the silence a notification has to produce.
+
+It stays out of `make test` because it needs the second binary and a working
+`python3`, neither of which the C suites care about.
+
 ## Writing a check
 
 The helpers at the top of `tests/run.sh` are the whole API:

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>MCP 服务器 — capybara</title>
+<meta name="description" content="MCP 服务器 · 用汇编写成的 Docker 守护进程">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../mcp.html">
+<link rel="alternate" hreflang="zh-CN" href="mcp.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../mcp.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
+        <div class="nav-group">
+        <span class="nav-title">开始</span>
+        <a href="index.html">概览</a>
+        <a href="why.html">为什么</a>
+        <a href="install.html">安装</a>
+        <a href="platforms.html">平台</a>
+        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
+        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
+        <a href="compatibility.html">兼容性</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">参考</span>
+        <a href="architecture.html">架构</a>
+        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="mcp.html" class="active" aria-current="page">MCP 服务器</a>
+        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html">实测数据</a>
+        <a href="testing.html">测试</a>
+        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
+        <a href="contributing.html">贡献</a>
+        <a href="code-of-conduct.html">行为准则</a>
+        <a href="security.html">安全</a>
+        <a href="support.html">支持</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="mcp-服务器">MCP 服务器</h1>
+<p><code>capybara-mcp</code> 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接 运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个 二进制，源码在 <code>src/mcp/</code>，和仓库其余部分一样用汇编写成，不链接任何框架，自己也不 保存状态。</p>
+<h2 id="安装">安装</h2>
+<p>两条命令，其中一条就是编译：</p>
+<pre><code class="language-sh">make mcp          # build/capybara-mcp
+sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
+<p>然后把二进制自己打印出来的那段配置粘过去：</p>
+<pre><code class="language-sh">$ capybara-mcp --print-config
+{"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}</code></pre>
+<p>Claude Desktop 把这对象写进 <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>。其他 MCP 客户端 需要的也是同一个 <code>command</code>，所以这段配置就是全部配置。</p>
+<p>除此之外没有别的设置：服务器会在自己旁边找 capybara，而安装时两个二进制本来就在 同一个目录。</p>
+<h2 id="模型拿到什么">模型拿到什么</h2>
+<p>11 个工具，一个命令一个：</p>
+<div class="table-wrap"><table><thead><tr><th>工具</th><th>实际执行</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code>，可带 <code>cpus</code> 和 <code>memory</code></td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td><code>~/.capybara/capybara.log</code> 的尾部，可带 <code>lines</code></td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
+<p>3 个提示模板，也就是人们真正会先问的三个问题：</p>
+<ul><li><code>setup</code>：装好、给访客机定好尺寸、跑起第一个容器</li><li><code>troubleshoot</code>：查清楚 docker 为什么连不上套接字</li><li><code>size-the-guest</code>：给这台机器挑 <code>--cpus</code> 和 <code>--memory</code></li></ul>
+<p>4 个资源，不开终端也能读全：</p>
+<ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
+<h2 id="它不是什么">它不是什么</h2>
+<p>它不替代命令行。这里没有会不同步的状态，没有缓存，也没有自己的守护进程：每次工具 调用都是 fork 出真正的 <code>capybara</code>，把它的输出原样返回，<code>isError</code> 取自子进程的退出码。 所以模型没有办法被误导成“命令成功了”，只要它其实没有成功。</p>
+<p>它同样从不加载 Virtualization.framework，这里出问题也带不倒守护进程。</p>
+<h2 id="怎么找到-capybara">怎么找到 capybara</h2>
+<p>按这个顺序：</p>
+<ol><li><code>$CAPYBARA_BIN</code>，前提是它指向一个可执行文件</li><li>本二进制所在目录下的 <code>capybara</code></li><li><code>PATH</code> 里的 <code>capybara</code></li></ol>
+<p>第 2 条就是默认安装不需要任何配置的原因，第 3 条是二进制装在别处时的退路。</p>
+<h2 id="协议">协议</h2>
+<p>换行分隔的 JSON-RPC 2.0，两个方向都是一个对象一行。</p>
+<ul><li><code>initialize</code> 回 <code>2024-11-05</code>，并声明 <code>tools</code>、<code>prompts</code>、<code>resources</code> 三项能力。</li><li>通知（<code>notifications/…</code>）永远不回。</li><li><code>tools/call</code> 返回 <code>content[]</code>，<code>isError</code> 取自子进程的退出码。</li><li>错误用规范里的码：<code>-32600</code> 请求非法，<code>-32601</code> 方法不存在，<code>-32602</code> 参数不对。 只有请求带了 id 才回错误，这是规范要求的。</li></ul>
+<p>输入一行上限 64 KiB，没有客户端会发这么长。</p>
+<h2 id="怎么验证">怎么验证</h2>
+<pre><code class="language-sh">make mcp-test</code></pre>
+<p>它会在真实传输上跑一段脚本化的会话：握手、两个列表、一个能跑通的工具、一个跑不通的 工具、两条错误路径，以及一个字符串 id，然后用 <code>python3</code> 把回复当 JSON 逐条检查。</p>
+<h2 id="参数">参数</h2>
+<pre><code>capybara-mcp --print-config   给出这段 JSON 配置，路径是本二进制的真实路径
+capybara-mcp --version        一行版本号
+capybara-mcp --help           用法</code></pre>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../protocol.html"><span>上一页</span><strong>协议</strong></a><a class="pager-link next" href="../building.html"><span>下一页</span><strong>构建</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#安装">安装</a></li><li class="toc-l2"><a href="#模型拿到什么">模型拿到什么</a></li><li class="toc-l2"><a href="#它不是什么">它不是什么</a></li><li class="toc-l2"><a href="#怎么找到-capybara">怎么找到 capybara</a></li><li class="toc-l2"><a href="#协议">协议</a></li><li class="toc-l2"><a href="#怎么验证">怎么验证</a></li><li class="toc-l2"><a href="#参数">参数</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.1.6 · MIT</span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

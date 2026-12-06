@@ -245,6 +245,20 @@ docker compose logs -f
 `start` 之后的第一条 `docker` 命令会等访客机里的引擎就绪，这是正常现象。等待、端口
 和其余细节见 [Dockerfile 与 compose（英文）](docs/compose.md)。
 
+## 🛠 MCP 服务器
+
+`capybara-mcp` 让 MCP 客户端直接驱动 capybara：一个命令一个工具，外加三个提示模板
+（装好、排错、给访客机定尺寸），参考文档则作为资源来读。编译之后，把二进制自己打印
+出来的那段配置交给客户端就行：
+
+```sh
+make mcp
+capybara-mcp --print-config
+```
+
+其余都不需要配：它先在自己旁边找 `capybara`，找不到再走 `PATH`。工具清单和协议格式
+见 [docs/mcp.zh-CN.md](docs/mcp.zh-CN.md)。
+
 ## 🌏 多语言
 
 命令行界面跟随设备语言：依次读 `LC_ALL`、`LC_MESSAGES`、`LANG`，三者都没设就取 macOS
@@ -268,6 +282,7 @@ src/vmm/        objc 运行时胶水、VZVirtualMachineConfiguration、block 字
 src/net/        kqueue 原语、环形缓冲区、连接表、数据泵
 src/sys/        mem/str、日志、路径、可变参数 libc 封装
 src/common/     结构体偏移与常量
+src/mcp/        MCP 服务器：stdio 上的 JSON-RPC，一个命令一个工具
 guest/init.s    Linux arm64 PID 1：模块、挂载、chroot、vsock 中继
 docs/           markdown 源文件与生成的站点
 packaging/      安装脚本与 Homebrew formula
@@ -290,6 +305,8 @@ make test
 `make qa` 会把两套测试和实测数据一次跑完：二进制 137 KiB，空闲时常驻约 8 MiB，约
 115 ms 就绪，代理吞吐 585–868 MiB/s。这些数字各自说明什么、不说明什么，都写在
 [docs/benchmarks.zh-CN.md](docs/benchmarks.zh-CN.md)。
+
+`make mcp-test` 是另一套：它在真实传输上驱动 MCP 服务器，把回复当 JSON 逐条检查。
 
 测试套件完全不需要虚拟机，随便哪台机器都能跑，不必先下载访客机镜像。访客机那一半靠
 手工运行和发布镜像来覆盖，上面的演示就是其中一次。[docs/testing.zh-CN.md](docs/testing.zh-CN.md)
@@ -324,6 +341,7 @@ make test
 | [兼容性](docs/compatibility.zh-CN.md) | 跑过什么、预期可用什么、什么没测过 |
 | [架构](docs/architecture.zh-CN.md) | 进程模型、状态机、环形缓冲区、事件标记 |
 | [协议（英文）](docs/protocol.md) | 控制命令、数据套接字、访客机线上格式 |
+| [MCP 服务器](docs/mcp.zh-CN.md) | stdio 服务器，以及它的工具、提示模板和资源 |
 | [构建（英文）](docs/building.md) | 工具链、签名、内核镜像、CI 运行器 |
 | [测试](docs/testing.zh-CN.md) | 覆盖了什么，没覆盖什么 |
 | [实测数据](docs/benchmarks.zh-CN.md) | `make qa`：体积、内存、启动、吞吐 |

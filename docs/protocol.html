@@ -70,6 +70,7 @@
         <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html" class="active" aria-current="page">Protocol</a>
+        <a href="mcp.html">MCP server</a>
         <a href="building.html">Building</a>
         <a href="benchmarks.html">Measurements</a>
         <a href="testing.html">Testing</a>
@@ -156,7 +157,7 @@ initrd        : /Users/you/.capybara/initramfs.cpio.gz</code></pre>
 <p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>
 <h2 id="failure-surfaces">Failure surfaces</h2>
 <div class="table-wrap"><table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>guest engine never answers</td><td>docker clients wait 90 s, then get EOF; <code>status</code> stays <code>running</code>, the log has no <code>engine ready</code></td></tr><tr><td>vsock connect refused after the engine is ready</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table></div>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="architecture.html"><span>Previous</span><strong>Architecture</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building</strong></a></nav>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="architecture.html"><span>Previous</span><strong>Architecture</strong></a><a class="pager-link next" href="mcp.html"><span>Next</span><strong>MCP server</strong></a></nav>
       </article>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#control-socket">Control socket</a></li><li class="toc-l3"><a href="#client-behaviour">Client behaviour</a></li><li class="toc-l3"><a href="#daemon-behaviour">Daemon behaviour</a></li><li class="toc-l2"><a href="#data-socket">Data socket</a></li><li class="toc-l2"><a href="#guest-side">Guest side</a></li><li class="toc-l2"><a href="#language">Language</a></li><li class="toc-l2"><a href="#exit-codes">Exit codes</a></li><li class="toc-l2"><a href="#failure-surfaces">Failure surfaces</a></li></ul></nav>
     </div>

@@ -258,6 +258,21 @@ The first `docker` command after `start` waits for the guest engine; that is
 expected. [docs/compose.md](docs/compose.md) covers the wait, the guest-side
 ports and the rest.
 
+## 🛠 MCP server
+
+`capybara-mcp` lets an MCP client drive capybara: one tool per command, three
+prompts for setup, troubleshooting and sizing the guest, and the reference
+pages as resources. Build it, then hand the client the snippet it prints:
+
+```sh
+make mcp
+capybara-mcp --print-config
+```
+
+There is nothing else to configure: it looks for `capybara` next to itself,
+then on `PATH`. The tool list and the wire format are in
+[docs/mcp.md](docs/mcp.md).
+
 ## 🌏 Language
 
 The CLI answers in the device language: `LC_ALL`, `LC_MESSAGES` or `LANG` if set,
@@ -283,6 +298,7 @@ src/vmm/        objc runtime glue, VZVirtualMachineConfiguration, block literals
 src/net/        kqueue primitives, rings, connection table, the pump
 src/sys/        mem/str, logging, paths, variadic libc shims
 src/common/     struct offsets and constants
+src/mcp/        MCP server: JSON-RPC on stdio, one tool per verb
 guest/init.s    Linux arm64 PID 1: modules, mounts, chroot, vsock relay
 docs/           markdown sources and the generated site
 packaging/      install script and the Homebrew formula
@@ -305,6 +321,9 @@ make test
 `make qa` runs both suites plus the measurements: 137 KiB binary, about 8 MiB
 resident when idle, ~115 ms to ready, 585–868 MiB/s through the proxy. The
 numbers and what they do not mean are in [docs/benchmarks.md](docs/benchmarks.md).
+
+`make mcp-test` is separate: it drives the MCP server over its real transport
+and checks the replies as JSON.
 
 Nothing in the suite needs a VM, so it runs anywhere without downloading a guest
 image. The guest half is exercised by hand and by the released image — the demo
@@ -341,6 +360,7 @@ repository.
 | [Compatibility](docs/compatibility.md) | what has been run, what is expected, what is untested |
 | [Architecture](docs/architecture.md) | process model, state machine, rings, event tagging |
 | [Protocol](docs/protocol.md) | control verbs, data socket, guest wire format |
+| [MCP server](docs/mcp.md) | the stdio server, its tools, prompts and resources |
 | [Building](docs/building.md) | toolchain, signing, kernel image, CI runners |
 | [Testing](docs/testing.md) | what the suite covers, what it does not |
 | [Measurements](docs/benchmarks.md) | `make qa`: size, memory, startup, throughput |

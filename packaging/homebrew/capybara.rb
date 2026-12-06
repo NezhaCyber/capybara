@@ -32,6 +32,7 @@ class Capybara < Formula
     system "make", "host"
     system "make", "sign"
     bin.install "build/capybara"
+    bin.install "build/capybara-mcp"
     pkgshare.install "capybara.entitlements"
   end
 
@@ -44,11 +45,17 @@ class Capybara < Formula
       Then point the Docker CLI at the proxy:
 
         export DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+
+      To let an MCP client drive capybara, add the snippet this prints to its
+      config file:
+
+        capybara-mcp --print-config
     EOS
   end
 
   test do
     assert_match "capybara", shell_output("#{bin}/capybara version")
     assert_match "usage: capybara", shell_output("#{bin}/capybara help")
+    assert_match "mcpServers", shell_output("#{bin}/capybara-mcp --print-config")
   end
 end

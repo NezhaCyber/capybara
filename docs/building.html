@@ -70,6 +70,7 @@
         <span class="nav-title">Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
+        <a href="mcp.html">MCP server</a>
         <a href="building.html" class="active" aria-current="page">Building</a>
         <a href="benchmarks.html">Measurements</a>
         <a href="testing.html">Testing</a>
@@ -96,16 +97,19 @@
 <h1 id="building">Building</h1>
 <h2 id="requirements">Requirements</h2>
 <ul><li>macOS on Apple Silicon, 13 or newer (Virtualization.framework and <code>VZVirtualMachine socketDevices</code>)</li><li>Command line tools: <code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code></li><li><code>python3</code> with Pillow, only for <code>make shots</code></li></ul>
-<p>No package manager, no Swift toolchain, no Rust. <code>make</code> is the whole build system: 21 assembly files and one link step.</p>
-<pre><code>make            # build/capybara, a Mach-O arm64 executable
+<p>No package manager, no Swift toolchain, no Rust. <code>make</code> is the whole build system: 24 assembly files and two link steps, one per binary.</p>
+<pre><code>make            # build/capybara and build/capybara-mcp
+make host       # just the CLI and the daemon
+make mcp        # just the MCP server
 make sign       # ad-hoc sign with the virtualization entitlement
 make test       # the suite
+make mcp-test   # a scripted MCP session, checked as JSON
 make shots      # regenerate docs/images from the binary's own output
 make site       # markdown -&gt; docs/*.html and docs/assets/style.css
 make site-check # fail if the committed HTML is stale
 make guest-obj  # guest/init.s -&gt; ELF arm64 relocatable object
 make guest      # same, linked; needs ld.lld, skipped with a note otherwise
-make install    # /usr/local/bin/capybara</code></pre>
+make install    # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
 <h2 id="what-the-linker-needs">What the linker needs</h2>
 <div class="table-wrap"><table><thead><tr><th>Symbol</th><th>From</th><th>Why</th></tr></thead><tbody><tr><td><code>_objc_msgSend</code>, <code>_sel_registerName</code></td><td><code>libobjc</code></td><td>all framework calls</td></tr><tr><td><code>_NSSetUncaughtExceptionHandler</code></td><td>Foundation</td><td>exception diagnostics</td></tr><tr><td><code>_dispatch_queue_create</code></td><td>libSystem (libdispatch)</td><td>the VM's serial queue</td></tr><tr><td><code>__NSConcreteGlobalBlock</code></td><td><code>libsystem_blocks</code></td><td>isa for the static blocks</td></tr><tr><td><code>VZ*</code> classes</td><td>Virtualization.framework</td><td>the VM itself</td></tr></tbody></table></div>
 <p><code>__NSConcreteGlobalBlock</code> is imported data, so it is loaded through the GOT (<code>@GOTPAGE</code> / <code>@GOTPAGEOFF</code>), not with <code>adrp</code>/<code>add</code>. <code>adrp</code> cannot reach a symbol in another dylib's data segment and the linker says so, unhelpfully, as <code>target does not have address</code>.</p>
@@ -163,7 +167,7 @@ make install    # /usr/local/bin/capybara</code></pre>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td><code>daemon did not come up</code></td><td>read <code>$HOME/.capybara/capybara.log</code></td></tr><tr><td><code>not entitled</code> in the log</td><td>binary was rebuilt without <code>make sign</code></td></tr><tr><td><code>no kernel image at ...</code></td><td><code>--kernel</code> path wrong, or the file is not a kernel</td></tr><tr><td><code>daemon is not running</code> on <code>status</code></td><td>no daemon, or it died; check the pid file</td></tr><tr><td><code>status</code> says <code>failed</code></td><td>VM refused; the reason is the last line of the log</td></tr><tr><td>docker waits ~15 s then works</td><td>normal: the proxy is waiting for the guest engine</td></tr><tr><td>docker waits, then EOF after 90 s</td><td>the guest never wrote <code>engine-ready</code>; the log has no <code>engine ready</code> line</td></tr><tr><td><code>status</code> says <code>stopping</code></td><td>a previous <code>stop</code> is still waiting for the guest to exit; a following <code>start</code> waits it out</td></tr></tbody></table></div>
 <p>The log is append-only and survives restarts, so the interesting failure is usually not the last line but the first one after the timestamp of the <code>start</code> you care about.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="protocol.html"><span>Previous</span><strong>Protocol</strong></a><a class="pager-link next" href="benchmarks.html"><span>Next</span><strong>Measurements</strong></a></nav>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="mcp.html"><span>Previous</span><strong>MCP server</strong></a><a class="pager-link next" href="benchmarks.html"><span>Next</span><strong>Measurements</strong></a></nav>
       </article>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#requirements">Requirements</a></li><li class="toc-l2"><a href="#what-the-linker-needs">What the linker needs</a></li><li class="toc-l2"><a href="#signing-and-the-entitlement">Signing and the entitlement</a></li><li class="toc-l2"><a href="#kernel-image">Kernel image</a></li><li class="toc-l2"><a href="#guest-build">Guest build</a></li><li class="toc-l2"><a href="#documentation-site">Documentation site</a></li><li class="toc-l2"><a href="#continuous-integration">Continuous integration</a></li><li class="toc-l3"><a href="#runner-labels">Runner labels</a></li><li class="toc-l3"><a href="#what-ci-cannot-check">What CI cannot check</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
     </div>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>MCP server — capybara</title>
+<meta name="description" content="MCP server · the Docker daemon, but in assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="mcp.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/mcp.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.1.6</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/mcp.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
+        <div class="nav-group">
+        <span class="nav-title">Start</span>
+        <a href="index.html">Overview</a>
+        <a href="why.html">Why</a>
+        <a href="install.html">Install</a>
+        <a href="platforms.html">Platforms</a>
+        <a href="compose.html">Dockerfile &amp; compose</a>
+        <a href="comparison.html">Compared to Colima</a>
+        <a href="compatibility.html">Compatibility</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Reference</span>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="mcp.html" class="active" aria-current="page">MCP server</a>
+        <a href="building.html">Building</a>
+        <a href="benchmarks.html">Measurements</a>
+        <a href="testing.html">Testing</a>
+        <a href="abi-notes.html">ABI notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
+        <a href="contributing.html">Contributing</a>
+        <a href="code-of-conduct.html">Code of conduct</a>
+        <a href="security.html">Security</a>
+        <a href="support.html">Support</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="mcp-server">MCP server</h1>
+<p><code>capybara-mcp</code> speaks the Model Context Protocol on stdin and stdout, so an LLM client can run capybara, read what it printed, and walk a user through setup without inventing command lines. It is a second binary, built from <code>src/mcp/</code> in the same assembly as the rest of the tree, linking no framework and keeping no state of its own.</p>
+<h2 id="setup">Setup</h2>
+<p>Two commands, and one of them is the build:</p>
+<pre><code class="language-sh">make mcp          # build/capybara-mcp
+sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
+<p>Then paste the snippet the binary prints:</p>
+<pre><code class="language-sh">$ capybara-mcp --print-config
+{"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}</code></pre>
+<p>For Claude Desktop that object goes in <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Every other MCP client takes the same <code>command</code>, so the snippet is the whole configuration.</p>
+<p>There is nothing else to configure. The server finds the capybara binary next to itself, and the two are installed side by side.</p>
+<h2 id="what-the-model-gets">What the model gets</h2>
+<p>Eleven tools, one per command:</p>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>What it runs</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code>, with optional <code>cpus</code> and <code>memory</code></td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td>the tail of <code>~/.capybara/capybara.log</code>, with <code>lines</code></td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
+<p>Three prompts, which are the three questions people actually ask:</p>
+<ul><li><code>setup</code> — install, size the guest, first container</li><li><code>troubleshoot</code> — find out why docker cannot reach the socket</li><li><code>size-the-guest</code> — choose <code>--cpus</code> and <code>--memory</code> for this machine</li></ul>
+<p>Four resources, readable in full without a shell:</p>
+<ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
+<h2 id="what-it-is-not">What it is not</h2>
+<p>It does not replace the CLI. There is no state to get out of sync, no cache, no daemon of its own: every tool call forks the real <code>capybara</code> and returns what it printed, with <code>isError</code> set from the exit status. The model therefore cannot be told a command succeeded when it did not.</p>
+<p>It also never loads Virtualization.framework. A crash here cannot take the daemon with it.</p>
+<h2 id="finding-the-capybara-binary">Finding the capybara binary</h2>
+<p>In this order:</p>
+<ol><li><code>$CAPYBARA_BIN</code>, if it is set and executable</li><li>the directory this executable sits in, plus <code>capybara</code></li><li><code>capybara</code> on <code>PATH</code></li></ol>
+<p>Case 2 is why the default install needs no configuration, and case 3 is the escape hatch when the binary is somewhere else.</p>
+<h2 id="the-wire">The wire</h2>
+<p>Newline-delimited JSON-RPC 2.0, one object per line, both directions.</p>
+<ul><li><code>initialize</code> answers <code>2024-11-05</code> and advertises <code>tools</code>, <code>prompts</code> and <code>resources</code>.</li><li>Notifications (<code>notifications/…</code>) are never answered.</li><li><code>tools/call</code> returns <code>content[]</code> with <code>isError</code> from the child's exit status.</li><li>Errors use the spec codes: <code>-32600</code> invalid request, <code>-32601</code> method not found, <code>-32602</code> bad params. An error is only sent when there was an id, which is what the spec requires.</li></ul>
+<p>A 64 KiB line limit applies to input; no client sends one that long.</p>
+<h2 id="checking-it">Checking it</h2>
+<pre><code class="language-sh">make mcp-test</code></pre>
+<p>That runs a scripted session over the real transport — handshake, lists, a tool that works, a tool that cannot, both error paths, a string id — and checks the replies as JSON with <code>python3</code>.</p>
+<h2 id="flags">Flags</h2>
+<pre><code>capybara-mcp --print-config   the JSON snippet, with this binary's real path
+capybara-mcp --version        one line
+capybara-mcp --help           usage</code></pre>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="protocol.html"><span>Previous</span><strong>Protocol</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#what-the-model-gets">What the model gets</a></li><li class="toc-l2"><a href="#what-it-is-not">What it is not</a></li><li class="toc-l2"><a href="#finding-the-capybara-binary">Finding the capybara binary</a></li><li class="toc-l2"><a href="#the-wire">The wire</a></li><li class="toc-l2"><a href="#checking-it">Checking it</a></li><li class="toc-l2"><a href="#flags">Flags</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.1.6 · MIT</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

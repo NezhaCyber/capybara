@@ -71,6 +71,7 @@
         <span class="nav-title">参考</span>
         <a href="architecture.html">架构</a>
         <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="mcp.html">MCP 服务器</a>
         <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
         <a href="benchmarks.html">实测数据</a>
         <a href="testing.html" class="active" aria-current="page">测试</a>
@@ -113,6 +114,10 @@
 <div class="table-wrap"><table><thead><tr><th>区域</th><th>原因</th><th>怎么手工验证</th></tr></thead><tbody><tr><td>访客机启动</td><td>需要发布页的内核和 initramfs</td><td><code>--foreground</code>，看 <code>capybara.log</code></td></tr><tr><td>vsock 连接与引擎等待</td><td>需要运行中的访客机</td><td>启动虚拟机后跑 <code>docker version</code></td></tr><tr><td>带 compose 的真实项目</td><td>需要访客机里的引擎</td><td><a href="../video/demo.gif">演示</a> 就是一次真实运行</td></tr><tr><td>授权（entitlement）</td><td>需要签名</td><td><code>codesign --display --entitlements -</code></td></tr><tr><td>ELF 链接</td><td>没有装 <code>ld.lld</code></td><td><code>make guest-obj</code> 能证明可以汇编</td></tr></tbody></table></div>
 <p>测试套件只跑宿主机这一侧是有意为之：不需要下载访客机镜像就能跑，而且一旦失败，问题 一定出在这棵树的代码里，而不是出在环境里。访客机那一半由发布镜像和手工运行覆盖， 演示录制的就是其中一次真实运行，不是摆拍。</p>
 <p>最后一个诚实的缺口：<code>guest/init.s</code> 能汇编，但 <code>make test</code> 不会执行它；演示里启动的 镜像，是发布流程用同一份源码打出来的。所以访客机这一半请当成“已审阅 + 已演示”， 而不是“有单元测试”。</p>
+<h2 id="mcp-服务器">MCP 服务器</h2>
+<p><code>make mcp-test</code> 是第三套检查，也是唯一一套不链接 C 目标文件的：它把 <code>build/capybara-mcp</code> 跑起来，在 stdin 上喂一段脚本化的会话，再用 <code>python3</code> 把回复当 JSON 逐条对。</p>
+<p>消息的每种形态各占一条：握手、两个列表、一个真的跑通 CLI 的工具、一个跑不通的工具、 两条错误路径、一个字符串 id，再加上“通知必须不产生回复”这一条。</p>
+<p>它没有并进 <code>make test</code>：这套要第二个二进制和可用的 <code>python3</code>，而两套 C 检查都不关心 这两样。</p>
 <h2 id="新增一项检查">新增一项检查</h2>
 <p><code>tests/run.sh</code> 顶部那两个函数就是全部 API：</p>
 <pre><code class="language-sh">check_status 1 "status without a daemon exits 1" "$BIN" status
@@ -125,7 +130,7 @@ check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p>所有图片都由捕获文件生成，<code>help.png</code> 也不例外，这样一来就不会有手工截图被忘掉：帮助 文本一改，<code>docs/captures/help.txt</code> 的 diff 会先出现，图片紧随其后。捕获过程会固定 <code>LANG=en_US.UTF-8</code>，并剥掉命令行的 ANSI 转义，所以提交的文本是干净可读的。</p>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="benchmarks.html"><span>上一页</span><strong>实测数据</strong></a><a class="pager-link next" href="../abi-notes.html"><span>下一页</span><strong>ABI 备注</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#覆盖了什么">覆盖了什么</a></li><li class="toc-l2"><a href="#单元测试测什么">单元测试测什么</a></li><li class="toc-l2"><a href="#集成测试测什么">集成测试测什么</a></li><li class="toc-l2"><a href="#没有覆盖什么">没有覆盖什么</a></li><li class="toc-l2"><a href="#新增一项检查">新增一项检查</a></li><li class="toc-l2"><a href="#重新生成图片">重新生成图片</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#覆盖了什么">覆盖了什么</a></li><li class="toc-l2"><a href="#单元测试测什么">单元测试测什么</a></li><li class="toc-l2"><a href="#集成测试测什么">集成测试测什么</a></li><li class="toc-l2"><a href="#没有覆盖什么">没有覆盖什么</a></li><li class="toc-l2"><a href="#mcp-服务器">MCP 服务器</a></li><li class="toc-l2"><a href="#新增一项检查">新增一项检查</a></li><li class="toc-l2"><a href="#重新生成图片">重新生成图片</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.1.6 · MIT</span>

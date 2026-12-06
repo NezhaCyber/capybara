@@ -114,6 +114,11 @@ jobs:
       - name: test
         run: make test
 
+      # The MCP server is a second binary with its own transport, so it gets
+      # its own build and its own session-level checks.
+      - name: mcp server
+        run: make mcp && make mcp-test
+
       - name: package
         run: make dist
 

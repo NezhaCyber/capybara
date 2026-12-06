@@ -20,9 +20,17 @@ ASFLAGS   := -arch $(ARCH) -Isrc -Isrc/common -c -Wall -Wextra -Wno-unused-param
 LDFLAGS   := -arch $(ARCH) -Wl,-dead_strip
 LIBS      := -framework Foundation -framework CoreFoundation -framework Virtualization -lobjc
 
-HOST_SRC  := $(sort $(wildcard src/*/*.s))
+# src/mcp is a second program, not part of this one: it links no framework and
+# must not drag Virtualization.framework into a process that only talks JSON.
+HOST_SRC  := $(filter-out src/mcp/%,$(sort $(wildcard src/*/*.s)))
 HOST_OBJ  := $(patsubst src/%.s,$(BUILD)/host/%.o,$(HOST_SRC))
 BIN       := $(BUILD)/capybara
+
+MCP_SRC   := $(sort $(wildcard src/mcp/*.s))
+MCP_OBJ   := $(patsubst src/mcp/%.s,$(BUILD)/mcp/%.o,$(MCP_SRC))
+MCP_BIN   := $(BUILD)/capybara-mcp
+MCP_VER   := $(BUILD)/mcp/version.s
+MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o
 
 GUEST_TARGET := aarch64-unknown-linux-gnu
 GUEST_SRC := $(sort $(wildcard guest/*.s))
@@ -37,9 +45,9 @@ VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9
 DIST      := build/dist
 DIST_NAME := capybara-$(VERSION)-arm64
 
-.PHONY: all host guest guest-obj initramfs sign test qa shots site site-check clean install version dist
+.PHONY: all host mcp guest guest-obj initramfs sign test qa mcp-test shots site site-check clean install version dist
 
-all: host
+all: host mcp
 
 ifeq ($(UNAME_S),Darwin)
 host: $(BIN)
@@ -58,6 +66,30 @@ $(BUILD)/host/%.o: src/%.s
 $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
+
+# ---------------------------------------------------------------------------
+# capybara-mcp: the MCP server. Same assembler, same helpers, no frameworks.
+#
+# The version it reports comes from the string the CLI prints, so the two
+# binaries cannot disagree about what release this is.
+
+$(BUILD)/mcp/%.o: src/mcp/%.s
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) -Isrc/mcp $< -o $@
+
+$(MCP_VER): src/cli/main.s
+	@mkdir -p $(dir $@)
+	@printf '.section __TEXT,__const\n.globl _mcp_version_str\n_mcp_version_str: .asciz "%s"\n' "$(VERSION)" > $@
+
+$(BUILD)/mcp/version.o: $(MCP_VER)
+	@mkdir -p $(dir $@)
+	$(CC) $(ASFLAGS) $< -o $@
+
+mcp: $(MCP_BIN)
+
+$(MCP_BIN): $(MCP_OBJ) $(BUILD)/mcp/version.o $(MCP_SYS)
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) -o $@ $^
 
 # Objects always assemble; linking the guest is what needs ld.lld.
 guest-obj: $(GUEST_OBJ)
@@ -98,6 +130,12 @@ test: $(BIN) $(UNIT)
 	@$(UNIT)
 	@sh tests/run.sh
 
+# The MCP server is exercised over its real transport: a scripted session on
+# stdin, checked with python3's json module. Kept out of `test` so the C unit
+# and integration suites keep meaning what they meant.
+mcp-test: $(MCP_BIN) $(BIN)
+	@sh tests/mcp.sh
+
 # The HTML under docs/ is generated from the markdown and committed, so the site
 # works when served straight out of the repository. `site-check` fails when a
 # page has drifted from its source, which is what CI should run.
@@ -119,18 +157,20 @@ shots: $(BIN)
 clean:
 	rm -rf $(BUILD)
 
-install: $(BIN)
+install: $(BIN) $(MCP_BIN)
 	install -d $(DESTDIR)/usr/local/bin
 	install -m 0755 $(BIN) $(DESTDIR)/usr/local/bin/capybara
+	install -m 0755 $(MCP_BIN) $(DESTDIR)/usr/local/bin/capybara-mcp
 
 version:
 	@echo $(VERSION)
 
 # The release tarball: the signed binary, the entitlements it was signed with,
 # and the readme. SHA256SUMS is what install.sh and the formula check against.
-dist: $(BIN)
+dist: $(BIN) $(MCP_BIN)
 	@mkdir -p $(DIST)/$(DIST_NAME)/bin
 	@cp $(BIN) $(DIST)/$(DIST_NAME)/bin/capybara
+	@cp $(MCP_BIN) $(DIST)/$(DIST_NAME)/bin/capybara-mcp
 	@cp capybara.entitlements README.md LICENSE $(DIST)/$(DIST_NAME)/
 	@tar -czf $(DIST)/$(DIST_NAME).tar.gz -C $(DIST) $(DIST_NAME)
 	@cd $(DIST) && shasum -a 256 $(DIST_NAME).tar.gz > SHA256SUMS && cat SHA256SUMS

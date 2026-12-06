@@ -86,10 +86,17 @@ as_root() {
 as_root install -d "$PREFIX/bin"
 as_root install -m 0755 "$TMP/$NAME/bin/capybara" "$PREFIX/bin/capybara"
 
+# The MCP server is a second binary in the same tarball. Older releases do not
+# carry it, so its absence is not an error: the CLI is what was asked for.
+if [ -f "$TMP/$NAME/bin/capybara-mcp" ]; then
+    as_root install -m 0755 "$TMP/$NAME/bin/capybara-mcp" "$PREFIX/bin/capybara-mcp"
+fi
+
 # The binary is ad-hoc signed, which is enough for Virtualization.framework but
 # not notarised, so Gatekeeper quarantines a downloaded copy. Clearing the
 # attribute is the documented step, not a hidden workaround.
 xattr -d com.apple.quarantine "$PREFIX/bin/capybara" 2>/dev/null || true
+xattr -d com.apple.quarantine "$PREFIX/bin/capybara-mcp" 2>/dev/null || true
 
 say ""
 say "installed $PREFIX/bin/capybara"
@@ -105,3 +112,8 @@ say ""
 say "next:"
 say "  capybara start --kernel /path/to/Image --initrd /path/to/initramfs.cpio.gz"
 say "  export DOCKER_HOST=unix://\$HOME/.capybara/docker.sock"
+if [ -x "$PREFIX/bin/capybara-mcp" ]; then
+    say ""
+    say "to let an MCP client drive it, add this to its config:"
+    "$PREFIX/bin/capybara-mcp" --print-config | sed 's/^/  /'
+fi
