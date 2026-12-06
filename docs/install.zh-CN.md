@@ -60,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/
 想自己一步一步做也可以：
 
 ```
-version=0.2.1
+version=0.2.2
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -156,8 +156,8 @@ rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、init
 
 ```
 make test
-git tag -a v0.2.1 -m v0.2.1
-git push origin v0.2.1
+git tag -a v0.2.2 -m v0.2.2
+git push origin v0.2.2
 ```
 
 发布流程会做这些事：
