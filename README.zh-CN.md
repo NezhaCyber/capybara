@@ -268,8 +268,10 @@ help` 里列得出来，也只有一个命令名要记。其余都不需要配�
 `LANG=C`），界面就走英文，不会因为机器本身是中文而被覆盖回来。
 
 ```
-$ LANG=en_US.UTF-8 capybara help
-capybara -- Linux containers on a lightweight arm64 VM
+$ LANG=en_US.UTF-8 capybara help   # 未设 LC_ALL/LC_MESSAGES
+capybara · help
+────────────────────────────────────────────────────────
+Linux containers on a lightweight arm64 VM
 ```
 
 `status`、`ps` 和 `stat` 的键名固定用英文：这几个字段是给脚本解析的接口，`state` 不该

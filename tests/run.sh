@@ -51,7 +51,7 @@ check_grep '^capybara [0-9]' "version prints a version" /tmp/capy-test-out
 
 check_status 0 "help exits 0" "$BIN" help
 "$BIN" help >/tmp/capy-test-out 2>&1
-check_grep 'usage: capybara' "help shows usage" /tmp/capy-test-out
+check_grep 'capybara <command> \[options\]' "help shows usage" /tmp/capy-test-out
 check_grep 'docker.sock' "help names the docker socket" /tmp/capy-test-out
 
 check_status 2 "unknown verb exits 2" "$BIN" not-a-verb
@@ -63,13 +63,13 @@ echo "# localization"
 # LC_ALL=en_US.UTF-8 would otherwise turn every Chinese assertion into an
 # English one. The last case inverts it and lets the device decide.
 env -u LC_ALL -u LC_MESSAGES LANG=en_US.UTF-8 "$BIN" help >/tmp/capy-test-out 2>&1
-check_grep 'usage: capybara' "LANG=en gets English help" /tmp/capy-test-out
+check_grep 'capybara <command> \[options\]' "LANG=en gets English help" /tmp/capy-test-out
 env -u LC_ALL -u LC_MESSAGES LANG=zh_CN.UTF-8 "$BIN" help >/tmp/capy-test-out 2>&1
-check_grep '用法: capybara' "LANG=zh gets Chinese help" /tmp/capy-test-out
+check_grep 'capybara <命令>' "LANG=zh gets Chinese help" /tmp/capy-test-out
 env -u LC_ALL -u LC_MESSAGES LANG=zh_CN.UTF-8 "$BIN" bogus >/dev/null 2>/tmp/capy-test-err
 check_grep '未知命令' "LANG=zh localizes errors" /tmp/capy-test-err
 env -u LANG -u LC_ALL -u LC_MESSAGES "$BIN" help >/tmp/capy-test-out 2>&1
-check_grep 'capybara -- ' "with no locale set the device decides" /tmp/capy-test-out
+check_grep 'capybara · ' "with no locale set the device decides" /tmp/capy-test-out
 env -u LC_ALL -u LC_MESSAGES LANG=zh_CN.UTF-8 "$BIN" stat >/dev/null 2>/tmp/capy-test-err
 check_grep '守护进程' "LANG=zh localizes the not-running message" /tmp/capy-test-err
 

@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">cb</span>
       <span class="brand-name">capybara</span>
-      <span class="brand-version">v0.2.2</span>
+      <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
       <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../index.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
@@ -215,8 +215,10 @@ capybara mcp --print-config</code></pre>
 <p><code>capybara mcp</code> 就是启动服务器：这个动词只是 exec 同目录下的二进制，所以 <code>capybara help</code> 里列得出来，也只有一个命令名要记。其余都不需要配：服务器先在自己旁边找 <code>capybara</code>，找不到再走 <code>PATH</code>。界面语言和命令行同一 套规则，中文环境就是中文。工具清单和协议格式见 <a href="mcp.html">docs/mcp.zh-CN.md</a>。</p>
 <h2 id="多语言">🌏 多语言</h2>
 <p>命令行界面跟随设备语言：依次读 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>，三者都没设就取 macOS 的区域设置，再取不到就用英文。区域设置是中文就显示中文；如果显式设成非中文（例如 <code>LANG=C</code>），界面就走英文，不会因为机器本身是中文而被覆盖回来。</p>
-<pre><code>$ LANG=en_US.UTF-8 capybara help
-capybara -- Linux containers on a lightweight arm64 VM</code></pre>
+<pre><code>$ LANG=en_US.UTF-8 capybara help   # 未设 LC_ALL/LC_MESSAGES
+capybara · help
+────────────────────────────────────────────────────────
+Linux containers on a lightweight arm64 VM</code></pre>
 <p><code>status</code>、<code>ps</code> 和 <code>stat</code> 的键名固定用英文：这几个字段是给脚本解析的接口，<code>state</code> 不该 因为笔记本的语言是中文就换个名字。值统一渲染成对齐的 <code>标签 : 值</code> 表格。</p>
 <h2 id="代码结构">🧱 代码结构</h2>
 <pre><code>src/cli/        命令分发、参数解析、控制套接字客户端
@@ -254,7 +256,7 @@ tools/          站点生成器、终端录制与图片渲染</code></pre>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#演示">🎬 演示</a></li><li class="toc-l2"><a href="#这是什么">🔥 这是什么</a></li><li class="toc-l2"><a href="#为什么要做它">🎯 为什么要做它</a></li><li class="toc-l2"><a href="#快在哪里">⚡ 快在哪里</a></li><li class="toc-l2"><a href="#安装">📦 安装</a></li><li class="toc-l2"><a href="#环境要求">✅ 环境要求</a></li><li class="toc-l2"><a href="#快速开始">🚀 快速开始</a></li><li class="toc-l3"><a href="#给访客机分配资源">给访客机分配资源</a></li><li class="toc-l3"><a href="#日志状态与停止">日志、状态与停止</a></li><li class="toc-l3"><a href="#一次完整会话">一次完整会话</a></li><li class="toc-l2"><a href="#mcp-服务器">🛠 MCP 服务器</a></li><li class="toc-l2"><a href="#多语言">🌏 多语言</a></li><li class="toc-l2"><a href="#代码结构">🧱 代码结构</a></li><li class="toc-l2"><a href="#测试">🧪 测试</a></li><li class="toc-l2"><a href="#常见问题">🩺 常见问题</a></li><li class="toc-l2"><a href="#文档">📚 文档</a></li><li class="toc-l2"><a href="#参与贡献">🤝 参与贡献</a></li><li class="toc-l2"><a href="#许可证">📄 许可证</a></li></ul></nav>
     </div>
     <footer>
-      <span>capybara v0.2.2 · MIT</span>
+      <span>capybara v0.2.3 · MIT</span>
       <span>由仓库中的 markdown 生成</span>
     </footer>
   </main>

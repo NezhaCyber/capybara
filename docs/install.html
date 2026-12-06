@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">cb</span>
       <span class="brand-name">capybara</span>
-      <span class="brand-version">v0.2.2</span>
+      <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
       <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/install.html" hreflang="zh-CN">中文</a></div>
@@ -116,7 +116,7 @@ brew install NezhaCyber/tap/capybara</code></pre>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>The script resolves the latest release, downloads it, verifies the SHA-256 against the published <code>SHA256SUMS</code>, and only then installs. It clears the quarantine attribute afterwards, which is required for an ad-hoc signed binary and is not hidden.</p>
 <p>Doing it by hand, if you would rather see every step:</p>
-<pre><code>version=0.2.2
+<pre><code>version=0.2.3
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -158,8 +158,8 @@ rm -rf ~/.capybara             # pid file, sockets, log, kernel, initramfs, disk
 <h2 id="cutting-a-release">Cutting a release</h2>
 <p>Maintainers, once the version in <code>src/cli/main.s</code> is what you want to publish:</p>
 <pre><code>make test
-git tag -a v0.2.2 -m v0.2.2
-git push origin v0.2.2</code></pre>
+git tag -a v0.2.3 -m v0.2.3
+git push origin v0.2.3</code></pre>
 <p>The release workflow then:</p>
 <ol><li>builds and signs on an arm64 runner (<code>macos-14</code>),</li><li>refuses to continue if the tag and the compiled version disagree,</li><li>runs the test suite,</li><li>packages <code>capybara-&lt;version&gt;-arm64.tar.gz</code> with <code>SHA256SUMS</code>,</li><li>publishes a GitHub release with both attached,</li><li>prints the source-archive <code>sha256</code> for the Homebrew formula in the job summary.</li></ol>
 <p>Copy that hash into <code>packaging/homebrew/capybara.rb</code>, push it to the tap, and <code>brew</code> users get the new version.</p>
@@ -168,7 +168,7 @@ git push origin v0.2.2</code></pre>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#requirements">Requirements</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#release-tarball">Release tarball</a></li><li class="toc-l2"><a href="#from-source">From source</a></li><li class="toc-l2"><a href="#verify">Verify</a></li><li class="toc-l2"><a href="#gatekeeper">Gatekeeper</a></li><li class="toc-l2"><a href="#what-we-do-not-ship">What we do not ship</a></li><li class="toc-l3"><a href="#termux-and-android">Termux and Android</a></li><li class="toc-l2"><a href="#upgrading">Upgrading</a></li><li class="toc-l2"><a href="#uninstalling">Uninstalling</a></li><li class="toc-l2"><a href="#cutting-a-release">Cutting a release</a></li></ul></nav>
     </div>
     <footer>
-      <span>capybara v0.2.2 · MIT</span>
+      <span>capybara v0.2.3 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>

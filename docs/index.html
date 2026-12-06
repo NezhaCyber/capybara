@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">cb</span>
       <span class="brand-name">capybara</span>
-      <span class="brand-version">v0.2.2</span>
+      <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
       <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/index.html" hreflang="zh-CN">中文</a></div>
@@ -215,8 +215,10 @@ capybara mcp --print-config</code></pre>
 <p><code>capybara mcp</code> runs the server: the verb is a thin exec of the sibling binary, so <code>capybara help</code> lists it and there is only one command name to remember. There is nothing else to configure: the server looks for <code>capybara</code> next to itself, then on <code>PATH</code>. It answers in English or Chinese, following the same locale rules as the CLI. The tool list and the wire format are in <a href="mcp.html">docs/mcp.md</a>.</p>
 <h2 id="language">🌏 Language</h2>
 <p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
-<pre><code>$ LANG=zh_CN.UTF-8 capybara help
-capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器</code></pre>
+<pre><code>$ LANG=zh_CN.UTF-8 capybara help   # LC_ALL/LC_MESSAGES unset
+capybara · 帮助
+────────────────────────────────────────────────────
+跑在轻量 arm64 虚拟机上的 Linux 容器</code></pre>
 <p>Keys in <code>status</code>, <code>ps</code> and <code>stat</code> stay English on purpose: the labels are the surface a script parses, so <code>state</code> does not change because the laptop is Chinese. Values are printed as an aligned <code>label : value</code> table.</p>
 <h2 id="how-it-is-put-together">🧱 How it is put together</h2>
 <pre><code>src/cli/        verb dispatch, arguments, control socket client
@@ -254,7 +256,7 @@ tools/          site generator, terminal capture and image renderer</code></pre>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#demo">🎬 Demo</a></li><li class="toc-l2"><a href="#what-this-is">🔥 What this is</a></li><li class="toc-l2"><a href="#why-we-built-it">🎯 Why we built it</a></li><li class="toc-l2"><a href="#where-the-speed-comes-from">⚡ Where the speed comes from</a></li><li class="toc-l2"><a href="#install">📦 Install</a></li><li class="toc-l2"><a href="#requirements">✅ Requirements</a></li><li class="toc-l2"><a href="#quickstart">🚀 Quickstart</a></li><li class="toc-l3"><a href="#sizing-the-guest">Sizing the guest</a></li><li class="toc-l3"><a href="#logs-status-stop">Logs, status, stop</a></li><li class="toc-l3"><a href="#the-usual-loop">The usual loop</a></li><li class="toc-l2"><a href="#mcp-server">🛠 MCP server</a></li><li class="toc-l2"><a href="#language">🌏 Language</a></li><li class="toc-l2"><a href="#how-it-is-put-together">🧱 How it is put together</a></li><li class="toc-l2"><a href="#tests">🧪 Tests</a></li><li class="toc-l2"><a href="#troubleshooting">🩺 Troubleshooting</a></li><li class="toc-l2"><a href="#documentation">📚 Documentation</a></li><li class="toc-l2"><a href="#contributing">🤝 Contributing</a></li><li class="toc-l2"><a href="#license">📄 License</a></li></ul></nav>
     </div>
     <footer>
-      <span>capybara v0.2.2 · MIT</span>
+      <span>capybara v0.2.3 · MIT</span>
       <span>built from the markdown in this repository</span>
     </footer>
   </main>

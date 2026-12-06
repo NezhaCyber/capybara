@@ -284,8 +284,10 @@ locale that is set and is not Chinese wins, so `LANG=C` stays English on a
 Chinese machine.
 
 ```
-$ LANG=zh_CN.UTF-8 capybara help
-capybara -- 跑在轻量 arm64 虚拟机上的 Linux 容器
+$ LANG=zh_CN.UTF-8 capybara help   # LC_ALL/LC_MESSAGES unset
+capybara · 帮助
+────────────────────────────────────────────────────
+跑在轻量 arm64 虚拟机上的 Linux 容器
 ```
 
 Keys in `status`, `ps` and `stat` stay English on purpose: the labels are the

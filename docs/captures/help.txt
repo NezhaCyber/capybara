@@ -1,26 +1,33 @@
 $ ./build/capybara help
-capybara -- Linux containers on a lightweight arm64 VM
-──────────────────────────────────────────────────────
+capybara · help
+────────────────────────────────────────────────────────
+Linux containers on a lightweight arm64 VM
 
-usage: capybara <command> [options]
+USAGE
+  capybara <command> [options]
 
-commands:
-  start        boot the VM and start the socket proxy
-  stop         shut the VM down
-  status       report VM state
-  ps           list the VM
-  stat         memory, uptime, connections, paths
-  selftest     exercise the proxy engine without a VM
-  bench        push 16 MiB through the proxy and report MiB/s
-  version      print the version
-  help         this text
+COMMANDS
+  start       Boot the VM and start the socket proxy
+  stop        Shut the VM down
+  status      Report VM state
+  ps          List the VM
+  stat        Memory, uptime, connections, paths
+  selftest    Exercise the proxy engine without a VM
+  bench       Push 16 MiB through the proxy and report MiB/s
+  mcp         Run the MCP server on stdin/stdout
+  version     Print the version
+  help        Show this help
 
-start options:
-  --kernel PATH   arm64 Linux kernel image (default <dir>/vmlinuz)
+START OPTIONS
+  --cpus N        vCPU count (default 4)
+  --memory MB     Guest memory in MiB, not GiB (default 4096)
+  --kernel PATH   arm64 kernel image (default <dir>/vmlinuz)
   --initrd PATH   initramfs (default <dir>/initramfs.cpio.gz)
-  --cpus N        vcpu count (default 4)
-  --memory MB     guest memory in MiB (default 4096)
-  --foreground    do not detach; log to stderr
-  --no-vm         run the proxy without a guest (testing)
+  --foreground    Do not detach; log to stderr
+  --no-vm         Run the proxy without a guest
 
-The Docker CLI talks to $HOME/.capybara/docker.sock
+DOCKER
+  DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+
+MCP
+  capybara mcp --print-config   print the client config snippet

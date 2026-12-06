@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">cb</span>
       <span class="brand-name">capybara</span>
-      <span class="brand-version">v0.2.2</span>
+      <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
       <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../install.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
@@ -116,7 +116,7 @@ brew install NezhaCyber/tap/capybara</code></pre>
 <pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
 <p>脚本会找到最新版本、下载，并用发布页上的 <code>SHA256SUMS</code> 校验，全部通过之后才安装。 装完它会清掉隔离属性，因为临时签名的二进制必须有这一步，脚本也不会把这步藏起来。</p>
 <p>想自己一步一步做也可以：</p>
-<pre><code>version=0.2.2
+<pre><code>version=0.2.3
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -158,8 +158,8 @@ rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、init
 <h2 id="发版维护者">发版（维护者）</h2>
 <p>先确认 <code>src/cli/main.s</code> 里的版本号就是你要发的版本，然后：</p>
 <pre><code>make test
-git tag -a v0.2.2 -m v0.2.2
-git push origin v0.2.2</code></pre>
+git tag -a v0.2.3 -m v0.2.3
+git push origin v0.2.3</code></pre>
 <p>发布流程会做这些事：</p>
 <ol><li>在 arm64 运行器上编译并签名</li><li>标签和二进制里的版本号对不上就拒绝继续</li><li>跑测试套件</li><li>打包 <code>capybara-&lt;version&gt;-arm64.tar.gz</code> 并生成 <code>SHA256SUMS</code></li><li>建 GitHub Release，把两个文件挂上去</li><li>在任务摘要里打印源码包的 <code>sha256</code>，给 Homebrew formula 用</li></ol>
 <p>把这个哈希填进 <code>packaging/homebrew/capybara.rb</code>，推送 tap，<code>brew</code> 用户就能拿到新版本了。</p>
@@ -168,7 +168,7 @@ git push origin v0.2.2</code></pre>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#环境要求">环境要求</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#发布包">发布包</a></li><li class="toc-l2"><a href="#源码编译">源码编译</a></li><li class="toc-l2"><a href="#验证">验证</a></li><li class="toc-l2"><a href="#gatekeeper">Gatekeeper</a></li><li class="toc-l2"><a href="#我们不发布的包">我们不发布的包</a></li><li class="toc-l3"><a href="#termux-与-android">Termux 与 Android</a></li><li class="toc-l2"><a href="#升级">升级</a></li><li class="toc-l2"><a href="#卸载">卸载</a></li><li class="toc-l2"><a href="#发版维护者">发版（维护者）</a></li></ul></nav>
     </div>
     <footer>
-      <span>capybara v0.2.2 · MIT</span>
+      <span>capybara v0.2.3 · MIT</span>
       <span>由仓库中的 markdown 生成</span>
     </footer>
   </main>
