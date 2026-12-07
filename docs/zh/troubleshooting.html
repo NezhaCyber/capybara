@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>故障排查 — capybara</title>
+<meta name="description" content="故障排查 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../troubleshooting.html">
+<link rel="alternate" hreflang="zh-CN" href="troubleshooting.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.2.3</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../troubleshooting.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
+        <div class="nav-group">
+        <span class="nav-title">开始使用</span>
+        <a href="index.html">概览</a>
+        <a href="install.html">安装</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html" class="active" aria-current="page">故障排查</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
+        <a href="architecture.html">架构</a>
+        <a href="protocol.html">协议</a>
+        <a href="mcp.html">MCP 服务器</a>
+        <a href="building.html">构建与发布</a>
+        <a href="testing.html">测试</a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
+        <a href="contributing.html">贡献指南</a>
+        <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="故障排查">故障排查</h1>
+<p>遇到问题时，建议先运行 <code>capybara doctor</code>。它会从 Docker CLI 到访客机引擎逐项检查，并为缺失项给出对应命令：</p>
+<pre><code class="language-text">$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'</code></pre>
+<h2 id="常见问题">常见问题</h2>
+<h3 id="buildx-docker-cli-plugin-not-found-或-buildplatform-解析报错"><code>buildx Docker CLI plugin not found</code> 或 <code>$BUILDPLATFORM</code> 解析报错</h3>
+<p>如果 <code>docker compose build</code> 输出：</p>
+<pre><code class="language-text">buildx Docker CLI plugin not found: falling back to the classic builder</code></pre>
+<p>或报错：</p>
+<pre><code class="language-text">failed to parse platform : "" is an invalid OS component</code></pre>
+<p>安装 Buildx 插件并将其软链接到 Docker CLI 插件目录：</p>
+<pre><code class="language-sh">brew install docker-buildx
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
+        ~/.docker/cli-plugins/docker-buildx
+docker buildx version</code></pre>
+<h3 id="镜像构建时出现-failed-to-solve-canceled-context-canceled">镜像构建时出现 <code>failed to solve: Canceled: context canceled</code></h3>
+<p>通常是因为构建过程中访客机内存耗尽，或构建上下文体积过大。</p>
+<ol><li>以更大的内存重启 capybara（注意 <code>--memory</code> 单位为 MiB）：</li></ol>
+<pre><code class="language-sh">   capybara stop
+   capybara start --memory 8192</code></pre>
+<ol><li>通过 <code>.dockerignore</code> 排除 <code>node_modules</code>、<code>.git</code> 等大目录，减小构建上下文。</li></ol>
+<h3 id="docker-或-docker-compose-无法连接守护进程"><code>docker</code> 或 <code>docker compose</code> 无法连接守护进程</h3>
+<p>确认当前 Docker 上下文已指向 <code>capybara</code> 且守护进程处于运行状态：</p>
+<pre><code class="language-sh">docker context ls
+capybara status</code></pre>
+<p>若守护进程未运行，执行 <code>capybara start</code>；若上下文不对，执行 <code>docker context use capybara</code>。</p>
+<h3 id="docker-命令等待约-90-秒后报-eof"><code>docker</code> 命令等待约 90 秒后报 EOF</h3>
+<p>宿主机代理在等待 <code>~/.capybara/engine-ready</code> 期间最多保持客户端连接 90 秒。超时后返回 EOF，说明访客机内的 Docker 引擎未能按时就绪。</p>
+<p>按以下顺序排查：</p>
+<div class="table-wrap"><table><thead><tr><th>检查项</th><th>关注内容</th></tr></thead><tbody><tr><td><code>capybara status</code></td><td>状态为 <code>failed</code> 说明 <code>Virtualization.framework</code> 拒绝启动虚拟机；为 <code>starting</code> 或 <code>running</code> 说明虚拟机已启动但 <code>dockerd</code> 未就绪</td></tr><tr><td><code>~/.capybara/capybara.log</code></td><td>查看最近一次启动时间戳之后是否出现 <code>engine ready</code>、<code>provisioning engine disk</code>、DHCP 地址或内核 panic</td></tr><tr><td><code>~/.capybara/dockerd.log</code></td><td>访客机 <code>/var/log/dockerd.log</code> 的尾部日志，可查看 <code>dockerd</code> 启动失败原因</td></tr><tr><td><code>~/.capybara/engine-ready</code></td><td>访客机内 <code>docker version</code> 正常应答后才会生成该文件</td></tr><tr><td><code>~/.capybara/disk.img</code></td><td>挂载在 <code>/var/lib/docker</code> 的 32 GiB 稀疏 ext4 镜像；磁盘初始化失败时请检查宿主机剩余空间</td></tr></tbody></table></div>
+<p><code>~/.capybara/capybara.log</code> 在多次重启间以追加方式写入，定位问题时请查看最近一次启动时间戳之后的第一条报错，不要只看文件末尾。</p>
+<h3 id="发布端口在-127001-上无法访问">发布端口在 <code>127.0.0.1</code> 上无法访问</h3>
+<p>capybara 目前不包含宿主机侧端口转发器，容器端口绑定在访客机 IP 上。可在日志中找到该地址：</p>
+<pre><code class="language-text">[guest] INFO :: guest network 192.168.64.x/24</code></pre>
+<p>在 macOS 上直接使用该 IP 访问对应端口，而不是 <code>127.0.0.1</code>。</p>
+<h3 id="提示-not-entitled-或缺少-comapplesecurityvirtualization-授权">提示 <code>not entitled</code> 或缺少 <code>com.apple.security.virtualization</code> 授权</h3>
+<p>二进制未经签名，或在重新编译后签名被覆盖。执行重新签名并检查：</p>
+<pre><code class="language-sh">make sign
+codesign --display --entitlements - build/capybara</code></pre>
+<h3 id="no-kernel-image-at-或-vzerrordomain-code1"><code>no kernel image at ...</code> 或 <code>VZErrorDomain Code=1</code></h3>
+<ul><li>若 <code>capybara start</code> 拒绝了自定义的 <code>--kernel</code> 文件，请确认路径和文件格式是否为有效的 arm64 Linux 内核。</li><li>部分发行版提供的 EFI-stub PE 格式内核（文件头为 <code>MZ</code>，例如 Alpine netboot 的 <code>vmlinuz-virt</code>）虽然能通过魔数检查，但会被 <code>VZLinuxBootLoader</code> 以 <code>VZErrorDomain Code=1</code> 拒绝。请改用未封装的裸 arm64 <code>Image</code>。</li></ul>
+<h3 id="status-显示-stopping"><code>status</code> 显示 <code>stopping</code></h3>
+<p>前一次 <code>capybara stop</code> 正在等待访客机退出（最长 2 秒）。直接执行 <code>capybara start</code> 会等待旧 PID 文件清除（最长 3 秒）后再启动新的守护进程。</p>
+<h3 id="kubectl-无法连接集群"><code>kubectl</code> 无法连接集群</h3>
+<p>capybara 仅运行单个 <code>dockerd</code> 实例，不提供 Kubernetes 集群。详见 <a href="compose.html#已知限制">Docker 与 Compose 限制</a>。</p>
+<h2 id="收集诊断信息">收集诊断信息</h2>
+<p>提交 bug 报告时，建议附上以下命令的输出：</p>
+<pre><code class="language-sh">capybara version
+capybara selftest
+capybara stat
+tail -50 ~/.capybara/capybara.log</code></pre>
+<p><code>capybara selftest</code> 在不启动虚拟机的情况下测试宿主机代理环形缓冲区，有助于区分宿主机代理问题与访客机 / <code>dockerd</code> 问题。</p>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="compose.html"><span>上一页</span><strong>Docker 与 Compose</strong></a><a class="pager-link next" href="why.html"><span>下一页</span><strong>设计动机</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#常见问题">常见问题</a></li><li class="toc-l3"><a href="#buildx-docker-cli-plugin-not-found-或-buildplatform-解析报错">buildx Docker CLI plugin not found 或 $BUILDPLATFORM 解析报错</a></li><li class="toc-l3"><a href="#镜像构建时出现-failed-to-solve-canceled-context-canceled">镜像构建时出现 failed to solve: Canceled: context canceled</a></li><li class="toc-l3"><a href="#docker-或-docker-compose-无法连接守护进程">docker 或 docker compose 无法连接守护进程</a></li><li class="toc-l3"><a href="#docker-命令等待约-90-秒后报-eof">docker 命令等待约 90 秒后报 EOF</a></li><li class="toc-l3"><a href="#发布端口在-127001-上无法访问">发布端口在 127.0.0.1 上无法访问</a></li><li class="toc-l3"><a href="#提示-not-entitled-或缺少-comapplesecurityvirtualization-授权">提示 not entitled 或缺少 com.apple.security.virtualization 授权</a></li><li class="toc-l3"><a href="#no-kernel-image-at-或-vzerrordomain-code1">no kernel image at ... 或 VZErrorDomain Code=1</a></li><li class="toc-l3"><a href="#status-显示-stopping">status 显示 stopping</a></li><li class="toc-l3"><a href="#kubectl-无法连接集群">kubectl 无法连接集群</a></li><li class="toc-l2"><a href="#收集诊断信息">收集诊断信息</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.2.3 · MIT</span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

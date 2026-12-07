@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Measurements — capybara</title>
-<meta name="description" content="Measurements · the Docker daemon, but in assembly">
+<title>Benchmarks — capybara</title>
+<meta name="description" content="Benchmarks · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="benchmarks.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html" class="active" aria-current="page">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html" class="active" aria-current="page">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,33 +100,30 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="measurements">Measurements</h1>
-<p>Everything on this page came from running the binary, not from a design document. Reproduce it with:</p>
-<pre><code>make qa</code></pre>
-<p>One run on an Apple M2, macOS 26.7.2, arm64:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>binary, signed</td><td>137 KiB</td></tr><tr><td>binary, before signing</td><td>118 KiB (the ad-hoc signature adds ~19 KiB)</td></tr><tr><td>static memory reserved (<code>.bss</code>)</td><td>1,078 KiB</td></tr><tr><td>idle resident set, daemon with <code>--no-vm</code></td><td>~8 MiB</td></tr><tr><td>daemon ready after <code>start</code></td><td>115 ms</td></tr><tr><td><code>capybara status</code> round trip</td><td>10.5 ms, including process spawn</td></tr><tr><td>proxy throughput</td><td>roughly 600–870 MiB/s</td></tr></tbody></table></div>
-<h2 id="tests">Tests</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>unit checks</td><td>36, no failures</td></tr><tr><td>integration checks</td><td>48, no failures</td></tr><tr><td>proxy self-test</td><td>3 checks</td></tr></tbody></table></div>
-<p><code>make test</code> runs both suites. The unit layer links against the real objects, so a broken <code>memcpy</code> fails there rather than in a daemon that stops answering.</p>
-<h2 id="what-the-throughput-figure-is">What the throughput figure is</h2>
-<p><code>capybara bench</code> writes a chunk to a socketpair, runs the real <code>capy_fill</code> and <code>capy_flush</code> over the ring, and reads it back on the other side. It measures this:</p>
-<pre><code>write() -&gt; ring a -&gt; write()          syscalls in, syscalls out</code></pre>
-<p>It does <strong>not</strong> measure:</p>
-<ul><li>how fast <code>dockerd</code> unpacks a layer</li><li>how fast VirtioFS moves files</li><li>how fast the guest kernel boots</li><li>anything about Docker's protocol, which the proxy does not parse</li></ul>
-<p>The number moves between runs (585–868 MiB/s observed) because it is dominated by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.</p>
-<h2 id="what-the-memory-figures-mean">What the memory figures mean</h2>
-<ul><li><strong><code>.bss</code> 1 MiB</strong> — the ring pool (2 × 16 × 32 KiB) plus the connection table and event batch. Reserved at load, touched on demand.</li><li><strong>RSS ~8 MiB idle</strong> — the daemon with <code>--no-vm</code>. The binary links Foundation and Virtualization at load, so the frameworks are mapped even when no guest runs; that is most of the 8 MiB. A running VM adds the guest's memory, which is the number you configured with <code>--memory</code>.</li><li><strong>137 KiB on disk</strong> — 118 KiB of code and data; the ad-hoc signature adds ~19 KiB of code directory and page hashes.</li></ul>
-<h2 id="what-is-not-measured">What is not measured</h2>
-<p>The host path above is what <code>make qa</code> measures. Not benchmarked: guest boot to <code>engine-ready</code> (observed at roughly 15–20 s on a warm disk, longer on the first start while the disk is provisioned), image pulls, container start and compose builds. Those depend on the guest image, the network and the disk, so a single number would be a story rather than a measurement.</p>
-<h2 id="reproducing-on-your-machine">Reproducing on your machine</h2>
-<pre><code>git clone https://github.com/NezhaCyber/capybara
+<h1 id="benchmarks">Benchmarks</h1>
+<p>All measurements on this page are produced by <code>make qa</code> (<code>tools/qa.sh</code>).</p>
+<h2 id="sample-run">Sample Run</h2>
+<p>Measured on an Apple M2 running macOS 26.7.2 (arm64):</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Result</th></tr></thead><tbody><tr><td>Signed binary (<code>build/capybara</code>)</td><td>137 KiB</td></tr><tr><td>Unsigned binary</td><td>118 KiB (~19 KiB added by ad-hoc signature)</td></tr><tr><td>Static memory (<code>.bss</code>)</td><td>1,078 KiB</td></tr><tr><td>Idle daemon RSS (<code>--no-vm</code>)</td><td>~8 MiB</td></tr><tr><td><code>capybara start</code> to control socket ready</td><td>115 ms</td></tr><tr><td><code>capybara status</code> round-trip (including process spawn)</td><td>10.5 ms</td></tr><tr><td>Proxy ring throughput (<code>capybara bench</code>)</td><td>~585–868 MiB/s</td></tr></tbody></table></div>
+<h2 id="throughput-methodology">Throughput Methodology</h2>
+<p><code>capybara bench</code> writes 16 MiB into a local socketpair, pumps it through <code>capy_fill</code> and <code>capy_flush</code> over the 32 KiB ring buffer, and reads it back on the opposite end:</p>
+<pre><code class="language-text">write() -&gt; ring A -&gt; write()</code></pre>
+<p>Observed throughput varies between ~585 and ~868 MiB/s due to laptop CPU scheduling noise.</p>
+<p>This benchmark measures only the host proxy ring path. It does not measure:</p>
+<ul><li><code>dockerd</code> image layer extraction</li><li>VirtioFS file I/O throughput</li><li>Guest kernel or <code>dockerd</code> boot time</li><li>Docker HTTP protocol overhead</li></ul>
+<h2 id="memory-breakdown">Memory Breakdown</h2>
+<ul><li><strong><code>.bss</code> (1,078 KiB)</strong>: Static ring buffer pool (<code>2 * 16 * 32 KiB = 1 MiB</code>), 1 KiB connection table, <code>kevent</code> batch buffer, and control/scratch buffers. Reserved at load time and faulted in on demand.</li><li><strong>Idle RSS (~8 MiB with <code>--no-vm</code>)</strong>: Mostly reflects macOS system frameworks (<code>Foundation</code>, <code>Virtualization.framework</code>, <code>libobjc</code>) mapped at process startup. When a VM is active, total memory also includes the guest RAM configured via <code>--memory</code>.</li><li><strong>Disk size (137 KiB)</strong>: 118 KiB of Mach-O code and data plus ~19 KiB of ad-hoc code directory and page hashes.</li></ul>
+<h2 id="unmeasured-guest-workloads">Unmeasured Guest Workloads</h2>
+<p>Guest boot to <code>engine-ready</code> (typically ~15–20 s on an already-provisioned disk, longer on first boot while formatting <code>disk.img</code>), image pulls, container startup, and Compose builds depend heavily on network bandwidth, disk speed, and workload size, and are not included in <code>make qa</code>.</p>
+<h2 id="reproducing-locally">Reproducing Locally</h2>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make &amp;&amp; make sign
 make qa</code></pre>
-<p><code>make qa</code> starts a daemon with <code>--no-vm</code>, measures it, and stops it. It touches nothing under your real <code>$HOME</code>.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="building.html"><span>Previous</span><strong>Building</strong></a><a class="pager-link next" href="testing.html"><span>Next</span><strong>Testing</strong></a></nav>
+<p><code>make qa</code> starts a temporary <code>--no-vm</code> daemon under an isolated <code>/tmp/capy-qa.*</code> directory, runs the measurements, and stops the daemon without touching <code>$HOME/.capybara</code>.</p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="testing.html"><span>Previous</span><strong>Testing</strong></a><a class="pager-link next" href="abi-notes.html"><span>Next</span><strong>ARM64 ABI Notes</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#what-the-throughput-figure-is">What the throughput figure is</a></li><li class="toc-l2"><a href="#what-the-memory-figures-mean">What the memory figures mean</a></li><li class="toc-l2"><a href="#what-is-not-measured">What is not measured</a></li><li class="toc-l2"><a href="#reproducing-on-your-machine">Reproducing on your machine</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#sample-run">Sample Run</a></li><li class="toc-l2"><a href="#throughput-methodology">Throughput Methodology</a></li><li class="toc-l2"><a href="#memory-breakdown">Memory Breakdown</a></li><li class="toc-l2"><a href="#unmeasured-guest-workloads">Unmeasured Guest Workloads</a></li><li class="toc-l2"><a href="#reproducing-locally">Reproducing Locally</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

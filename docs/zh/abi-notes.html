@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>ARM64 ABI 笔记 — capybara</title>
+<meta name="description" content="ARM64 ABI 笔记 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../abi-notes.html">
+<link rel="alternate" hreflang="zh-CN" href="abi-notes.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.2.3</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../abi-notes.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
+        <div class="nav-group">
+        <span class="nav-title">开始使用</span>
+        <a href="index.html">概览</a>
+        <a href="install.html">安装</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
+        <a href="architecture.html">架构</a>
+        <a href="protocol.html">协议</a>
+        <a href="mcp.html">MCP 服务器</a>
+        <a href="building.html">构建与发布</a>
+        <a href="testing.html">测试</a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html" class="active" aria-current="page">ARM64 ABI 笔记</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
+        <a href="contributing.html">贡献指南</a>
+        <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="arm64-abi-笔记">ARM64 ABI 笔记</h1>
+<p>本页记录本仓库汇编代码所依赖的 Darwin AArch64（<code>arm64-apple-darwin</code>）与 Linux AArch64（<code>aarch64-unknown-linux-gnu</code>）ABI 细节。</p>
+<h2 id="可变参数必须通过栈传递darwin">可变参数必须通过栈传递（Darwin）</h2>
+<p>Apple arm64 ABI 规定所有可变参数均放在栈上，不通过通用寄存器传递。macOS 上的 <code>fcntl</code> 与 <code>open</code> 均属于可变参数函数。</p>
+<p>将第三个参数放在 <code>x2</code> 中是错误的：</p>
+<pre><code class="language-asm">    mov     x2, #O_NONBLOCK     // 错误：fcntl 从 [sp] 读取第三个参数
+    bl      _fcntl</code></pre>
+<p><code>fcntl</code> 会读取 <code>[sp]</code> 处的随机值，甚至可能返回成功但描述符仍保持阻塞模式。应按照 clang 的调用序列建立完整栈帧记录：</p>
+<pre><code class="language-asm">    sub     sp, sp, #32
+    stp     x29, x30, [sp, #16]
+    add     x29, sp, #16
+    mov     x8, x2
+    str     x8, [sp]            // 可变参数槽位在 [sp]
+    bl      _fcntl
+    ldp     x29, x30, [sp, #16]
+    add     sp, sp, #32
+    ret</code></pre>
+<p>缺少 <code>x29</code>/<code>x30</code> 栈帧记录可能在动态延迟绑定路径触发 <code>SIGILL</code>。所有可变参数封装均位于 <code>src/sys/libc.s</code>。</p>
+<h2 id="-error-返回的是指针"><code>___error</code> 返回的是指针</h2>
+<p>在 Darwin 上，<code>errno</code> 通过以下函数获取：</p>
+<pre><code class="language-c">int *___error(void);</code></pre>
+<p>必须解引用返回的指针，而不能直接将 <code>x0</code> 当作错误码返回：</p>
+<pre><code class="language-asm">_cb_errno:
+    stp     x29, x30, [sp, #-16]!
+    bl      ___error
+    ldr     w0, [x0]
+    ldp     x29, x30, [sp], #16
+    ret</code></pre>
+<h2 id="外部导入的数据符号必须经由-got-加载">外部导入的数据符号必须经由 GOT 加载</h2>
+<p><code>adrp</code>/<code>add</code> 只能寻址当前镜像内部定义的符号。引用外部动态库中的数据符号必须通过 GOT 加载：</p>
+<pre><code class="language-asm">    adrp    x21, __NSConcreteGlobalBlock@GOTPAGE
+    ldr     x21, [x21, __NSConcreteGlobalBlock@GOTPAGEOFF]</code></pre>
+<p>注意双下划线前缀：C 符号 <code>_NSConcreteGlobalBlock</code> 在 Mach-O 中的符号名为 <code>__NSConcreteGlobalBlock</code>。</p>
+<h2 id="指针表必须放在-data-const">指针表必须放在 <code>__DATA,__const</code></h2>
+<p>将包含地址的表放在 <code>__TEXT,__const</code> 中会在链接阶段报错 <code>Found illegal text-relocations</code>，因为 dyld 无法对只读代码页执行重定位：</p>
+<pre><code class="language-asm">.section __DATA,__const
+L_state_tab:
+    .quad L_s_idle
+    .quad L_s_running</code></pre>
+<p>字符串字面量本身可以继续保留在 <code>__TEXT,__const</code>。</p>
+<h2 id="不要使用-equ-定义字符串常量">不要使用 <code>.equ</code> 定义字符串常量</h2>
+<p>写成 <code>.equ CAPY_DIR, ".capybara"</code> 会导致 Apple 集成汇编器在每个目标文件中生成绝对符号，触发 <code>ld: warning: '...o' has malformed LC_DYSYMTAB</code>。<code>.equ</code> 只用于数值常量，字符串常量应放在 <code>.s</code> 文件的标号下。</p>
+<h2 id="手工构造静态-objective-c-全局-block">手工构造静态 Objective-C 全局 Block</h2>
+<p>Objective-C block 的 ABI 布局：</p>
+<pre><code class="language-text">struct Block_layout        isa @0, flags @8, reserved @12, invoke @16,
+                           descriptor @24                       (32 字节)
+struct Block_descriptor    reserved @0, size @8, copy @16, dispose @24</code></pre>
+<p>将 <code>flags</code> 设为 <code>BLOCK_IS_GLOBAL</code>（<code>0x10000000</code>）后，<code>_Block_copy</code> 会原样返回 block 指针而不复制，从而允许在 <code>.bss</code> 中静态存放 block，无需堆分配及 copy/dispose 辅助函数。</p>
+<p>对于 <code>connectToPort:</code> 完成回调，capybara 在连续数组 <code>_capy_blocks</code> 中为每个代理槽位分配一个 32 字节的 block，并在回调中通过 block 自身地址（<code>x0</code>）反推出槽位编号：</p>
+<pre><code class="language-asm">    adrp    x9, _capy_blocks@PAGE
+    add     x9, x9, _capy_blocks@PAGEOFF
+    sub     x10, x0, x9
+    lsr     x19, x10, #5        // 槽位索引 = (block_ptr - base) / 32</code></pre>
+<h2 id="类方法接收者必须经过-objc-getclass">类方法接收者必须经过 <code>objc_getClass</code></h2>
+<p><code>objc_msgSend</code> 会将接收者（<code>x0</code>）的第一个字作为 <code>isa</code> 指针解引用。直接把 <code>"VZVirtualMachine"</code> 这样的 C 字符串传给 <code>objc_msgSend</code> 会在 <code>objc_msgSend</code> 内崩溃。调用类方法前必须先通过 <code>objc_getClass</code> 获取类对象（封装在 <code>src/vmm/objc.s</code> 的 <code>capy_cls_msg0</code> 中）。</p>
+<h2 id="darwin-与-linux-结构体及系统调用差异">Darwin 与 Linux 结构体及系统调用差异</h2>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>Darwin（arm64）</th><th>Linux（aarch64）</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> @0、<code>sun_family</code> @1、<code>sun_path</code> @2</td><td><code>sun_family</code> @0、<code>sun_path</code> @2</td></tr><tr><td><code>bind</code> 地址长度</td><td><code>2 + strlen(path) + 1</code></td><td><code>2 + strlen(path) + 1</code></td></tr><tr><td><code>struct kevent</code></td><td>64 字节（<code>ext[4]</code> 位于偏移 32）</td><td>不适用</td></tr><tr><td>系统调用约定</td><td><code>svc #0x80</code>（经 <code>libSystem</code> 调用）</td><td><code>svc #0</code>，系统调用号放 <code>x8</code></td></tr><tr><td>创建目录</td><td><code>mkdir</code></td><td><code>mkdirat</code>（系统调用号 34，无 <code>mkdir</code>）</td></tr></tbody></table></div>
+<p>在 Darwin 上，<code>sun_len</code> 表示整个套接字地址结构的字节长度。</p>
+<h2 id="被调用者保存寄存器与栈对齐">被调用者保存寄存器与栈对齐</h2>
+<ul><li><code>x19</code>–<code>x28</code> 与 <code>d8</code>–<code>d15</code> 为被调用者保存寄存器，<code>x0</code>–<code>x18</code> 为调用者保存寄存器。任何跨 <code>bl</code> 使用 <code>x19</code>–<code>x28</code> 的函数都必须先保存再恢复。</li><li>每次执行 <code>bl</code> 时，<code>sp</code> 必须保持 16 字节对齐。</li></ul>
+<h2 id="linux-arm64-访客机细节guestinits">Linux ARM64 访客机细节（<code>guest/init.s</code>）</h2>
+<ul><li>使用通用的 <code>asm-generic/unistd.h</code> 系统调用号（<code>read</code> 63、<code>write</code> 64、<code>mount</code> 40、<code>socket</code> 198、<code>clone</code> 220）。</li><li>仅带 <code>SIGCHLD</code> 且不带 <code>CLONE_VM</code> 的 <code>clone</code> 等价于 <code>fork()</code>；父子进程通过返回值区分（子进程为 <code>0</code>）。</li><li><code>struct sockaddr_vm</code>：<code>family</code>（<code>u16</code> @0）、<code>reserved1</code>（<code>u16</code> @2）、<code>port</code>（<code>u32</code> @4）、<code>cid</code>（<code>u32</code> @8）；端口字段按网络字节序存储（写入前执行 <code>rev</code>）。</li><li>中继子进程退出时必须调用 <code>exit</code>（93）而非 <code>exit_group</code>（94），避免结束中继时连带终止 PID 1。</li></ul>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="benchmarks.html"><span>上一页</span><strong>性能数据</strong></a><a class="pager-link next" href="contributing.html"><span>下一页</span><strong>贡献指南</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#可变参数必须通过栈传递darwin">可变参数必须通过栈传递（Darwin）</a></li><li class="toc-l2"><a href="#-error-返回的是指针">___error 返回的是指针</a></li><li class="toc-l2"><a href="#外部导入的数据符号必须经由-got-加载">外部导入的数据符号必须经由 GOT 加载</a></li><li class="toc-l2"><a href="#指针表必须放在-data-const">指针表必须放在 __DATA,__const</a></li><li class="toc-l2"><a href="#不要使用-equ-定义字符串常量">不要使用 .equ 定义字符串常量</a></li><li class="toc-l2"><a href="#手工构造静态-objective-c-全局-block">手工构造静态 Objective-C 全局 Block</a></li><li class="toc-l2"><a href="#类方法接收者必须经过-objc-getclass">类方法接收者必须经过 objc_getClass</a></li><li class="toc-l2"><a href="#darwin-与-linux-结构体及系统调用差异">Darwin 与 Linux 结构体及系统调用差异</a></li><li class="toc-l2"><a href="#被调用者保存寄存器与栈对齐">被调用者保存寄存器与栈对齐</a></li><li class="toc-l2"><a href="#linux-arm64-访客机细节guestinits">Linux ARM64 访客机细节（guest/init.s）</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.2.3 · MIT</span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

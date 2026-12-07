@@ -6,11 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Building — capybara</title>
-<meta name="description" content="Building · the Docker daemon, but in assembly">
+<title>Building & Releasing — capybara</title>
+<meta name="description" content="Building & Releasing · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="building.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/building.html">
 <script>
 (function () {
   try {
@@ -42,7 +43,7 @@
       <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/building.html" hreflang="zh-CN">中文</a></div>
       <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -57,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html" class="active" aria-current="page">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html" class="active" aria-current="page">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -93,83 +99,78 @@
   <main id="content">
     <div class="content-grid">
       <article class="prose">
-<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
-<h1 id="building">Building</h1>
-<h2 id="requirements">Requirements</h2>
-<ul><li>macOS on Apple Silicon, 13 or newer (Virtualization.framework and <code>VZVirtualMachine socketDevices</code>)</li><li>Command line tools: <code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code></li><li><code>python3</code> with Pillow, only for <code>make shots</code></li></ul>
-<p>No package manager, no Swift toolchain, no Rust. <code>make</code> is the whole build system: 24 assembly files and two link steps, one per binary.</p>
-<pre><code>make            # build/capybara and build/capybara-mcp
-make host       # just the CLI and the daemon
-make mcp        # just the MCP server
-make sign       # ad-hoc sign with the virtualization entitlement
-make test       # the suite
-make mcp-test   # a scripted MCP session, checked as JSON
-make shots      # regenerate docs/images from the binary's own output
-make site       # markdown -&gt; docs/*.html and docs/assets/style.css
-make site-check # fail if the committed HTML is stale
-make guest-obj  # guest/init.s -&gt; ELF arm64 relocatable object
-make guest      # same, linked; needs ld.lld, skipped with a note otherwise
-make install    # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
-<h2 id="what-the-linker-needs">What the linker needs</h2>
-<div class="table-wrap"><table><thead><tr><th>Symbol</th><th>From</th><th>Why</th></tr></thead><tbody><tr><td><code>_objc_msgSend</code>, <code>_sel_registerName</code></td><td><code>libobjc</code></td><td>all framework calls</td></tr><tr><td><code>_NSSetUncaughtExceptionHandler</code></td><td>Foundation</td><td>exception diagnostics</td></tr><tr><td><code>_dispatch_queue_create</code></td><td>libSystem (libdispatch)</td><td>the VM's serial queue</td></tr><tr><td><code>__NSConcreteGlobalBlock</code></td><td><code>libsystem_blocks</code></td><td>isa for the static blocks</td></tr><tr><td><code>VZ*</code> classes</td><td>Virtualization.framework</td><td>the VM itself</td></tr></tbody></table></div>
-<p><code>__NSConcreteGlobalBlock</code> is imported data, so it is loaded through the GOT (<code>@GOTPAGE</code> / <code>@GOTPAGEOFF</code>), not with <code>adrp</code>/<code>add</code>. <code>adrp</code> cannot reach a symbol in another dylib's data segment and the linker says so, unhelpfully, as <code>target does not have address</code>.</p>
-<h2 id="signing-and-the-entitlement">Signing and the entitlement</h2>
-<p>Virtualization.framework refuses to hand out a VM to any process without</p>
-<pre><code>com.apple.security.virtualization</code></pre>
-<p>sandboxed or not. <code>capybara.entitlements</code> carries it and <code>make sign</code> applies it ad hoc:</p>
-<pre><code>codesign --force --sign - --entitlements capybara.entitlements build/capybara</code></pre>
-<p>Without it the configuration still builds and still passes <code>validateWithError:</code>; the call comes back with</p>
-<pre><code>The process doesn't have the "com.apple.security.virtualization" entitlement.</code></pre>
-<p>which is a surprisingly late place for that check to live, and the reason it is documented here rather than left to be discovered.</p>
-<p>Re-signing is required after every rebuild: linking rewrites the binary and drops the signature.</p>
-<p>The linked binary is 118 KiB; the ad-hoc signature adds 19 KiB of code directory and per-page hashes, for 137 KiB on disk.</p>
-<h2 id="kernel-image">Kernel image</h2>
-<p><code>start</code> wants an arm64 Linux kernel at <code>$HOME/.capybara/vmlinuz</code> or wherever <code>--kernel</code> points. It is fetched from the release on the first run, so a normal install does not have to care; the check below runs before forking on whatever file ended up there. The first 64 bytes are checked before forking:</p>
-<div class="table-wrap"><table><thead><tr><th>Magic</th><th>Accept</th></tr></thead><tbody><tr><td><code>1f 8b</code></td><td>gzip compressed kernel</td></tr><tr><td><code>MZ</code></td><td>EFI stub kernel</td></tr><tr><td><code>41 52 4d 64</code> at offset 0x38</td><td>arm64 <code>Image</code> header</td></tr></tbody></table></div>
-<p>Anything else is refused with the path and what was expected. This check exists because <code>VZLinuxBootLoader</code> raises an Objective-C exception for a file it cannot parse rather than returning an error, and an uncaught raise kills the daemon with nothing in the log.</p>
-<p><code>--initrd</code> is fetched the same way. It is optional for the kernel, but a guest without one has no <code>/init</code> to run: <code>start</code> says so before forking, and the guest boots a kernel and panics.</p>
-<h2 id="guest-build">Guest build</h2>
-<p><code>guest/init.s</code> targets <code>aarch64-unknown-linux-gnu</code> and assembles with the same clang:</p>
-<pre><code>make guest-obj     # build/guest/init.o, ELF 64-bit LSB relocatable ARM aarch64</code></pre>
-<p>Linking it needs an ELF linker. Apple ships <code>ld64</code>, which cannot, so <code>make guest</code> looks for <code>ld.lld</code> on <code>PATH</code> and skips with a note if it is not there. With lld installed it produces a static <code>-nostdlib -e _start</code> binary.</p>
-<p>Packaging is <code>tools/mkinitramfs.py</code>: it writes the newc archive itself and gzips it, so the guest image is built on the same machine as the host binary with no container involved. The layout the init expects:</p>
-<pre><code>/init            the linked guest binary
-/mods            kernel modules it loads: vsock, virtio-net, failover
-/proc /sys /dev  empty directories, mounted at boot
-/mnt/host        virtiofs mountpoint for the host share
-/rootfs          distro rootfs; the init chroots here and runs /etc/capybara-boot.sh</code></pre>
-<pre><code>tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
+
+<h1 id="building-releasing">Building &amp; Releasing</h1>
+<h2 id="build-requirements">Build Requirements</h2>
+<ul><li>Apple Silicon Mac running macOS 13 or newer</li><li>Xcode Command Line Tools (<code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code>)</li><li>Optional: <code>ld.lld</code> (only for linking <code>guest/init.s</code> into an ELF binary via <code>make guest</code>)</li><li>Optional: Python 3 (for <code>make site</code>, <code>make site-check</code>, <code>make mcp-test</code>, <code>tools/mkinitramfs.py</code>) and Pillow (for <code>make shots</code>)</li></ul>
+<p>The build uses <code>make</code> directly with no external package managers: 23 host assembly files (<code>src/*/*.s</code> excluding <code>src/mcp/</code>), 3 MCP server assembly files (<code>src/mcp/*.s</code>), and 1 guest init file (<code>guest/init.s</code>).</p>
+<h2 id="make-targets">Make Targets</h2>
+<pre><code class="language-text">make            # build build/capybara and build/capybara-mcp
+make host       # build build/capybara only
+make mcp        # build build/capybara-mcp only
+make sign       # ad-hoc sign build/capybara with virtualization entitlement
+make test       # run unit (36) and integration (48) checks
+make mcp-test   # run scripted JSON-RPC tests for capybara-mcp
+make qa         # run tests plus size, memory, startup, and throughput report
+make guest-obj  # assemble guest/init.s to ELF arm64 object (build/guest/init.o)
+make guest      # link static guest ELF init (requires ld.lld on PATH)
+make site       # generate docs/*.html, docs/zh/*.html, and docs/assets/style.css
+make site-check # verify committed HTML matches markdown sources and has no broken links
+make shots      # regenerate docs/captures/*.txt and docs/images/*.png
+make dist       # package build/dist/capybara-&lt;version&gt;-arm64.tar.gz and SHA256SUMS
+make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bin</code></pre>
+<h2 id="linked-frameworks-and-symbols">Linked Frameworks and Symbols</h2>
+<div class="table-wrap"><table><thead><tr><th>Symbol(s)</th><th>Library / Framework</th><th>Purpose</th></tr></thead><tbody><tr><td><code>_objc_msgSend</code>, <code>_sel_registerName</code></td><td><code>libobjc</code></td><td>Calling <code>Virtualization.framework</code> and Foundation methods</td></tr><tr><td><code>_NSSetUncaughtExceptionHandler</code></td><td><code>Foundation</code></td><td>Logging uncaught Objective-C exceptions</td></tr><tr><td><code>_dispatch_queue_create</code></td><td><code>libSystem</code> (<code>libdispatch</code>)</td><td>Serial VM dispatch queue</td></tr><tr><td><code>__NSConcreteGlobalBlock</code></td><td><code>libsystem_blocks</code></td><td><code>isa</code> pointer for static global Objective-C blocks</td></tr><tr><td><code>VZ*</code> classes</td><td><code>Virtualization.framework</code></td><td>VM configuration and lifecycle</td></tr></tbody></table></div>
+<p><code>__NSConcreteGlobalBlock</code> is imported data from another dylib and must be loaded via <code>@GOTPAGE</code> / <code>@GOTPAGEOFF</code> rather than <code>adrp</code>/<code>add</code> (see <a href="abi-notes.html#imported-data-needs-the-got">ARM64 ABI Notes</a>).</p>
+<p><code>capybara-mcp</code> links only <code>CoreFoundation</code> (required by <code>src/sys/i18n.s</code> for system locale detection) and does not link <code>Virtualization.framework</code>.</p>
+<h2 id="signing-and-virtualization-entitlement">Signing and Virtualization Entitlement</h2>
+<p><code>Virtualization.framework</code> requires the <code>com.apple.security.virtualization</code> entitlement on every process that starts a VM, whether sandboxed or not. <code>make sign</code> applies <code>capybara.entitlements</code> with an ad-hoc signature:</p>
+<pre><code class="language-sh">codesign --force --sign - --entitlements capybara.entitlements build/capybara</code></pre>
+<p>Without signing, VM configuration passes <code>validateWithError:</code> but VM startup fails with:</p>
+<pre><code class="language-text">The process doesn't have the "com.apple.security.virtualization" entitlement.</code></pre>
+<p>Re-run <code>make sign</code> after every rebuild, as linking removes the previous signature. The unsigned binary is 118 KiB; the ad-hoc code signature adds ~19 KiB (137 KiB total).</p>
+<h2 id="kernel-image">Kernel Image</h2>
+<p><code>capybara start</code> looks for an arm64 Linux kernel at <code>~/.capybara/vmlinuz</code> (or the <code>--kernel</code> path). On first run without <code>--kernel</code>, it downloads the release kernel and initramfs automatically.</p>
+<p>Before forking the daemon, <code>capybara start</code> inspects the first 64 bytes of the kernel file:</p>
+<div class="table-wrap"><table><thead><tr><th>Magic bytes</th><th>Format</th></tr></thead><tbody><tr><td><code>1f 8b</code></td><td>Gzip-compressed kernel</td></tr><tr><td><code>MZ</code></td><td>EFI-stub kernel</td></tr><tr><td><code>41 52 4d 64</code> at offset <code>0x38</code></td><td>Raw arm64 <code>Image</code> header</td></tr></tbody></table></div>
+<p>Files failing this check are rejected before <code>VZLinuxBootLoader</code> is called (which would otherwise raise an Objective-C exception). Note that EFI-stub PE kernels (<code>MZ</code>) pass the magic check but are rejected by <code>VZLinuxBootLoader</code> with <code>VZErrorDomain Code=1</code>; use a raw arm64 <code>Image</code>.</p>
+<h2 id="guest-initramfs-build">Guest Initramfs Build</h2>
+<p><code>guest/init.s</code> targets <code>aarch64-unknown-linux-gnu</code>:</p>
+<pre><code class="language-sh">make guest-obj   # outputs build/guest/init.o (ELF 64-bit LSB relocatable, aarch64)
+make guest       # links static -nostdlib -e _start build/guest/init (requires ld.lld)</code></pre>
+<p><code>tools/mkinitramfs.py</code> builds a gzipped <code>newc</code> cpio archive directly on macOS without requiring a container:</p>
+<pre><code class="language-sh">tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
     --dirs /proc /sys /dev /mnt/host mods \
     --file build/guest/init:/init \
     --tree &lt;distro-rootfs&gt;:/rootfs \
     --tree &lt;modules&gt;:/mods</code></pre>
-<p>Two details that cost an afternoon each if they are wrong:</p>
-<ul><li><code>/mods</code> has to match the kernel exactly. A raw <code>Image</code> from a newer <code>linux-image-*</code> package accepts the file and then refuses the load on vermagic, and from the console that looks like a kernel with no vsock at all: the guest keeps <code>lo</code> and the relay never listens.</li><li>the archive needs a <code>mods</code> directory entry, not just <code>mods/foo.ko</code>. Without the parent name the kernel cannot create the file, and the init prints <code>EE7</code> — <code>E</code> plus its openat sentinel, 999 &amp; 0xff. Give <code>--dirs</code> the name as well.</li></ul>
-<h2 id="documentation-site">Documentation site</h2>
-<p><code>docs/index.html</code> and the pages beside it are generated from the markdown by <code>tools/build_site.py</code> and committed, so the site is readable straight out of a clone and GitHub Pages can serve it from <code>/docs</code> with no action beyond picking that folder. <code>docs/.nojekyll</code> stops Jekyll from touching the assets.</p>
-<p>The generator is deliberately small and dependency-free: it understands the markdown this repository uses and nothing else. The page shell (sticky header, grouped sidebar, on-this-page rail, theme toggle, copy buttons, language switch) is <code>tools/site.css</code> plus the inline script in <code>build_site.py</code>; there is no framework and no bundle. Two details that matter:</p>
-<ul><li>every build verifies that each relative <code>href</code> and <code>src</code> resolves on disk, so a renamed page fails the build instead of shipping a 404;</li><li><code>make site-check</code> compares the committed HTML against what would be generated and fails on drift, which is the check worth running in CI.</li></ul>
-<p>Edit the markdown, not the HTML. The HTML is an output.</p>
-<h2 id="continuous-integration">Continuous integration</h2>
-<p><code>.github/workflows/ci.yml</code> runs three jobs, split by what they actually need.</p>
-<div class="table-wrap"><table><thead><tr><th>Job</th><th>Runner</th><th>What it does</th></tr></thead><tbody><tr><td><code>changes</code></td><td><code>ubuntu-latest</code></td><td>decides whether anything other than markdown changed, so a docs-only commit does not queue a scarce Mac</td></tr><tr><td><code>docs</code></td><td><code>ubuntu-latest</code></td><td><code>make site-check</code>: generated pages are current, every relative link resolves, every workflow file parses</td></tr><tr><td><code>build</code></td><td>arm64 macOS</td><td>builds, signs, assembles the guest objects, runs the suite, packages</td></tr></tbody></table></div>
-<p>The <code>docs</code> job needs nothing but python3, so it answers in seconds and catches the cheap mistakes — a stale generated page, a link to a page that moved. <code>make site-check</code> verifies links as well as freshness; <code>make site</code> refuses to leave a page with a <code>href</code> or <code>src</code> that does not resolve.</p>
-<h3 id="runner-labels">Runner labels</h3>
-<p>The build job needs Apple Silicon, and the label is indirect:</p>
-<pre><code>runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}</code></pre>
-<p><code>macos-14</code> is deliberately not the default. On organisations without access to that image the job is cancelled about a second after it starts, before any step runs, with a single annotation:</p>
-<pre><code>The configuration 'macos-14-arm64-us-default' is not supported</code></pre>
-<p><code>ubuntu-latest</code> in the same workflow run was unaffected, so this is a macOS arm64 entitlement, not a repository setting. <code>macos-15</code> and <code>macos-13</code> queue normally instead of being rejected.</p>
-<p>To point the job at a self-hosted Mac — which is the cheapest way to get real arm64 capacity — register it under <em>Settings → Actions → Runners</em> and set:</p>
-<pre><code>gh variable set CAPYBARA_MACOS_RUNNER --body self-hosted</code></pre>
-<h3 id="what-ci-cannot-check">What CI cannot check</h3>
-<p>Only an Apple Silicon machine can execute the arm64 binary. A job on <code>macos-13</code> (x86_64) can still cross-compile and package — <code>clang -arch arm64</code> works there — but <code>make test</code> cannot run, so the suite is only executed where it can mean something. Everything else in the pipeline works anywhere.</p>
-<h2 id="troubleshooting">Troubleshooting</h2>
-<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Cause</th></tr></thead><tbody><tr><td><code>daemon did not come up</code></td><td>read <code>$HOME/.capybara/capybara.log</code></td></tr><tr><td><code>not entitled</code> in the log</td><td>binary was rebuilt without <code>make sign</code></td></tr><tr><td><code>no kernel image at ...</code></td><td><code>--kernel</code> path wrong, or the file is not a kernel</td></tr><tr><td><code>daemon is not running</code> on <code>status</code></td><td>no daemon, or it died; check the pid file</td></tr><tr><td><code>status</code> says <code>failed</code></td><td>VM refused; the reason is the last line of the log</td></tr><tr><td>docker waits ~15 s then works</td><td>normal: the proxy is waiting for the guest engine</td></tr><tr><td>docker waits, then EOF after 90 s</td><td>the guest never wrote <code>engine-ready</code>; the log has no <code>engine ready</code> line</td></tr><tr><td><code>status</code> says <code>stopping</code></td><td>a previous <code>stop</code> is still waiting for the guest to exit; a following <code>start</code> waits it out</td></tr></tbody></table></div>
-<p>The log is append-only and survives restarts, so the interesting failure is usually not the last line but the first one after the timestamp of the <code>start</code> you care about.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="mcp.html"><span>Previous</span><strong>MCP server</strong></a><a class="pager-link next" href="benchmarks.html"><span>Next</span><strong>Measurements</strong></a></nav>
+<p>Expected initramfs layout:</p>
+<pre><code class="language-text">/init            statically linked guest/init.s binary (PID 1)
+/mods            kernel modules matching the exact kernel vermagic (vsock, virtio-net, failover)
+/proc /sys /dev  empty mountpoints
+/mnt/host        VirtioFS mountpoint for capyfs
+/rootfs          Alpine rootfs containing /etc/capybara-boot.sh</code></pre>
+<p>Two packaging requirements:</p>
+<ul><li>Kernel modules under <code>/mods</code> must match the exact <code>vermagic</code> of the booted kernel; otherwise <code>finit_module</code> rejects <code>vsock</code> and <code>virtio-net</code> and the guest relay cannot start.</li><li>Include <code>mods</code> in <code>--dirs</code> so the parent directory entry exists in the cpio archive before <code>mods/*.ko</code> entries.</li></ul>
+<h2 id="documentation-site">Documentation Site</h2>
+<p>The HTML pages under <code>docs/</code> and <code>docs/zh/</code> are generated from the repository markdown files by <code>tools/build_site.py</code> and committed to Git so GitHub Pages can serve <code>/docs</code> directly (<code>docs/.nojekyll</code> disables Jekyll processing).</p>
+<p>Edit the markdown source files only, then regenerate and verify:</p>
+<pre><code class="language-sh">make site
+make site-check</code></pre>
+<p><code>build_site.py</code> verifies that every relative <code>href</code> and <code>src</code> resolves on disk, and <code>make site-check</code> fails if committed HTML diverges from markdown sources.</p>
+<h2 id="continuous-integration">Continuous Integration</h2>
+<p><code>.github/workflows/ci.yml</code> defines three jobs:</p>
+<div class="table-wrap"><table><thead><tr><th>Job</th><th>Runner</th><th>Purpose</th></tr></thead><tbody><tr><td><code>changes</code></td><td><code>ubuntu-latest</code></td><td>Detects whether non-documentation files changed so docs-only commits skip macOS runners.</td></tr><tr><td><code>docs</code></td><td><code>ubuntu-latest</code></td><td>Runs <code>make site-check</code> and validates YAML syntax for <code>.github/workflows/*.yml</code>.</td></tr><tr><td><code>build</code></td><td>`${{ vars.CAPYBARA_MACOS_RUNNER \</td><td>\</td><td>'macos-15' }}`</td><td>Builds <code>capybara</code> and <code>capybara-mcp</code>, signs, assembles <code>guest/init.s</code>, runs <code>make test</code> and <code>make mcp-test</code>, and packages <code>make dist</code>.</td></tr></tbody></table></div>
+<p>To use a self-hosted Apple Silicon runner instead of <code>macos-15</code>, register the runner in GitHub repository settings and set the repository variable:</p>
+<pre><code class="language-sh">gh variable set CAPYBARA_MACOS_RUNNER --body self-hosted</code></pre>
+<h2 id="cutting-a-release">Cutting a Release</h2>
+<ol><li>Update <code>L_version</code> in <code>src/cli/main.s</code> to the target version (for example <code>capybara 0.2.3\n</code>).</li><li>Run <code>make test</code>, <code>make mcp-test</code>, and <code>make site-check</code>.</li><li>Tag and push:</li></ol>
+<pre><code class="language-sh">   git tag -a v0.2.3 -m v0.2.3
+   git push origin v0.2.3</code></pre>
+<ol><li>The release workflow (<code>.github/workflows/release.yml</code>) builds and signs on arm64 macOS, verifies that the Git tag matches <code>L_version</code>, runs the test suite, publishes <code>capybara-&lt;version&gt;-arm64.tar.gz</code> and <code>SHA256SUMS</code> to GitHub Releases, and prints the source-archive SHA-256 in the job summary.</li><li>Update <code>url</code> and <code>sha256</code> in <code>packaging/homebrew/capybara.rb</code> and copy it to <code>NezhaCyber/homebrew-tap</code> (<code>Formula/capybara.rb</code>).</li></ol>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="mcp.html"><span>Previous</span><strong>MCP Server</strong></a><a class="pager-link next" href="testing.html"><span>Next</span><strong>Testing</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#requirements">Requirements</a></li><li class="toc-l2"><a href="#what-the-linker-needs">What the linker needs</a></li><li class="toc-l2"><a href="#signing-and-the-entitlement">Signing and the entitlement</a></li><li class="toc-l2"><a href="#kernel-image">Kernel image</a></li><li class="toc-l2"><a href="#guest-build">Guest build</a></li><li class="toc-l2"><a href="#documentation-site">Documentation site</a></li><li class="toc-l2"><a href="#continuous-integration">Continuous integration</a></li><li class="toc-l3"><a href="#runner-labels">Runner labels</a></li><li class="toc-l3"><a href="#what-ci-cannot-check">What CI cannot check</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#build-requirements">Build Requirements</a></li><li class="toc-l2"><a href="#make-targets">Make Targets</a></li><li class="toc-l2"><a href="#linked-frameworks-and-symbols">Linked Frameworks and Symbols</a></li><li class="toc-l2"><a href="#signing-and-virtualization-entitlement">Signing and Virtualization Entitlement</a></li><li class="toc-l2"><a href="#kernel-image">Kernel Image</a></li><li class="toc-l2"><a href="#guest-initramfs-build">Guest Initramfs Build</a></li><li class="toc-l2"><a href="#documentation-site">Documentation Site</a></li><li class="toc-l2"><a href="#continuous-integration">Continuous Integration</a></li><li class="toc-l2"><a href="#cutting-a-release">Cutting a Release</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

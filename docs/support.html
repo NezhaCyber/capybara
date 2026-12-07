@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Support — capybara</title>
-<meta name="description" content="Support · the Docker daemon, but in assembly">
+<meta name="description" content="Support · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="support.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html" class="active" aria-current="page">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,31 +101,28 @@
       <article class="prose">
 
 <h1 id="support">Support</h1>
-<p>Where to ask, and what to include. Read this before opening anything.</p>
-<h2 id="pick-the-right-door">Pick the right door</h2>
-<div class="table-wrap"><table><thead><tr><th>You want</th><th>Go here</th></tr></thead><tbody><tr><td>to know if something is broken</td><td><a href="https://github.com/NezhaCyber/capybara/discussions">Discussions</a></td></tr><tr><td>to report a reproducible bug</td><td><a href="../issues/new?template=bug_report.yml">new issue</a></td></tr><tr><td>to propose a change</td><td><a href="../issues/new?template=feature_request.yml">new issue</a></td></tr><tr><td>to report a vulnerability</td><td><a href="security.html">private advisory</a> — never a public issue</td></tr><tr><td>to contribute code</td><td><a href="contributing.html">CONTRIBUTING.md</a></td></tr></tbody></table></div>
-<p>Discussions has to be enabled on the repository for that link to work. If it is not, use an issue and it will be moved.</p>
-<h2 id="before-you-ask">Before you ask</h2>
-<p>Three commands answer most questions:</p>
+<h2 id="where-to-go">Where to Go</h2>
+<div class="table-wrap"><table><thead><tr><th>Goal</th><th>Channel</th></tr></thead><tbody><tr><td>General questions</td><td><a href="https://github.com/NezhaCyber/capybara/discussions">GitHub Discussions</a></td></tr><tr><td>Reproducible bug reports</td><td><a href="https://github.com/NezhaCyber/capybara/issues/new?template=bug_report.yml">Bug report issue</a></td></tr><tr><td>Feature proposals</td><td><a href="https://github.com/NezhaCyber/capybara/issues/new?template=feature_request.yml">Feature request issue</a></td></tr><tr><td>Security vulnerabilities</td><td><a href="security.html">Private security advisory</a></td></tr><tr><td>Code contributions</td><td><a href="contributing.html">CONTRIBUTING.md</a></td></tr></tbody></table></div>
+<p>If GitHub Discussions is unavailable on the repository, open an issue instead.</p>
+<h2 id="before-opening-an-issue">Before Opening an Issue</h2>
+<p>Check <a href="troubleshooting.html">Troubleshooting</a> first, and run:</p>
 <pre><code class="language-sh">capybara version
+capybara doctor
 capybara selftest
 tail -40 ~/.capybara/capybara.log</code></pre>
-<p><code>selftest</code> exercises the proxy without a guest, so a failure there is a different bug from a failure that only appears after the VM boots. Say which one you have.</p>
-<h2 id="what-to-include">What to include</h2>
-<ul><li><code>capybara version</code></li><li><code>sw_vers -productVersion</code> and <code>uname -m</code></li><li>how you installed it: Homebrew, release tarball, or source</li><li>the exact command and the output, pasted</li><li><code>~/.capybara/capybara.log</code> if the daemon was involved</li></ul>
-<h2 id="what-support-looks-like">What support looks like</h2>
-<p>This is a small project with no support contract. Realistically:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>issue triage</td><td>when someone is free, usually within a week</td></tr><tr><td>questions</td><td>best effort; another user may answer first</td></tr><tr><td>security</td><td>see <a href="security.html">SECURITY.md</a> for the timelines</td></tr><tr><td>commercial support</td><td>none exists</td></tr></tbody></table></div>
-<p>If nobody answers, it is usually one of: the report did not include enough to reproduce, the question is answered in the docs, or the topic is out of scope (Linux, Windows, Termux — see <a href="platforms.html">Platforms</a>).</p>
-<h2 id="supported-versions">Supported versions</h2>
-<p>Only the latest release gets fixes and answers. If you are on something older, reproduce on the current version before filing.</p>
-<h2 id="what-is-not-supported-here">What is not supported here</h2>
-<ul><li>Docker or containerd bugs — those belong upstream, though tell us if capybara makes them reachable</li><li>the Linux kernel or initramfs you supply</li><li>macOS itself, Virtualization.framework, or third-party tools</li><li>Linux, Windows and Termux hosts — <a href="platforms.html">Platforms</a> explains why and what it would take</li></ul>
+<p><code>capybara selftest</code> exercises the host proxy without starting a VM, which helps separate host proxy failures from guest VM or <code>dockerd</code> failures.</p>
+<h2 id="information-to-include">Information to Include</h2>
+<ul><li><code>capybara version</code></li><li><code>sw_vers -productVersion</code> and <code>uname -m</code></li><li>Installation method (Homebrew, release tarball, or source build)</li><li>Exact command(s) run and full output</li><li>Relevant lines from <code>~/.capybara/capybara.log</code> (and <code>~/.capybara/dockerd.log</code> if engine startup failed)</li></ul>
+<h2 id="support-scope">Support Scope</h2>
+<p>This is a community-maintained open-source project without commercial SLAs. Issues are triaged on a best-effort basis, typically within a week.</p>
+<p>Only the latest release is actively supported; please verify that an issue reproduces on the current version before filing.</p>
+<h3 id="outside-support-scope">Outside Support Scope</h3>
+<ul><li>Bugs inside Docker (<code>dockerd</code>), <code>containerd</code>, or <code>runc</code> (report upstream unless triggered specifically by capybara)</li><li>Custom Linux kernels or initramfs archives supplied via <code>--kernel</code> / <code>--initrd</code></li><li>macOS, <code>Virtualization.framework</code>, or third-party tooling issues</li><li>Running the host daemon on Linux, Windows, or Termux (see <a href="platforms.html">Platforms</a>)</li></ul>
 <h2 id="中文">中文</h2>
 <p><a href="zh/support.html">SUPPORT.zh-CN.md</a></p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="security.html"><span>Previous</span><strong>Security</strong></a></nav>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="contributing.html"><span>Previous</span><strong>Contributing</strong></a><a class="pager-link next" href="security.html"><span>Next</span><strong>Security Policy</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#pick-the-right-door">Pick the right door</a></li><li class="toc-l2"><a href="#before-you-ask">Before you ask</a></li><li class="toc-l2"><a href="#what-to-include">What to include</a></li><li class="toc-l2"><a href="#what-support-looks-like">What support looks like</a></li><li class="toc-l2"><a href="#supported-versions">Supported versions</a></li><li class="toc-l2"><a href="#what-is-not-supported-here">What is not supported here</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#where-to-go">Where to Go</a></li><li class="toc-l2"><a href="#before-opening-an-issue">Before Opening an Issue</a></li><li class="toc-l2"><a href="#information-to-include">Information to Include</a></li><li class="toc-l2"><a href="#support-scope">Support Scope</a></li><li class="toc-l3"><a href="#outside-support-scope">Outside Support Scope</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

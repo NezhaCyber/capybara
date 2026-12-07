@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>Docker 与 Compose — capybara</title>
+<meta name="description" content="Docker 与 Compose · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../compose.html">
+<link rel="alternate" hreflang="zh-CN" href="compose.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.2.3</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../compose.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
+        <div class="nav-group">
+        <span class="nav-title">开始使用</span>
+        <a href="index.html">概览</a>
+        <a href="install.html">安装</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html" class="active" aria-current="page">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
+        <a href="architecture.html">架构</a>
+        <a href="protocol.html">协议</a>
+        <a href="mcp.html">MCP 服务器</a>
+        <a href="building.html">构建与发布</a>
+        <a href="testing.html">测试</a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
+        <a href="contributing.html">贡献指南</a>
+        <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="docker-与-compose">Docker 与 Compose</h1>
+<p>capybara 通过 <code>~/.capybara/docker.sock</code> 提供标准的 Docker 守护进程接口，底层由 Linux arm64 访客机中的 <code>dockerd</code> 执行。启动后可直接使用常规的 <code>docker</code> 与 <code>docker compose</code> 工作流。</p>
+<h2 id="常规工作流">常规工作流</h2>
+<pre><code class="language-sh">capybara start --cpus 4 --memory 8192
+cd ~/projects/my-service
+docker compose up -d --build
+docker compose logs -f</code></pre>
+<p><code>capybara start</code> 在宿主机控制套接字就绪后即返回（约 100 ms），同时切换到 <code>capybara</code> Docker 上下文，虚拟机则在后台继续完成启动。</p>
+<p>如果在 <code>start</code> 后立即运行 <code>docker</code> 命令，代理会先接受连接并等待访客机引擎就绪，而不会直接报 EOF。代理会检查 <code>~/.capybara/engine-ready</code>，每 300 ms 重试一次 vsock 连接，最长等待 90 秒（300 次）。磁盘已初始化后，访客机引擎通常在 15–20 秒内就绪。</p>
+<p>完整的启动与 <code>docker compose up -d</code> 过程可参见<a href="../video/demo.gif">演示动图</a>或<a href="../video/demo.mp4">完整 MP4 视频</a>。</p>
+<h2 id="首次运行初始化">首次运行初始化</h2>
+<p>在未指定自定义 <code>--kernel</code> / <code>--initrd</code> 的情况下，首次执行 <code>capybara start</code> 会自动完成以下步骤：</p>
+<ol><li>从对应版本的 Release 下载 <code>vmlinuz</code> 和 <code>initramfs.cpio.gz</code>（合计约 110 MiB）到 <code>~/.capybara/</code>。</li><li>创建 32 GiB 稀疏磁盘镜像 <code>~/.capybara/disk.img</code>。</li><li>启动虚拟机。访客机 PID 1（<code>guest/init.s</code>）从 <code>/mods</code> 加载 <code>vsock</code>、<code>virtio-net</code> 和 <code>failover</code> 模块，挂载 <code>/proc</code>、<code>/sys</code>、<code>/dev</code> 以及 <code>capyfs</code> 共享目录，随后 chroot 进入 Alpine 根文件系统并执行 <code>/etc/capybara-boot.sh</code>。</li><li><code>/etc/capybara-boot.sh</code> 通过 <code>VZNATNetworkDeviceAttachment</code> 获取 DHCP 地址，在首次启动时将 <code>~/.capybara/disk.img</code> 格式化为 ext4 并挂载至 <code>/var/lib/docker</code>，然后启动 <code>dockerd</code>。</li><li>待访客机内 <code>docker version</code> 正常响应后，启动脚本创建 <code>~/.capybara/engine-ready</code> 标记文件。</li></ol>
+<p>后续启动会复用已下载的访客机镜像和格式化好的磁盘。</p>
+<h2 id="请求路径与网络">请求路径与网络</h2>
+<pre><code class="language-text">docker CLI -&gt; ~/.capybara/docker.sock -&gt; kqueue 代理 -&gt; vsock:2375 -&gt; 访客机中继 -&gt; /var/run/docker.sock</code></pre>
+<p>每个接入的 Docker 客户端连接都会对应一条独立的 <code>AF_VSOCK</code>（端口 <code>2375</code>）连接，端到端保留 Docker 流复用。代理通过两个 32 KiB 环形缓冲区搬运原始字节流，不解析 HTTP 协议。</p>
+<p>访客机通过 <code>VZNATNetworkDeviceAttachment</code> 与 DHCP 获得出站网络连接，因此 <code>docker pull</code> 以及构建过程中的包管理器（如 <code>apk</code>、<code>apt</code>）可以正常访问外部镜像源。</p>
+<h2 id="端口访问">端口访问</h2>
+<p>容器发布的端口绑定在访客机网络接口上。capybara 目前不包含宿主机侧端口转发器，因此 <code>-p 8080:80</code> 需要通过访客机 IP 访问，而不是 <code>127.0.0.1:8080</code>。</p>
+<p>可在 <code>~/.capybara/capybara.log</code> 中查找访客机 IP：</p>
+<pre><code class="language-text">[guest] INFO :: guest network 192.168.64.131/24</code></pre>
+<p>在 macOS 宿主机上直接访问该地址：</p>
+<pre><code class="language-sh">docker run -d -p 18080:80 nginx:alpine
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/</code></pre>
+<h2 id="目录共享bind-mount">目录共享（Bind Mount）</h2>
+<p>虚拟机默认挂载两个 VirtioFS 共享目录：</p>
+<div class="table-wrap"><table><thead><tr><th>标签</th><th>宿主机路径</th><th>访客机挂载点</th><th>用途</th></tr></thead><tbody><tr><td><code>home</code></td><td><code>$HOME</code></td><td><code>$HOME</code>（相同绝对路径）</td><td>使 Compose 文件中基于用户目录的路径在宿主机与访客机两侧保持一致</td></tr><tr><td><code>capyfs</code></td><td><code>~/.capybara</code></td><td><code>/mnt/host</code></td><td>存放 <code>engine-ready</code>、<code>dockerd.log</code> 及宿主机与访客机的协调文件</td></tr></tbody></table></div>
+<p>目前不支持挂载 <code>$HOME</code> 之外的宿主机目录。</p>
+<h2 id="已知限制">已知限制</h2>
+<ul><li><strong>单实例</strong>：同一时间只有一个守护进程、一台虚拟机、一个 <code>dockerd</code> 和一块共享的 32 GiB 引擎磁盘。</li><li><strong>无宿主机端口转发</strong>：发布端口需通过访客机 IP 访问。</li><li><strong>仅支持 ARM64</strong>：访客机内不提供 Rosetta 或 x86_64 模拟。</li><li><strong>固定挂载目录</strong>：仅共享 <code>$HOME</code> 与 <code>~/.capybara</code>，暂不支持自定义挂载列表。</li><li><strong>仅提供 Docker 引擎</strong>：不包含 Kubernetes（<code>kubectl</code>）、<code>nerdctl</code>、<code>incus</code> 或 <code>capybara ssh</code>。</li></ul>
+<h2 id="相关文档">相关文档</h2>
+<ul><li><a href="usage.html">使用与命令行</a></li><li><a href="troubleshooting.html">故障排查</a></li><li><a href="compatibility.html">兼容性</a></li><li><a href="comparison.html">与 Colima 对比</a></li></ul>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="usage.html"><span>上一页</span><strong>使用与命令行</strong></a><a class="pager-link next" href="troubleshooting.html"><span>下一页</span><strong>故障排查</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#常规工作流">常规工作流</a></li><li class="toc-l2"><a href="#首次运行初始化">首次运行初始化</a></li><li class="toc-l2"><a href="#请求路径与网络">请求路径与网络</a></li><li class="toc-l2"><a href="#端口访问">端口访问</a></li><li class="toc-l2"><a href="#目录共享bind-mount">目录共享（Bind Mount）</a></li><li class="toc-l2"><a href="#已知限制">已知限制</a></li><li class="toc-l2"><a href="#相关文档">相关文档</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.2.3 · MIT</span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Platforms — capybara</title>
-<meta name="description" content="Platforms · the Docker daemon, but in assembly">
+<title>Platforms & Remote Access — capybara</title>
+<meta name="description" content="Platforms & Remote · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="platforms.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html" class="active" aria-current="page">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html" class="active" aria-current="page">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,51 +100,41 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="platforms">Platforms</h1>
-<p>capybara runs on macOS on Apple Silicon, and only there. This page is about why that is a backend question rather than a packaging one, and what each extra platform would actually cost.</p>
-<h2 id="support-matrix">Support matrix</h2>
-<div class="table-wrap"><table><thead><tr><th>Host</th><th>Hypervisor API</th><th>Event loop</th><th>Unix sockets</th><th>Status</th></tr></thead><tbody><tr><td>macOS arm64</td><td>Virtualization.framework</td><td>kqueue</td><td><code>AF_UNIX</code></td><td><strong>shipped</strong></td></tr><tr><td>Linux x86_64 / arm64</td><td>KVM (<code>/dev/kvm</code> ioctls)</td><td>epoll</td><td><code>AF_UNIX</code></td><td>not implemented</td></tr><tr><td>Windows 11 arm64 / x64</td><td>WHPX</td><td>IOCP or select</td><td>named pipes</td><td>not implemented</td></tr></tbody></table></div>
-<h2 id="why-linux-is-not-a-rebuild">Why Linux is not a rebuild</h2>
-<p>The host half of this program is a virtual machine monitor. On macOS the entire hypervisor is a framework you call with messages; on Linux it is an ioctl protocol you implement:</p>
-<div class="table-wrap"><table><thead><tr><th>Job</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>create a VM</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>map guest memory</td><td>a property on the configuration</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>run a vcpu</td><td>the framework's own thread</td><td><code>mmap</code> the vcpu, then <code>ioctl(KVM_RUN)</code> in a loop and decode every exit reason</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>a user-space virtio device: queue pairs, descriptors, a <code>vhost-vsock</code> or hand-rolled transport</td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>, the FUSE-over-virtio protocol, and a daemon to talk to</td></tr><tr><td>guest console</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>another virtio device</td></tr></tbody></table></div>
-<p>Everything in the right-hand column is work this repository has not done. The macOS backend is roughly 3,600 lines of assembly across <code>src/vmm</code> and <code>src/net</code>; a KVM backend is another one of those, not a recompile.</p>
-<p>Windows is the same story with WHPX and Hyper-V instead of KVM, plus a different process, socket and console model.</p>
-<blockquote><p>There is a second reason nobody should want this on Linux: Linux already runs Linux containers natively. The wrapper stack this project exists to slim down — VM, supervisor, socket forwarder — does not exist there. A daemon on Linux would be competing with <code>dockerd</code> running on the bare kernel, which is faster than anything a VM can offer.</p></blockquote>
-<h2 id="what-is-portable-today">What is portable today</h2>
-<div class="table-wrap"><table><thead><tr><th>Module</th><th>Portable</th><th>Becomes</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>, <code>src/net/ringbuf.s</code>, <code>src/cli/argv.s</code></td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/daemon/ipc.s</code> (control protocol)</td><td>yes</td><td>unchanged</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>no</td><td>epoll on Linux, IOCP on Windows</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>no</td><td><code>fork</code> on Linux, <code>CreateProcess</code> on Windows</td></tr><tr><td><code>src/vmm/*</code></td><td>no</td><td>a new backend per platform</td></tr></tbody></table></div>
-<p>The seam is written down in <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>, which lists the nine entry points a backend must provide.</p>
-<h2 id="the-realistic-path-to-apt-and-choco">The realistic path to <code>apt</code> and <code>choco</code></h2>
-<p>A package manager can only install something that runs. There are two artifacts that would make sense before a full port:</p>
-<ol><li><strong>A client.</strong> Split the CLI into a portable binary that speaks the control protocol to a daemon running on a Mac, over TCP or SSH. The protocol is one line of text per connection, so the client is small — tens of KiB, no hypervisor, no guest. That would give <code>apt</code>, <code>choco</code> and Termux something real: <code>capybara status --remote mac.local</code> telling you what your Mac's containers are doing.</li><li><strong>A KVM backend</strong>, which is the actual port, and a much bigger project.</li></ol>
-<p>The client needs two things that do not exist yet: a network transport in the daemon (it listens on a unix socket today), and a syscall shim, because this codebase calls <code>libSystem</code> and a Linux build would map the same symbols onto <code>svc #0</code>.</p>
-<h2 id="driving-a-mac-from-another-machine">Driving a Mac from another machine</h2>
-<p>The hypervisor has to be on the Mac. The <em>client</em> side does not, and that is what makes this usable from Linux, WSL, Termux or a second Mac today — without any binary built for those platforms.</p>
-<p>The control plane is one line of text over a unix socket, and ssh can carry it:</p>
-<pre><code>ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
-<p><code>packaging/capybara-remote</code> wraps that:</p>
-<pre><code>capybara-remote mac.local status
+<h1 id="platforms-remote-access">Platforms &amp; Remote Access</h1>
+<p>capybara's host daemon currently runs only on Apple Silicon macOS (arm64, macOS 13+). This page explains the platform boundary, how to drive a Mac host remotely from other operating systems, and what additional backends would require.</p>
+<h2 id="support-matrix">Support Matrix</h2>
+<div class="table-wrap"><table><thead><tr><th>Host OS</th><th>Hypervisor API</th><th>Event Loop</th><th>IPC Transport</th><th>Status</th></tr></thead><tbody><tr><td>macOS (arm64)</td><td><code>Virtualization.framework</code></td><td><code>kqueue</code></td><td><code>AF_UNIX</code></td><td>Supported</td></tr><tr><td>Linux (<code>x86_64</code> / <code>arm64</code>)</td><td>KVM (<code>/dev/kvm</code> ioctls)</td><td><code>epoll</code></td><td><code>AF_UNIX</code></td><td>Not implemented</td></tr><tr><td>Windows 11 (<code>arm64</code> / <code>x64</code>)</td><td>WHPX</td><td>IOCP / select</td><td>Named pipes</td><td>Not implemented</td></tr></tbody></table></div>
+<h2 id="why-other-host-platforms-require-new-backends">Why Other Host Platforms Require New Backends</h2>
+<p>The host binary is a virtual machine monitor built directly on <code>Virtualization.framework</code>. Supporting Linux or Windows requires writing a separate VMM backend rather than recompiling the existing source:</p>
+<div class="table-wrap"><table><thead><tr><th>Subsystem</th><th>macOS (<code>Virtualization.framework</code>)</th><th>Linux (KVM)</th></tr></thead><tbody><tr><td>VM creation</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>Guest memory</td><td>Configuration property</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>vCPU execution</td><td>Managed by framework threads</td><td><code>mmap</code> vCPU and decode exits in a <code>KVM_RUN</code> loop</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>Userspace virtio queue implementation or <code>vhost-vsock</code></td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code> and FUSE-over-virtio daemon</td></tr><tr><td>Serial console</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>Userspace virtio console device</td></tr></tbody></table></div>
+<p>Across <code>src/vmm</code> and <code>src/net</code>, the macOS backend is roughly 3,800 lines of assembly. A KVM backend (or a Windows WHPX backend) would require an equivalent platform implementation.</p>
+<p>On Linux specifically, native <code>dockerd</code> already runs containers directly on the host kernel without a VM layer, so running a VM-based Docker host there has limited practical benefit.</p>
+<h2 id="module-portability">Module Portability</h2>
+<div class="table-wrap"><table><thead><tr><th>Module</th><th>Portable</th><th>Platform Replacement</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>, <code>src/net/ringbuf.s</code>, <code>src/cli/argv.s</code></td><td>Yes</td><td>Unchanged</td></tr><tr><td><code>src/daemon/ipc.s</code></td><td>Yes</td><td>Unchanged</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>No</td><td><code>epoll</code> (Linux) / IOCP (Windows)</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>No</td><td><code>fork</code> (Linux) / <code>CreateProcess</code> (Windows)</td></tr><tr><td><code>src/vmm/*</code></td><td>No</td><td>Platform-specific hypervisor backend</td></tr></tbody></table></div>
+<p>The backend interface boundary is defined in <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>, which documents the nine entry points a host backend must implement.</p>
+<h2 id="driving-a-mac-host-from-linux-wsl-or-termux">Driving a Mac Host from Linux, WSL, or Termux</h2>
+<p>Although the daemon runs on macOS, any machine with SSH can send control commands and forward the Docker socket without installing a native capybara binary.</p>
+<h3 id="control-commands">Control commands</h3>
+<pre><code class="language-sh">ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
+<p>Or use the included <code>packaging/capybara-remote</code> wrapper:</p>
+<pre><code class="language-sh">capybara-remote mac.local status
 capybara-remote mac.local stop</code></pre>
-<p>For the container sockets rather than the control plane, forward the unix socket instead. OpenSSH 6.7 and later can forward unix sockets directly:</p>
-<pre><code># on the Linux / WSL / Termux box
+<h3 id="forwarding-the-docker-socket">Forwarding the Docker socket</h3>
+<p>OpenSSH 6.7+ supports forwarding Unix domain sockets directly:</p>
+<pre><code class="language-sh"># On the Linux, WSL, or Termux client
 ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &amp;
 export DOCKER_HOST=unix:///tmp/capybara-docker.sock
 docker ps</code></pre>
-<p>The Docker CLI is unchanged, it is still talking to a unix socket, and the bytes travel over ssh to the proxy on the Mac. Everything after that hop is the same path a local client takes.</p>
-<p>What this does not give you: a container engine on the local machine. The VM, the proxy and the daemon stay on the Mac. That is the design, not a limitation to be worked around.</p>
-<h2 id="what-a-linux-package-would-contain-when-it-exists">What a Linux package would contain, when it exists</h2>
-<pre><code>/usr/bin/capybara           the client  (or the daemon, after a KVM backend)
-/lib/systemd/system/capybara.service
-/usr/share/doc/capybara/    this documentation</code></pre>
-<p>Windows the same with a <code>.nuspec</code> for Chocolatey, an install script that puts the binary in <code>ProgramData</code>, and a service registration.</p>
-<p>Neither exists. Adding them now would ship an installer for a binary that cannot run, which is worse than shipping nothing.</p>
+<p>In this setup, the VM, proxy, and container engine stay on the Mac while the remote Docker CLI communicates with them over SSH.</p>
+<h2 id="packaging-for-non-macos-systems">Packaging for Non-macOS Systems</h2>
+<p>Linux (<code>apt</code>, <code>dnf</code>, <code>pacman</code>), Windows (Chocolatey, winget), and Termux packages are not published today because the current binary cannot execute on those hosts.</p>
+<p>Shipping packages for those platforms makes sense once one of the following exists:</p>
+<ol><li>A standalone remote CLI client (talking to a Mac daemon over TCP or SSH), or</li><li>A native hypervisor backend (KVM on Linux, WHPX on Windows).</li></ol>
 <h2 id="roadmap">Roadmap</h2>
-<ol><li>macOS — <strong>shipped</strong>: the guest boots, dockerd runs, compose works, the proxy carries Docker traffic</li><li>a host-side port forwarder, so published ports answer on <code>localhost</code></li><li>remote control protocol over TCP</li><li>client packages: <code>apt</code>, <code>choco</code>, Termux</li><li>KVM backend for Linux</li><li>WHPX backend for Windows</li></ol>
-<p>Steps 2 and 3 are the ones that matter, and 3 is small enough to be the next thing worth building.</p>
-<h2 id="what-we-will-not-do">What we will not do</h2>
-<p>Ship an <code>apt</code> or <code>choco</code> package that installs a binary which fails on first run. If <code>brew install capybara</code> works and <code>apt install capybara</code> refuses with a clear reason, that is the honest pair of outcomes.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="install.html"><span>Previous</span><strong>Install</strong></a><a class="pager-link next" href="compose.html"><span>Next</span><strong>Dockerfile &amp; compose</strong></a></nav>
+<ol><li><strong>macOS host (shipped)</strong>: VM lifecycle, <code>dockerd</code> guest, Compose support, <code>kqueue</code> vsock proxy, MCP server.</li><li><strong>Host-side port forwarder</strong>: Expose published container ports on <code>127.0.0.1</code>.</li><li><strong>Remote TCP control transport</strong>: Support remote CLI connections without manual SSH wrappers.</li><li><strong>Remote client packages</strong>: <code>apt</code>, Chocolatey, and Termux packages for the portable client.</li><li><strong>KVM backend (Linux)</strong> and <strong>WHPX backend (Windows)</strong>.</li></ol>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="why.html"><span>Previous</span><strong>Motivation</strong></a><a class="pager-link next" href="compatibility.html"><span>Next</span><strong>Compatibility</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#support-matrix">Support matrix</a></li><li class="toc-l2"><a href="#why-linux-is-not-a-rebuild">Why Linux is not a rebuild</a></li><li class="toc-l2"><a href="#what-is-portable-today">What is portable today</a></li><li class="toc-l2"><a href="#the-realistic-path-to-apt-and-choco">The realistic path to apt and choco</a></li><li class="toc-l2"><a href="#driving-a-mac-from-another-machine">Driving a Mac from another machine</a></li><li class="toc-l2"><a href="#what-a-linux-package-would-contain-when-it-exists">What a Linux package would contain, when it exists</a></li><li class="toc-l2"><a href="#roadmap">Roadmap</a></li><li class="toc-l2"><a href="#what-we-will-not-do">What we will not do</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#support-matrix">Support Matrix</a></li><li class="toc-l2"><a href="#why-other-host-platforms-require-new-backends">Why Other Host Platforms Require New Backends</a></li><li class="toc-l2"><a href="#module-portability">Module Portability</a></li><li class="toc-l2"><a href="#driving-a-mac-host-from-linux-wsl-or-termux">Driving a Mac Host from Linux, WSL, or Termux</a></li><li class="toc-l3"><a href="#control-commands">Control commands</a></li><li class="toc-l3"><a href="#forwarding-the-docker-socket">Forwarding the Docker socket</a></li><li class="toc-l2"><a href="#packaging-for-non-macos-systems">Packaging for Non-macOS Systems</a></li><li class="toc-l2"><a href="#roadmap">Roadmap</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

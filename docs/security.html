@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Security policy — capybara</title>
-<meta name="description" content="Security · the Docker daemon, but in assembly">
+<title>Security Policy — capybara</title>
+<meta name="description" content="Security Policy · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="security.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html" class="active" aria-current="page">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html" class="active" aria-current="page">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,31 +100,31 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="security-policy">Security policy</h1>
-<p>capybara runs a virtual machine and proxies a container engine's socket, so a bug can be more than a crash. Report it privately.</p>
-<h2 id="reporting">Reporting</h2>
-<p>Use GitHub's private reporting: <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">Report a vulnerability</a></strong></p>
-<p>Do not open a public issue, and do not post a working exploit in a discussion.</p>
-<p>Include what you can of:</p>
-<ul><li>what the bug lets an attacker do — read a file, escape the guest, reach a host socket they should not, crash the daemon</li><li>the version from <code>capybara version</code></li><li>macOS version and chip</li><li>steps, or a script, that reproduces it</li><li>whether the daemon was running with <code>--no-vm</code> or a real guest</li></ul>
-<h2 id="what-to-expect">What to expect</h2>
-<p>This is a small project with no security team and no SLA. Realistically:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>acknowledgement</td><td>within a week, usually sooner</td></tr><tr><td>assessment</td><td>whether it is a bug, how bad, and which version is affected</td></tr><tr><td>fix</td><td>as fast as the bug deserves; a guest escape jumps the queue</td></tr><tr><td>credit</td><td>in the advisory, unless you ask otherwise</td></tr></tbody></table></div>
-<p>If a fix is going to take longer than a month you will be told that early rather than left waiting.</p>
-<h2 id="supported-versions">Supported versions</h2>
-<div class="table-wrap"><table><thead><tr><th>Version</th><th>Supported</th></tr></thead><tbody><tr><td>0.1.x</td><td>yes</td></tr><tr><td>older</td><td>no</td></tr></tbody></table></div>
-<p>Until 1.0, only the latest release gets fixes.</p>
+<h1 id="security-policy">Security Policy</h1>
+<p>Because capybara manages a virtual machine and proxies the Docker socket, please report security issues privately rather than in public issues or discussions.</p>
+<h2 id="reporting-a-vulnerability">Reporting a Vulnerability</h2>
+<p>Use GitHub's private security advisory flow: <strong><a href="https://github.com/NezhaCyber/capybara/security/advisories/new">Report a vulnerability</a></strong></p>
+<p>Please include:</p>
+<ul><li>Impact summary (for example, unauthorized file access, guest escape, local socket abuse, or daemon crash)</li><li>Output of <code>capybara version</code></li><li>macOS version and chip (<code>sw_vers -productVersion</code> and <code>uname -m</code>)</li><li>Reproduction steps or minimal proof of concept</li><li>Whether the issue occurs under <code>--no-vm</code> or with a running guest VM</li></ul>
+<h2 id="response-expectations">Response Expectations</h2>
+<p>This is a small open-source project maintained on a best-effort basis:</p>
+<div class="table-wrap"><table><thead><tr><th>Stage</th><th>Typical timeline</th></tr></thead><tbody><tr><td>Acknowledgement</td><td>Within 7 days</td></tr><tr><td>Assessment</td><td>Confirmation, severity evaluation, and affected versions</td></tr><tr><td>Fix</td><td>Prioritized by severity (guest escape issues take top priority)</td></tr><tr><td>Credit</td><td>Included in the advisory unless you request anonymity</td></tr></tbody></table></div>
+<p>If a fix requires more than 30 days, we will communicate an updated timeline.</p>
+<h2 id="supported-versions">Supported Versions</h2>
+<div class="table-wrap"><table><thead><tr><th>Version</th><th>Supported</th></tr></thead><tbody><tr><td><code>0.2.x</code> (latest release)</td><td>Yes</td></tr><tr><td><code>&lt; 0.2.0</code></td><td>No</td></tr></tbody></table></div>
+<p>Prior to 1.0, security fixes apply only to the latest release series.</p>
 <h2 id="scope">Scope</h2>
-<p>In scope:</p>
-<ul><li>the daemon and the control protocol (<code>src/daemon</code>)</li><li>the socket proxy, ring buffers and event loop (<code>src/net</code>)</li><li>the Virtualization configuration and the entitlement handling (<code>src/vmm</code>)</li><li>the guest init and relay (<code>guest/init.s</code>)</li><li>the install script, Homebrew formula and release artifacts</li></ul>
-<p>Out of scope:</p>
-<ul><li>vulnerabilities in macOS, Virtualization.framework, or the Linux kernel</li><li>vulnerabilities inside <code>dockerd</code>, <code>containerd</code> or <code>runc</code> — those belong upstream, though tell us if capybara makes them reachable</li><li>missing hardening that requires an already-compromised host</li><li>anything that needs the machine's administrator password first</li></ul>
-<h2 id="security-model">Security model</h2>
-<p>Being explicit about what is and is not defended:</p>
-<ul><li>The control socket and the Docker socket are files under <code>$HOME/.capybara</code>. <strong>Access control is filesystem permissions.</strong> Any process running as your user can drive the daemon.</li><li>The control protocol has no authentication and no encryption. It is a local unix socket and is not designed to be exposed to a network.</li><li>The binary is ad-hoc signed with <code>com.apple.security.virtualization</code>. It is not notarised, so a downloaded copy needs its quarantine attribute cleared.</li><li>The guest is assumed untrusted with respect to the host: it should not be able to reach host files outside the exported share. A way around that is a vulnerability and worth reporting.</li><li>The guest kernel and initramfs are supplied by the user. A bad kernel is not a capybara vulnerability, but a capybara bug that lets a malformed kernel do something unexpected on the host is.</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="code-of-conduct.html"><span>Previous</span><strong>Code of conduct</strong></a><a class="pager-link next" href="support.html"><span>Next</span><strong>Support</strong></a></nav>
+<h3 id="in-scope">In scope</h3>
+<ul><li>Host daemon and control protocol (<code>src/daemon</code>)</li><li>Socket proxy, ring buffers, and event loop (<code>src/net</code>)</li><li>Virtualization configuration and entitlements (<code>src/vmm</code>)</li><li>MCP server (<code>src/mcp</code>)</li><li>Guest PID 1 init and vsock relay (<code>guest/init.s</code>)</li><li>Install script, Homebrew formula, and release artifacts</li></ul>
+<h3 id="out-of-scope">Out of scope</h3>
+<ul><li>Vulnerabilities in macOS, <code>Virtualization.framework</code>, or the Linux kernel itself</li><li>Vulnerabilities inside <code>dockerd</code>, <code>containerd</code>, or <code>runc</code> (report upstream, though let us know if capybara exposes them unexpectedly)</li><li>Issues requiring an already-compromised host account or administrator password</li></ul>
+<h2 id="security-model">Security Model</h2>
+<ul><li><strong>Local socket permissions</strong>: <code>control.sock</code> and <code>docker.sock</code> reside in <code>$HOME/.capybara</code> (mode <code>0700</code>). Any process running as your macOS user can access them.</li><li><strong>No network authentication</strong>: The control protocol has no authentication or encryption and is intended strictly for local Unix socket use.</li><li><strong>Code signing</strong>: Prebuilt binaries are ad-hoc signed with <code>com.apple.security.virtualization</code> and are not notarized.</li><li><strong>Guest isolation</strong>: The guest VM should not be able to access host files outside the exported VirtioFS shares (<code>$HOME</code> and <code>~/.capybara</code>). Any bypass of that boundary is a reportable vulnerability.</li><li><strong>Custom guest images</strong>: When users supply custom <code>--kernel</code> or <code>--initrd</code> files, bugs inside those images are outside scope, but host-side memory corruption or unintended host behavior triggered in capybara by malformed inputs is in scope.</li></ul>
+<h2 id="中文">中文</h2>
+<p><a href="zh/security.html">SECURITY.zh-CN.md</a></p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="support.html"><span>Previous</span><strong>Support</strong></a><a class="pager-link next" href="code-of-conduct.html"><span>Next</span><strong>Code of Conduct</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#reporting">Reporting</a></li><li class="toc-l2"><a href="#what-to-expect">What to expect</a></li><li class="toc-l2"><a href="#supported-versions">Supported versions</a></li><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l2"><a href="#security-model">Security model</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#reporting-a-vulnerability">Reporting a Vulnerability</a></li><li class="toc-l2"><a href="#response-expectations">Response Expectations</a></li><li class="toc-l2"><a href="#supported-versions">Supported Versions</a></li><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l3"><a href="#in-scope">In scope</a></li><li class="toc-l3"><a href="#out-of-scope">Out of scope</a></li><li class="toc-l2"><a href="#security-model">Security Model</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

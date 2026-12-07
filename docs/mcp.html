@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>MCP server — capybara</title>
-<meta name="description" content="MCP server · the Docker daemon, but in assembly">
+<title>MCP Server — capybara</title>
+<meta name="description" content="MCP Server · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="mcp.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html" class="active" aria-current="page">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html" class="active" aria-current="page">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,50 +100,43 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="mcp-server">MCP server</h1>
-<p><code>capybara-mcp</code> speaks the Model Context Protocol on stdin and stdout, so an LLM client can run capybara, read what it printed, and walk a user through setup without inventing command lines. It is a second binary, built from <code>src/mcp/</code> in the same assembly as the rest of the tree. It links no hypervisor framework -- only CoreFoundation, because the locale logic it shares with the CLI asks the device for its language -- and keeps no state of its own.</p>
+<h1 id="mcp-server">MCP Server</h1>
+<p><code>capybara-mcp</code> implements the Model Context Protocol over stdin and stdout so MCP clients can invoke <code>capybara</code> commands, inspect logs, and read built-in reference docs. It is a standalone AArch64 assembly binary built from <code>src/mcp/</code> that links only <code>CoreFoundation</code> (for system locale detection) and does not link <code>Virtualization.framework</code> or maintain daemon state.</p>
 <h2 id="setup">Setup</h2>
-<p>Two commands, and one of them is the build:</p>
-<pre><code class="language-sh">make mcp          # build/capybara-mcp
-sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
-<p>Then paste the snippet the binary prints:</p>
+<p>Both Homebrew (<code>brew install capybara</code>) and the release tarball install <code>capybara-mcp</code> alongside <code>capybara</code>. If building from source:</p>
+<pre><code class="language-sh">make mcp           # builds build/capybara-mcp
+sudo make install  # installs /usr/local/bin/{capybara,capybara-mcp}</code></pre>
+<p>Generate the MCP client configuration snippet:</p>
 <pre><code class="language-sh">$ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}</code></pre>
-<p><code>capybara mcp</code> is the same server: the CLI verb is a thin <code>exec</code> of the sibling binary, which is why <code>capybara help</code> lists it and why a client can point at either name. Arguments after <code>mcp</code> are passed through untouched.</p>
-<p>For Claude Desktop that object goes in <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>. Every other MCP client takes the same <code>command</code>, so the snippet is the whole configuration.</p>
-<p>There is nothing else to configure. The server finds the capybara binary next to itself, and the two are installed side by side.</p>
-<h2 id="what-the-model-gets">What the model gets</h2>
-<p>Eleven tools, one per command:</p>
-<div class="table-wrap"><table><thead><tr><th>Tool</th><th>What it runs</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code>, with optional <code>cpus</code> and <code>memory</code></td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td>the tail of <code>~/.capybara/capybara.log</code>, with <code>lines</code></td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
-<p>Three prompts, which are the three questions people actually ask:</p>
-<ul><li><code>setup</code> — install, size the guest, first container</li><li><code>troubleshoot</code> — find out why docker cannot reach the socket</li><li><code>size-the-guest</code> — choose <code>--cpus</code> and <code>--memory</code> for this machine</li></ul>
-<p>Four resources, readable in full without a shell:</p>
+<p><code>capybara mcp</code> execs the sibling <code>capybara-mcp</code> binary and forwards all trailing arguments unchanged. Add the printed JSON object to your MCP client's configuration (for example, <code>~/Library/Application Support/Claude/claude_desktop_config.json</code> for Claude Desktop).</p>
+<h2 id="exposed-capabilities">Exposed Capabilities</h2>
+<h3 id="tools">Tools</h3>
+<p>Each tool invokes the <code>capybara</code> CLI directly and returns its output with <code>isError</code> set from the process exit status:</p>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>Command / Action</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code> (optional <code>cpus</code> and <code>memory</code> parameters)</td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td>Tail of <code>~/.capybara/capybara.log</code> (optional <code>lines</code> parameter)</td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
+<h3 id="prompts">Prompts</h3>
+<ul><li><code>setup</code>: Installation, guest sizing, and running a first container.</li><li><code>troubleshoot</code>: Diagnosing Docker socket connectivity and startup failures.</li><li><code>size-the-guest</code>: Selecting <code>--cpus</code> and <code>--memory</code> values for the host machine.</li></ul>
+<h3 id="resources">Resources</h3>
 <ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
-<h2 id="languages">Languages</h2>
-<p>The server answers in the language the CLI would use: <code>LC_ALL</code>, then <code>LC_MESSAGES</code>, then <code>LANG</code>, then the device setting, then English. A locale that is set and is not Chinese wins, so <code>LC_ALL=C</code> stays English on a Chinese machine.</p>
-<p>Translated: tool descriptions and argument schemas, prompt descriptions and their bodies, resource names and their bodies, the <code>instructions</code> field, <code>--help</code>, and the protocol error messages.</p>
-<p>Not translated: tool names, prompt names, resource URIs, and the <code>status</code> / <code>ps</code> / <code>stat</code> keys inside the CLI's own output. Identifiers do not move between languages -- a model that saw a call recorded in English has to be able to repeat it on a Chinese machine.</p>
-<h2 id="what-it-is-not">What it is not</h2>
-<p>It does not replace the CLI. There is no state to get out of sync, no cache, no daemon of its own: every tool call forks the real <code>capybara</code> and returns what it printed, with <code>isError</code> set from the exit status. The model therefore cannot be told a command succeeded when it did not.</p>
-<p>It also never loads Virtualization.framework. A crash here cannot take the daemon with it.</p>
-<h2 id="finding-the-capybara-binary">Finding the capybara binary</h2>
-<p>In this order:</p>
-<ol><li><code>$CAPYBARA_BIN</code>, if it is set and executable</li><li>the directory this executable sits in, plus <code>capybara</code></li><li><code>capybara</code> on <code>PATH</code></li></ol>
-<p>Case 2 is why the default install needs no configuration, and case 3 is the escape hatch when the binary is somewhere else.</p>
-<h2 id="the-wire">The wire</h2>
-<p>Newline-delimited JSON-RPC 2.0, one object per line, both directions.</p>
-<ul><li><code>initialize</code> answers <code>2024-11-05</code> and advertises <code>tools</code>, <code>prompts</code> and <code>resources</code>.</li><li>Notifications (<code>notifications/…</code>) are never answered.</li><li><code>tools/call</code> returns <code>content[]</code> with <code>isError</code> from the child's exit status.</li><li>Errors use the spec codes: <code>-32600</code> invalid request, <code>-32601</code> method not found, <code>-32602</code> bad params. An error is only sent when there was an id, which is what the spec requires.</li></ul>
-<p>A 64 KiB line limit applies to input; no client sends one that long.</p>
-<h2 id="checking-it">Checking it</h2>
-<pre><code class="language-sh">make mcp-test</code></pre>
-<p>That runs a scripted session over the real transport — handshake, lists, a tool that works, a tool that cannot, both error paths, a string id — and checks the replies as JSON with <code>python3</code>.</p>
+<h2 id="binary-resolution-order">Binary Resolution Order</h2>
+<p><code>capybara-mcp</code> locates the <code>capybara</code> executable in the following order:</p>
+<ol><li><code>$CAPYBARA_BIN</code>, if set and executable.</li><li><code>capybara</code> in the same directory as <code>capybara-mcp</code>.</li><li><code>capybara</code> on <code>PATH</code>.</li></ol>
+<h2 id="localization">Localization</h2>
+<p><code>capybara-mcp</code> follows the same locale precedence as the CLI: <code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, macOS system locale, then English. Any explicitly set non-Chinese locale (such as <code>LC_ALL=C</code>) selects English even on a Chinese-locale host.</p>
+<ul><li><strong>Localized</strong>: Tool descriptions, argument descriptions, prompt descriptions and bodies, resource names and bodies, <code>instructions</code>, <code>--help</code>, and protocol error strings.</li><li><strong>Always English</strong>: Tool names, prompt names, resource URIs, and key names in CLI <code>status</code>/<code>ps</code>/<code>stat</code> output.</li></ul>
+<h2 id="wire-format">Wire Format</h2>
+<p>Newline-delimited JSON-RPC 2.0 (one JSON object per line in both directions, 64 KiB maximum input line length):</p>
+<ul><li><code>initialize</code> responds with protocol version <code>2024-11-05</code> and advertises <code>tools</code>, <code>prompts</code>, and <code>resources</code>.</li><li>Notifications (<code>notifications/...</code>) produce no response.</li><li><code>tools/call</code> returns <code>content[]</code> with <code>isError</code> derived from the child exit status.</li><li>Standard JSON-RPC error codes: <code>-32600</code> (invalid request), <code>-32601</code> (method not found), <code>-32602</code> (invalid params). Errors are returned only for requests that include an <code>id</code>.</li></ul>
 <h2 id="flags">Flags</h2>
-<pre><code>capybara-mcp --print-config   the JSON snippet, with this binary's real path
-capybara-mcp --version        one line
-capybara-mcp --help           usage</code></pre>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="protocol.html"><span>Previous</span><strong>Protocol</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building</strong></a></nav>
+<pre><code class="language-text">capybara-mcp --print-config   Print the MCP client JSON snippet with this binary's path
+capybara-mcp --version        Print the version string
+capybara-mcp --help           Print usage</code></pre>
+<h2 id="testing">Testing</h2>
+<pre><code class="language-sh">make mcp-test</code></pre>
+<p><code>tests/mcp.sh</code> runs a scripted JSON-RPC session over stdin/stdout covering <code>initialize</code>, tool/prompt/resource listing, successful and failing tool calls, error responses, string IDs, and notification silence, validating all replies with Python's <code>json</code> module.</p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="protocol.html"><span>Previous</span><strong>Protocol</strong></a><a class="pager-link next" href="building.html"><span>Next</span><strong>Building &amp; Releasing</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#what-the-model-gets">What the model gets</a></li><li class="toc-l2"><a href="#languages">Languages</a></li><li class="toc-l2"><a href="#what-it-is-not">What it is not</a></li><li class="toc-l2"><a href="#finding-the-capybara-binary">Finding the capybara binary</a></li><li class="toc-l2"><a href="#the-wire">The wire</a></li><li class="toc-l2"><a href="#checking-it">Checking it</a></li><li class="toc-l2"><a href="#flags">Flags</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#exposed-capabilities">Exposed Capabilities</a></li><li class="toc-l3"><a href="#tools">Tools</a></li><li class="toc-l3"><a href="#prompts">Prompts</a></li><li class="toc-l3"><a href="#resources">Resources</a></li><li class="toc-l2"><a href="#binary-resolution-order">Binary Resolution Order</a></li><li class="toc-l2"><a href="#localization">Localization</a></li><li class="toc-l2"><a href="#wire-format">Wire Format</a></li><li class="toc-l2"><a href="#flags">Flags</a></li><li class="toc-l2"><a href="#testing">Testing</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

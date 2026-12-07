@@ -1,123 +1,94 @@
 # MCP 服务器
 
-`capybara-mcp` 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接
-运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个
-二进制，源码在 `src/mcp/`，和仓库其余部分一样用汇编写成。它不链接任何虚拟化框架，只链接了
-CoreFoundation，因为和命令行共用的语言判断要向系统询问区域设置；自己也不保存状态。
+`capybara-mcp` 通过 stdin/stdout 实现 Model Context Protocol，供 MCP 客户端直接调用 `capybara` 命令、读取日志及获取内置参考文档。它是由 `src/mcp/` 编译得到的独立 AArch64 汇编二进制，仅链接 `CoreFoundation`（用于检测系统区域设置），不链接 `Virtualization.framework`，也不维护独立状态。
 
-## 安装
+## 配置
 
-两条命令，其中一条就是编译：
+通过 Homebrew（`brew install capybara`）或发布包安装时，`capybara-mcp` 会与 `capybara` 一同安装。如果从源码构建：
 
 ```sh
-make mcp          # build/capybara-mcp
-sudo make install # /usr/local/bin/{capybara,capybara-mcp}
+make mcp           # 编译 build/capybara-mcp
+sudo make install  # 安装 /usr/local/bin/{capybara,capybara-mcp}
 ```
 
-然后把二进制自己打印出来的那段配置粘过去：
+打印客户端所需的 JSON 配置片段：
 
 ```sh
 $ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}
 ```
 
-`capybara mcp` 就是同一个服务器：这个动词只是 exec 同目录下的二进制，所以 `capybara
-help` 里列得出来，客户端指向哪个名字都行。`mcp` 之后的参数会原样传下去。
+`capybara mcp` 会直接 `exec` 同目录下的 `capybara-mcp` 并原样传递后续参数。将上述 JSON 片段填入 MCP 客户端配置文件即可（例如 Claude Desktop 的 `~/Library/Application Support/Claude/claude_desktop_config.json`）。
 
-Claude Desktop 把这对象写进
-`~/Library/Application Support/Claude/claude_desktop_config.json`。其他 MCP 客户端
-需要的也是同一个 `command`，所以这段配置就是全部配置。
+## 提供的能力
 
-除此之外没有别的设置：服务器会在自己旁边找 capybara，而安装时两个二进制本来就在
-同一个目录。
+### 工具（Tools）
 
-## 模型拿到什么
+每个工具直接执行对应的 `capybara` 子命令，并根据退出码设置 `isError`：
 
-11 个工具，一个命令一个：
-
-| 工具 | 实际执行 |
+| 工具名 | 对应命令 / 操作 |
 | --- | --- |
 | `capybara_version` | `capybara version` |
 | `capybara_doctor` | `capybara doctor` |
 | `capybara_status` | `capybara status` |
-| `capybara_start` | `capybara start`，可带 `cpus` 和 `memory` |
+| `capybara_start` | `capybara start`（支持可选参数 `cpus` 与 `memory`） |
 | `capybara_stop` | `capybara stop` |
 | `capybara_ps` | `capybara ps` |
 | `capybara_stat` | `capybara stat` |
-| `capybara_logs` | `~/.capybara/capybara.log` 的尾部，可带 `lines` |
+| `capybara_logs` | 读取 `~/.capybara/capybara.log` 尾部内容（支持可选参数 `lines`） |
 | `capybara_selftest` | `capybara selftest` |
 | `capybara_bench` | `capybara bench` |
 | `capybara_help` | `capybara help` |
 
-3 个提示模板，也就是人们真正会先问的三个问题：
+### 提示模板（Prompts）
 
-* `setup`：装好、给访客机定好尺寸、跑起第一个容器
-* `troubleshoot`：查清楚 docker 为什么连不上套接字
-* `size-the-guest`：给这台机器挑 `--cpus` 和 `--memory`
+- `setup`：安装、虚拟机资源配置与运行首个容器。
+- `troubleshoot`：排查 Docker 套接字连接及启动异常。
+- `size-the-guest`：为当前机器选择合适的 `--cpus` 与 `--memory`。
 
-4 个资源，不开终端也能读全：
+### 资源（Resources）
 
-* `capybara://reference/commands`
-* `capybara://reference/config`
-* `capybara://reference/troubleshooting`
-* `capybara://reference/mcp`
+- `capybara://reference/commands`
+- `capybara://reference/config`
+- `capybara://reference/troubleshooting`
+- `capybara://reference/mcp`
 
-## 多语言
+## `capybara` 二进制查找顺序
 
-服务器的语言和命令行一致：先读 `LC_ALL`，再读 `LC_MESSAGES`、`LANG`，然后是系统区域
-设置，最后才是英文。显式设成非中文的区域设置优先，所以中文本机上的 `LC_ALL=C` 仍然是
-英文。
+`capybara-mcp` 按以下顺序定位 `capybara` 可执行文件：
 
-会翻译的部分：工具描述和参数说明、提示模板的描述和正文、资源的名字和正文、
-`instructions` 字段、`--help`，以及协议层的错误信息。
+1. `$CAPYBARA_BIN`（若已设置且可执行）。
+2. 与 `capybara-mcp` 同目录下的 `capybara`。
+3. `PATH` 中的 `capybara`。
 
-不翻译的部分：工具名、提示模板名、资源 URI，以及命令行自己输出里的 `status`、`ps`、
-`stat` 键名。标识符在两种语言下是同一个：模型在英文环境里见过的那次调用，到中文机器
-上必须还能照着重放。
+## 多语言支持
 
-## 它不是什么
+`capybara-mcp` 遵循与 CLI 相同的语言优先级：`LC_ALL`、`LC_MESSAGES`、`LANG`、macOS 系统区域设置，最后回退到英文。显式设置了非中文区域（如 `LC_ALL=C`）时，即使在中文系统上也会使用英文。
 
-它不替代命令行。这里没有会不同步的状态，没有缓存，也没有自己的守护进程：每次工具
-调用都是 fork 出真正的 `capybara`，把它的输出原样返回，`isError` 取自子进程的退出码。
-所以模型没有办法被误导成“命令成功了”，只要它其实没有成功。
+- **会本地化**：工具与参数描述、提示模板描述与正文、资源名称与正文、`instructions`、`--help` 以及协议报错文本。
+- **固定为英文**：工具名、提示模板名、资源 URI，以及 CLI `status`/`ps`/`stat` 输出中的字段键名。
 
-它同样从不加载 Virtualization.framework，这里出问题也带不倒守护进程。
+## 通信格式
 
-## 怎么找到 capybara
+双向均使用换行符分隔的 JSON-RPC 2.0（每行一个 JSON 对象，单行输入上限 64 KiB）：
 
-按这个顺序：
+- `initialize` 返回协议版本 `2024-11-05`，并声明 `tools`、`prompts` 与 `resources` 能力。
+- 通知消息（`notifications/...`）不返回响应。
+- `tools/call` 返回 `content[]`，`isError` 由子进程退出码决定。
+- 错误码遵循规范：`-32600`（无效请求）、`-32601`（方法不存在）、`-32602`（无效参数）；仅对包含 `id` 的请求返回错误。
 
-1. `$CAPYBARA_BIN`，前提是它指向一个可执行文件
-2. 本二进制所在目录下的 `capybara`
-3. `PATH` 里的 `capybara`
+## 命令行参数
 
-第 2 条就是默认安装不需要任何配置的原因，第 3 条是二进制装在别处时的退路。
+```text
+capybara-mcp --print-config   输出包含当前二进制路径的 MCP 客户端配置片段
+capybara-mcp --version        输出版本号
+capybara-mcp --help           输出帮助信息
+```
 
-## 协议
-
-换行分隔的 JSON-RPC 2.0，两个方向都是一个对象一行。
-
-* `initialize` 回 `2024-11-05`，并声明 `tools`、`prompts`、`resources` 三项能力。
-* 通知（`notifications/…`）永远不回。
-* `tools/call` 返回 `content[]`，`isError` 取自子进程的退出码。
-* 错误用规范里的码：`-32600` 请求非法，`-32601` 方法不存在，`-32602` 参数不对。
-  只有请求带了 id 才回错误，这是规范要求的。
-
-输入一行上限 64 KiB，没有客户端会发这么长。
-
-## 怎么验证
+## 测试
 
 ```sh
 make mcp-test
 ```
 
-它会在真实传输上跑一段脚本化的会话：握手、两个列表、一个能跑通的工具、一个跑不通的
-工具、两条错误路径，以及一个字符串 id，然后用 `python3` 把回复当 JSON 逐条检查。
-
-## 参数
-
-```
-capybara-mcp --print-config   给出这段 JSON 配置，路径是本二进制的真实路径
-capybara-mcp --version        一行版本号
-capybara-mcp --help           用法
-```
+`tests/mcp.sh` 通过 stdin/stdout 向 `build/capybara-mcp` 发送脚本化 JSON-RPC 会话，覆盖握手、列表查询、成功与失败的工具调用、错误路径、字符串 ID 以及通知静默行为，并用 Python `json` 模块校验全部响应。

@@ -1,79 +1,62 @@
 # Compatibility
 
-What has been run, what should work, and what has not been tried. The third
-column is the one that matters — a matrix that only lists successes is not a
-matrix.
+This matrix records which host versions, toolchains, container tools, and guest formats have been verified, which are expected to work, and which are unsupported or untested.
 
-## Host
+## Host Operating System
 
-| | Status | Notes |
+| Environment | Status | Notes |
 | --- | --- | --- |
-| macOS 26 on arm64 | **tested** | the machine this is developed on (26.7.2, M2) |
-| macOS 14, 15 on arm64 | expected | uses only APIs available since 13 |
-| macOS 13 on arm64 | expected | the floor: `VZVirtioConsoleDeviceSerialPortConfiguration` is macOS 13 |
-| macOS 11, 12 | not supported | console devices do not exist there |
-| Intel Mac | not supported | Virtualization.framework needs Apple Silicon |
-| macOS in a VM | untested | nested virtualisation is not available |
+| macOS 26 (arm64) | **Tested** | Primary development machine (macOS 26.7.2, Apple M2). |
+| macOS 14, 15 (arm64) | Expected | Uses only APIs introduced in macOS 13 or earlier. |
+| macOS 13 (arm64) | Expected | Minimum version; `VZVirtioConsoleDeviceSerialPortConfiguration` requires macOS 13. |
+| macOS 11, 12 | Unsupported | Missing serial console configuration APIs. |
+| Intel Mac (`x86_64`) | Unsupported | Binary is arm64 and `Virtualization.framework` Linux guest features require Apple Silicon. |
+| macOS inside a VM | Untested | Nested virtualization is not available. |
 
-The minimum is set by the framework, not by choice: `socketDevices` and
-`initWithConfiguration:queue:` are macOS 11, directory sharing is macOS 12, and
-the serial console device is macOS 13.
+Minimum API requirements: `socketDevices` and `initWithConfiguration:queue:` (macOS 11), VirtioFS directory sharing (macOS 12), and `VZVirtioConsoleDeviceSerialPortConfiguration` (macOS 13).
 
 ## Toolchain
 
-| | Tested | Notes |
+| Tool | Status | Notes |
 | --- | --- | --- |
-| Xcode command line tools 17 | **tested** | clang only; no full Xcode needed |
-| Homebrew `clang` | not needed | the system toolchain is enough |
-| `ld.lld` | absent | only affects `make guest`; `make guest-obj` works without it |
-| Python 3 | tested | only for `make site` and `make shots` |
+| Xcode Command Line Tools 17 | **Tested** | Provides `clang`, `as`, `ld`, and `codesign`; full Xcode is not required. |
+| Homebrew `clang` | Not needed | System Command Line Tools are sufficient. |
+| `ld.lld` | Optional | Required only for `make guest`; `make guest-obj` works without it. |
+| Python 3 | **Tested** | Used only for `make site`, `make shots`, `make mcp-test`, and `tools/mkinitramfs.py`. |
 
-## Container side
+## Container Stack
 
-| | Status | Notes |
+| Component | Status | Notes |
 | --- | --- | --- |
-| Docker CLI over `docker.sock` | **tested** | Docker 29.10 client, API 1.57: `version`, `ps`, `pull`, `run -p`, `rm`, `compose up -d` |
-| dockerd in the guest | **tested** | 29.10.0, unmodified, started by the guest boot script |
-| containerd | **tested** (version not recorded) | dockerd runs on it; the guest image packs both |
-| Podman | unlikely | it expects a different socket layout; not a goal |
-| Docker Compose | **tested** | the demo recording is `docker compose up -d` on a real project |
-| `docker build` | expected | dockerd builds inside the guest; layers land on the engine disk |
+| Docker CLI over `docker.sock` | **Tested** | Docker 29.10 client (API 1.57): `version`, `ps`, `pull`, `run -p`, `rm`, `compose up -d`. |
+| Guest `dockerd` | **Tested** | Unmodified `dockerd` 29.10.0 started by `/etc/capybara-boot.sh`. |
+| Guest `containerd` | **Tested** | Bundled with the released guest image alongside `dockerd`. |
+| Docker Compose v2 | **Tested** | Verified with `docker compose up -d` (recorded in the demo). |
+| `docker build` / Buildx | Expected | Executed by `dockerd` inside the guest; requires the host `docker-buildx` CLI plugin for `$BUILDPLATFORM`. |
+| Podman | Unsupported | Expects a different socket layout; not a target. |
 
-The proxy does not parse Docker's protocol, so a different CLI version should
-not matter. "Should not" is not "tested" — the rows above say which are which.
+Because the host proxy forwards raw bytes without parsing Docker HTTP traffic, other Docker CLI versions should work as long as they are compatible with the guest `dockerd`.
 
-## Guest
+## Guest Kernel and Rootfs
 
-| | Status | Notes |
+| Feature | Status | Notes |
 | --- | --- | --- |
-| raw arm64 `Image` | **tested** | the released `vmlinuz` boots to userspace over the serial console |
-| EFI-stub kernels (`MZ`) | **fails** | `VZErrorDomain Code=1`, "the virtual machine failed to start"; the boot loader will not take a PE image |
-| gzip-compressed kernels | untested | accepted by the start-time check, never booted here |
-| initramfs with `/init` | **tested** | the released image; guest init runs as PID 1, mounts `/proc`, `/sys`, `/dev`, then chroots into Alpine |
-| AF_VSOCK in the kernel | **tested** | the relay listens on 2375 and carries the Docker stream |
-| guest networking | **tested** | `VZNATNetworkDeviceAttachment` + DHCP; registry pulls succeeded |
-| engine disk | **tested** | 32 GiB sparse virtio-blk, ext4 formatted on first boot, mounted at `/var/lib/docker` |
-| host home share | **tested** | `$HOME` at the same absolute path, plus `~/.capybara` as tag `capyfs` |
-| engine readiness | **tested** | the guest touches `~/.capybara/engine-ready` once `docker version` answers |
+| Raw arm64 Linux `Image` | **Tested** | Released `vmlinuz` boots cleanly to userspace over `hvc0`. |
+| EFI-stub kernels (`MZ` header) | **Fails** | Passes initial magic check, then rejected by `VZLinuxBootLoader` with `VZErrorDomain Code=1`. |
+| Gzip-compressed kernels (`1f 8b`) | Untested | Accepted by the magic-byte check, not yet booted. |
+| Initramfs with `/init` | **Tested** | Released `initramfs.cpio.gz` runs `guest/init.s` as PID 1 and chroots into Alpine. |
+| Kernel `AF_VSOCK` | **Tested** | Guest relay listens on port `2375` and forwards to `/var/run/docker.sock`. |
+| Guest NAT networking | **Tested** | `VZNATNetworkDeviceAttachment` with DHCP; registry pulls verified. |
+| Engine disk (`virtio-blk`) | **Tested** | 32 GiB sparse ext4 image formatted on first boot and mounted at `/var/lib/docker`. |
+| VirtioFS shares | **Tested** | `$HOME` mounted at the same absolute path; `~/.capybara` mounted under tag `capyfs`. |
+| Readiness marker | **Tested** | Guest writes `~/.capybara/engine-ready` once `docker version` responds. |
 
-A useful detail learned the hard way: a distro kernel that is an **EFI-stub PE**
-(the Alpine netboot `vmlinuz-virt`, for example) is accepted by the start-time
-check and then refused by the boot loader with a bare `VZErrorDomain Code=1`.
-A raw `Image` works. See [Testing](testing.md#what-is-not-covered).
+## Reporting Untested Configurations
 
-The guest userspace is real and runs containers, but it is also deliberately
-minimal: no `ssh`, no port forwarder and no multiple instances. Those are
-listed, with everything else that is missing, in
-[Compared to Colima](comparison.md#where-the-distance-is).
-
-## Reporting a configuration
-
-If you run capybara on something not listed, open an issue with the template and
-say what worked. Rows move from "expected" and "untested" to "tested" when
-someone reports a run, and the report is worth more than a guess.
+If you run capybara on a macOS version, chip, or Docker version currently marked *Expected* or *Untested*, open an issue with your environment details so this table can be updated.
 
 ## Related
 
-* [Platforms](platforms.md) — Linux, Windows, Termux and what they would cost
-* [Building](building.md) — toolchain and kernel requirements in detail
-* [Testing](testing.md) — what the suite does and does not prove
+- [Platforms & Remote Access](platforms.md)
+- [Building & Releasing](building.md)
+- [Testing](testing.md)

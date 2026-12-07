@@ -31,8 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 CSS_SRC = ROOT / "tools" / "site.css"
 
-TAGLINE_EN = "the Docker daemon, but in assembly"
-TAGLINE_ZH = "用汇编写成的 Docker 守护进程"
+TAGLINE_EN = "macOS container runtime host in AArch64 assembly"
+TAGLINE_ZH = "基于 AArch64 汇编的 macOS 容器运行时宿主"
 REPO = "https://github.com/NezhaCyber/capybara"
 
 # One entry per page, with the source and output for each language. A missing
@@ -41,44 +41,56 @@ PAGE_SET = [
     {
         "key": "index",
         "group": "Start",
-        "en": ("README.md", "index.html", "Overview"),
-        "zh": ("README.zh-CN.md", "zh/index.html", "概览"),
-    },
-    {
-        "key": "why",
-        "group": "Start",
-        "en": ("docs/why.md", "why.html", "Why"),
-        "zh": ("docs/why.zh-CN.md", "zh/why.html", "为什么"),
+        "en": ("docs/index.md", "index.html", "Overview"),
+        "zh": ("docs/index.zh-CN.md", "zh/index.html", "概览"),
     },
     {
         "key": "install",
         "group": "Start",
-        "en": ("docs/install.md", "install.html", "Install"),
+        "en": ("docs/install.md", "install.html", "Installation"),
         "zh": ("docs/install.zh-CN.md", "zh/install.html", "安装"),
     },
     {
-        "key": "platforms",
+        "key": "usage",
         "group": "Start",
-        "en": ("docs/platforms.md", "platforms.html", "Platforms"),
-        "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台"),
+        "en": ("docs/usage.md", "usage.html", "Usage & CLI"),
+        "zh": ("docs/usage.zh-CN.md", "zh/usage.html", "使用与命令行"),
     },
     {
         "key": "compose",
         "group": "Start",
-        "en": ("docs/compose.md", "compose.html", "Dockerfile & compose"),
-        "zh": None,
+        "en": ("docs/compose.md", "compose.html", "Docker & Compose"),
+        "zh": ("docs/compose.zh-CN.md", "zh/compose.html", "Docker 与 Compose"),
     },
     {
-        "key": "comparison",
+        "key": "troubleshooting",
         "group": "Start",
-        "en": ("docs/comparison.md", "comparison.html", "Compared to Colima"),
-        "zh": None,
+        "en": ("docs/troubleshooting.md", "troubleshooting.html", "Troubleshooting"),
+        "zh": ("docs/troubleshooting.zh-CN.md", "zh/troubleshooting.html", "故障排查"),
+    },
+    {
+        "key": "why",
+        "group": "Background",
+        "en": ("docs/why.md", "why.html", "Motivation"),
+        "zh": ("docs/why.zh-CN.md", "zh/why.html", "设计动机"),
+    },
+    {
+        "key": "platforms",
+        "group": "Background",
+        "en": ("docs/platforms.md", "platforms.html", "Platforms & Remote"),
+        "zh": ("docs/platforms.zh-CN.md", "zh/platforms.html", "平台支持与远程访问"),
     },
     {
         "key": "compatibility",
-        "group": "Start",
+        "group": "Background",
         "en": ("docs/compatibility.md", "compatibility.html", "Compatibility"),
         "zh": ("docs/compatibility.zh-CN.md", "zh/compatibility.html", "兼容性"),
+    },
+    {
+        "key": "comparison",
+        "group": "Background",
+        "en": ("docs/comparison.md", "comparison.html", "Comparison with Colima"),
+        "zh": ("docs/comparison.zh-CN.md", "zh/comparison.html", "与 Colima 对比"),
     },
     {
         "key": "architecture",
@@ -90,25 +102,19 @@ PAGE_SET = [
         "key": "protocol",
         "group": "Reference",
         "en": ("docs/protocol.md", "protocol.html", "Protocol"),
-        "zh": None,
+        "zh": ("docs/protocol.zh-CN.md", "zh/protocol.html", "协议"),
     },
     {
         "key": "mcp",
         "group": "Reference",
-        "en": ("docs/mcp.md", "mcp.html", "MCP server"),
+        "en": ("docs/mcp.md", "mcp.html", "MCP Server"),
         "zh": ("docs/mcp.zh-CN.md", "zh/mcp.html", "MCP 服务器"),
     },
     {
         "key": "building",
         "group": "Reference",
-        "en": ("docs/building.md", "building.html", "Building"),
-        "zh": None,
-    },
-    {
-        "key": "benchmarks",
-        "group": "Reference",
-        "en": ("docs/benchmarks.md", "benchmarks.html", "Measurements"),
-        "zh": ("docs/benchmarks.zh-CN.md", "zh/benchmarks.html", "实测数据"),
+        "en": ("docs/building.md", "building.html", "Building & Releasing"),
+        "zh": ("docs/building.zh-CN.md", "zh/building.html", "构建与发布"),
     },
     {
         "key": "testing",
@@ -117,34 +123,40 @@ PAGE_SET = [
         "zh": ("docs/testing.zh-CN.md", "zh/testing.html", "测试"),
     },
     {
+        "key": "benchmarks",
+        "group": "Reference",
+        "en": ("docs/benchmarks.md", "benchmarks.html", "Benchmarks"),
+        "zh": ("docs/benchmarks.zh-CN.md", "zh/benchmarks.html", "性能数据"),
+    },
+    {
         "key": "abi-notes",
         "group": "Reference",
-        "en": ("docs/abi-notes.md", "abi-notes.html", "ABI notes"),
-        "zh": None,
+        "en": ("docs/abi-notes.md", "abi-notes.html", "ARM64 ABI Notes"),
+        "zh": ("docs/abi-notes.zh-CN.md", "zh/abi-notes.html", "ARM64 ABI 笔记"),
     },
     {
         "key": "contributing",
         "group": "Project",
         "en": ("CONTRIBUTING.md", "contributing.html", "Contributing"),
-        "zh": ("CONTRIBUTING.zh-CN.md", "zh/contributing.html", "贡献"),
-    },
-    {
-        "key": "code-of-conduct",
-        "group": "Project",
-        "en": ("CODE_OF_CONDUCT.md", "code-of-conduct.html", "Code of conduct"),
-        "zh": ("CODE_OF_CONDUCT.zh-CN.md", "zh/code-of-conduct.html", "行为准则"),
-    },
-    {
-        "key": "security",
-        "group": "Project",
-        "en": ("SECURITY.md", "security.html", "Security"),
-        "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全"),
+        "zh": ("CONTRIBUTING.zh-CN.md", "zh/contributing.html", "贡献指南"),
     },
     {
         "key": "support",
         "group": "Project",
         "en": ("SUPPORT.md", "support.html", "Support"),
         "zh": ("SUPPORT.zh-CN.md", "zh/support.html", "支持"),
+    },
+    {
+        "key": "security",
+        "group": "Project",
+        "en": ("SECURITY.md", "security.html", "Security Policy"),
+        "zh": ("SECURITY.zh-CN.md", "zh/security.html", "安全策略"),
+    },
+    {
+        "key": "code-of-conduct",
+        "group": "Project",
+        "en": ("CODE_OF_CONDUCT.md", "code-of-conduct.html", "Code of Conduct"),
+        "zh": ("CODE_OF_CONDUCT.zh-CN.md", "zh/code-of-conduct.html", "行为准则"),
     },
 ]
 
@@ -381,6 +393,8 @@ def normalise(target: str) -> str | None:
 
     if target in SRC_TO_OUT:
         return SRC_TO_OUT[target] + frag
+    if target.startswith("../") and target[3:] in SRC_TO_OUT:
+        return SRC_TO_OUT[target[3:]] + frag
     if "docs/" + target in SRC_TO_OUT:
         return SRC_TO_OUT["docs/" + target] + frag
     if target.startswith("docs/"):
@@ -413,8 +427,20 @@ def rewrite_links(fragment: str, page_out: str) -> str:
 # framework, no build step -- the whole stylesheet is tools/site.css and the
 # only JavaScript is the few dozen lines below.
 
-NAV_GROUP = {"en": {"Start": "Start", "Reference": "Reference", "Project": "Project"},
-             "zh": {"Start": "开始", "Reference": "参考", "Project": "项目"}}
+NAV_GROUP = {
+    "en": {
+        "Start": "Getting Started",
+        "Background": "Background",
+        "Reference": "Technical Reference",
+        "Project": "Project",
+    },
+    "zh": {
+        "Start": "开始使用",
+        "Background": "背景与对比",
+        "Reference": "技术参考",
+        "Project": "项目",
+    },
+}
 
 LANG_LABEL = {"en": "EN", "zh": "中文"}
 
@@ -821,13 +847,6 @@ def build_page(entry: dict, lang: str) -> str:
     src_rel, out, label = entry[lang]
     text = (ROOT / src_rel).read_text()
     body = rewrite_links(convert(text), out)
-
-    if entry["key"] == "index":
-        # the header already carries the name; the first thing a reader should
-        # see is the tagline, not the same word again
-        body = re.sub(r"^<h1[^>]*>.*?</h1>\s*", "", body, count=1)
-        # the header carries the language switch, so drop the copy in the hero
-        body = re.sub(r"<p>\s*<a [^>]*>English</a>.*?</p>\s*", "", body, count=1, flags=re.S)
 
     ui = UI[lang]
     tagline = TAGLINE_ZH if lang == "zh" else TAGLINE_EN

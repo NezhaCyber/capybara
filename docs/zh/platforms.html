@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>平台支持 — capybara</title>
-<meta name="description" content="平台 · 用汇编写成的 Docker 守护进程">
+<title>平台支持与远程访问 — capybara</title>
+<meta name="description" content="平台支持与远程访问 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../platforms.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="文档">
         <div class="nav-group">
-        <span class="nav-title">开始</span>
+        <span class="nav-title">开始使用</span>
         <a href="index.html">概览</a>
-        <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
-        <a href="platforms.html" class="active" aria-current="page">平台</a>
-        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
-        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
-        <a href="compatibility.html">兼容性</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">参考</span>
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html" class="active" aria-current="page">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="protocol.html">协议</a>
         <a href="mcp.html">MCP 服务器</a>
-        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
-        <a href="benchmarks.html">实测数据</a>
+        <a href="building.html">构建与发布</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html">贡献</a>
-        <a href="code-of-conduct.html">行为准则</a>
-        <a href="security.html">安全</a>
+        <a href="contributing.html">贡献指南</a>
         <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,51 +100,41 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="平台支持">平台支持</h1>
-<p>capybara 只跑在 Apple Silicon 的 macOS 上。这一页解释两件事：为什么这是一个“后端” 问题而不是“打包”问题，以及每多支持一个平台，实际要付出的代价有多大。</p>
+<h1 id="平台支持与远程访问">平台支持与远程访问</h1>
+<p>capybara 宿主机守护进程目前仅支持 Apple Silicon macOS（arm64，macOS 13 及以上版本）。本页说明平台依赖边界、从其他系统通过 SSH 远程操作 Mac 宿主机的方法，以及跨平台后端所需的工作量。</p>
 <h2 id="支持矩阵">支持矩阵</h2>
-<div class="table-wrap"><table><thead><tr><th>宿主机</th><th>虚拟化接口</th><th>事件循环</th><th>Unix 套接字</th><th>状态</th></tr></thead><tbody><tr><td>macOS arm64</td><td>Virtualization.framework</td><td>kqueue</td><td><code>AF_UNIX</code></td><td><strong>已发布</strong></td></tr><tr><td>Linux x86_64 / arm64</td><td>KVM（<code>/dev/kvm</code> ioctl）</td><td>epoll</td><td><code>AF_UNIX</code></td><td>未实现</td></tr><tr><td>Windows 11 arm64 / x64</td><td>WHPX</td><td>IOCP 或 select</td><td>命名管道</td><td>未实现</td></tr></tbody></table></div>
-<h2 id="为什么-linux-版不是重新编译一下就行">为什么 Linux 版不是重新编译一下就行</h2>
-<p>这个项目的宿主机那一半，本质上就是一个虚拟机监控器。在 macOS 上，整套虚拟化能力是 一个用消息调用的框架；到了 Linux 上，就变成一套得自己实现的 ioctl 协议：</p>
-<div class="table-wrap"><table><thead><tr><th>要做的事</th><th>macOS</th><th>Linux</th></tr></thead><tbody><tr><td>创建虚拟机</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>映射访客机内存</td><td>配置对象上的一个属性</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>跑 vcpu</td><td>框架自己的线程</td><td><code>mmap</code> vcpu，再循环 <code>ioctl(KVM_RUN)</code>，逐个解码退出原因</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>自己实现一个 virtio 设备（队列对、描述符），或者接 <code>vhost-vsock</code></td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code>、virtio 上的 FUSE 协议，再加一个守护进程</td></tr><tr><td>访客机串口</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>又是一个要自己实现的 virtio 设备</td></tr></tbody></table></div>
-<p>右边那一列，这个仓库还一行都没写。macOS 后端大约是 3,800 行汇编，分布在 <code>src/vmm</code> 和 <code>src/net</code> 两个目录里；KVM 后端是同样规模的一份工作量，不是重新编译一次就能得到的东西。</p>
-<p>Windows 是同一件事的另一个版本：WHPX 和 Hyper-V 取代 KVM，再加上一套完全不同的进程、 套接字和控制台模型。</p>
-<blockquote><p>还有一个理由，说明 Linux 上根本不该有人需要它：Linux 本来就原生支持 Linux 容器。 这个项目存在的意义是砍掉那层封装，也就是虚拟机、管理进程和套接字转发，而这层东西 在 Linux 上根本不存在。在 Linux 上做一个守护进程，是在和直接跑在裸内核上的 <code>dockerd</code> 竞争，而后者比任何虚拟机都快。</p></blockquote>
-<h2 id="现在哪些代码可以移植">现在哪些代码可以移植</h2>
-<div class="table-wrap"><table><thead><tr><th>模块</th><th>可移植</th><th>换成什么</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>、<code>src/net/ringbuf.s</code>、<code>src/cli/argv.s</code></td><td>是</td><td>不用改</td></tr><tr><td><code>src/daemon/ipc.s</code>（控制协议）</td><td>是</td><td>不用改</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>否</td><td>Linux 用 epoll，Windows 用 IOCP</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>否</td><td>Linux 用 <code>fork</code>，Windows 用 <code>CreateProcess</code></td></tr><tr><td><code>src/vmm/*</code></td><td>否</td><td>每个平台一份新后端</td></tr></tbody></table></div>
-<p>这条接缝已经写进代码了： <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>， 里面列出了后端必须提供的九个入口。</p>
-<h2 id="通往-apt-和-choco-的现实路径">通往 <code>apt</code> 和 <code>choco</code> 的现实路径</h2>
-<p>包管理器只能安装真正能跑起来的东西。所以在一个完整移植完成之前，真正有意义的产物 只有两个：</p>
-<ol><li><strong>一个客户端。</strong> 把 CLI 拆成一个可移植的二进制，通过 TCP 或 SSH 跟跑在 Mac 上的 守护进程对话。控制协议每条连接只有一行文本，所以客户端可以做得很小：几十 KiB， 没有虚拟机监控器，也没有访客机。这样 <code>apt</code>、<code>choco</code> 和 Termux 才有真东西可装： <code>capybara status --remote mac.local</code>，就能知道 Mac 上的容器在干什么。</li><li><strong>一个 KVM 后端。</strong> 这才是真正的移植，也是一个大得多的项目。</li></ol>
-<p>客户端还缺两样目前不存在的东西：一是守护进程里的网络传输层（今天它只监听 Unix 套接字），二是一层系统调用封装，因为这套代码调用的是 <code>libSystem</code>，而 Linux 构建需要 把同名符号映射到 <code>svc #0</code>。</p>
-<h2 id="从另一台机器驱动一台-mac">从另一台机器驱动一台 Mac</h2>
-<p>虚拟机监控器必须在 Mac 上，但<strong>客户端</strong>不必。这就是今天在 Linux、WSL、Termux 或者 第二台 Mac 上就能用它的原因，而且不需要为这些平台编译任何二进制。</p>
-<p>控制面就是通过 Unix 套接字传的一行文本，而 ssh 可以原样把这一行带过去：</p>
-<pre><code>ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
-<p><code>packaging/capybara-remote</code> 只是把它包了一层：</p>
-<pre><code>capybara-remote mac.local status
+<div class="table-wrap"><table><thead><tr><th>宿主机系统</th><th>虚拟化接口</th><th>事件循环</th><th>进程间通信</th><th>状态</th></tr></thead><tbody><tr><td>macOS（arm64）</td><td><code>Virtualization.framework</code></td><td><code>kqueue</code></td><td><code>AF_UNIX</code></td><td>已支持</td></tr><tr><td>Linux（<code>x86_64</code> / <code>arm64</code>）</td><td>KVM（<code>/dev/kvm</code> ioctl）</td><td><code>epoll</code></td><td><code>AF_UNIX</code></td><td>未实现</td></tr><tr><td>Windows 11（<code>arm64</code> / <code>x64</code>）</td><td>WHPX</td><td>IOCP / select</td><td>命名管道</td><td>未实现</td></tr></tbody></table></div>
+<h2 id="为什么其他平台需要独立后端">为什么其他平台需要独立后端</h2>
+<p>宿主机二进制直接基于 <code>Virtualization.framework</code> 实现虚拟机监控器。支持 Linux 或 Windows 需要编写对应平台的 VMM 后端，而非重新编译现有代码：</p>
+<div class="table-wrap"><table><thead><tr><th>子系统</th><th>macOS（<code>Virtualization.framework</code>）</th><th>Linux（KVM）</th></tr></thead><tbody><tr><td>创建虚拟机</td><td><code>[[VZVirtualMachine alloc] initWithConfiguration:]</code></td><td><code>ioctl(/dev/kvm, KVM_CREATE_VM)</code></td></tr><tr><td>映射访客内存</td><td>配置对象属性</td><td><code>KVM_SET_USER_MEMORY_REGION</code></td></tr><tr><td>运行 vCPU</td><td>由框架线程托管</td><td><code>mmap</code> vCPU 并在 <code>KVM_RUN</code> 循环中处理退出原因</td></tr><tr><td>virtio-vsock</td><td><code>VZVirtioSocketDeviceConfiguration</code></td><td>用户态 virtio 队列实现或对接 <code>vhost-vsock</code></td></tr><tr><td>virtio-fs</td><td><code>VZVirtioFileSystemDeviceConfiguration</code></td><td><code>virtiofsd</code> 与 FUSE-over-virtio 守护进程</td></tr><tr><td>串口控制台</td><td><code>VZVirtioConsoleDeviceSerialPortConfiguration</code></td><td>用户态 virtio 串口设备</td></tr></tbody></table></div>
+<p><code>src/vmm</code> 与 <code>src/net</code> 中的 macOS 后端约 3,800 行汇编代码。Linux KVM 后端或 Windows WHPX 后端都需要同等规模的独立实现。</p>
+<p>此外，Linux 宿主机本身就可以直接在内核上原生运行 <code>dockerd</code>，并不存在 macOS 上的虚拟机封装层。</p>
+<h2 id="代码模块可移植性">代码模块可移植性</h2>
+<div class="table-wrap"><table><thead><tr><th>模块</th><th>是否可移植</th><th>跨平台替换方案</th></tr></thead><tbody><tr><td><code>src/sys/mem.s</code>、<code>src/net/ringbuf.s</code>、<code>src/cli/argv.s</code></td><td>是</td><td>无需修改</td></tr><tr><td><code>src/daemon/ipc.s</code></td><td>是</td><td>无需修改</td></tr><tr><td><code>src/net/kqueue_loop.s</code></td><td>否</td><td>Linux 换为 <code>epoll</code>，Windows 换为 IOCP</td></tr><tr><td><code>src/daemon/daemon.s</code></td><td>否</td><td>Linux 使用 <code>fork</code>，Windows 使用 <code>CreateProcess</code></td></tr><tr><td><code>src/vmm/*</code></td><td>否</td><td>按平台实现独立虚拟化后端</td></tr></tbody></table></div>
+<p>后端接口边界定义在 <a href="https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc"><code>src/common/platform.inc</code></a>，列出了宿主机后端需提供的九个入口点。</p>
+<h2 id="从-linuxwsl-或-termux-远程访问-mac">从 Linux、WSL 或 Termux 远程访问 Mac</h2>
+<p>虽然守护进程必须运行在 Mac 上，但任何具备 SSH 客户端的系统都可以远程控制 capybara 并使用其 Docker 套接字，无需在客户端安装原生二进制。</p>
+<h3 id="远程控制命令">远程控制命令</h3>
+<pre><code class="language-sh">ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'</code></pre>
+<p>也可以使用仓库自带的封装脚本 <code>packaging/capybara-remote</code>：</p>
+<pre><code class="language-sh">capybara-remote mac.local status
 capybara-remote mac.local stop</code></pre>
-<p>如果你要的是容器套接字而不是控制面，那就转发 Unix 套接字。OpenSSH 6.7 之后已经支持 直接转发 Unix 套接字：</p>
-<pre><code># 在 Linux / WSL / Termux 那台机器上
+<h3 id="转发-docker-套接字">转发 Docker 套接字</h3>
+<p>OpenSSH 6.7 及以上版本支持直接转发 Unix 域套接字：</p>
+<pre><code class="language-sh"># 在 Linux、WSL 或 Termux 客户端上执行
 ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &amp;
 export DOCKER_HOST=unix:///tmp/capybara-docker.sock
 docker ps</code></pre>
-<p>Docker CLI 完全没改，它仍然在跟一个 Unix 套接字说话，字节经 ssh 送到 Mac 上的代理。 过了这一跳之后，走的路径和本地客户端完全相同。</p>
-<p>但它给不了你本机上的容器引擎：虚拟机、代理和守护进程都留在 Mac 上。这是设计，不是 需要想办法绕开的限制。</p>
-<h2 id="将来的-linux-包里会有什么">将来的 Linux 包里会有什么</h2>
-<pre><code>/usr/bin/capybara           客户端（或者 KVM 后端完成之后的守护进程）
-/lib/systemd/system/capybara.service
-/usr/share/doc/capybara/    这份文档</code></pre>
-<p>Windows 同理：一个给 Chocolatey 用的 <code>.nuspec</code>、一个把二进制放进 <code>ProgramData</code> 的 安装脚本，以及一个服务注册。</p>
-<p>这两样现在都还不存在。现在做出来，等于发一个“装完跑不起来”的安装包，那比不发更糟。</p>
-<h2 id="路线">路线</h2>
-<ol><li>macOS —— <strong>已完成</strong>：访客机能启动，dockerd 能跑，compose 能用，代理扛得住 Docker 流量</li><li>宿主机侧的端口转发，让发布端口在 <code>localhost</code> 上可用</li><li>基于 TCP 的远程控制协议</li><li>客户端包：<code>apt</code>、<code>choco</code>、Termux</li><li>Linux 的 KVM 后端</li><li>Windows 的 WHPX 后端</li></ol>
-<p>其中第 2 步和第 3 步才是要紧的，而第 3 步小到可以当作下一件该做的事。</p>
-<h2 id="我们不会做的事">我们不会做的事</h2>
-<p>发布一个 <code>apt</code> 或 <code>choco</code> 包，装完之后第一次运行就失败。如果 <code>brew install capybara</code> 能用，而 <code>apt install capybara</code> 明确拒绝并给出原因，这一对结果才是诚实的。</p>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="install.html"><span>上一页</span><strong>安装</strong></a><a class="pager-link next" href="../compose.html"><span>下一页</span><strong>Dockerfile 与 compose</strong></a></nav>
+<p>虚拟机、代理和容器引擎仍在 Mac 上运行，远端 Docker CLI 通过 SSH 隧道与宿主机套接字通信。</p>
+<h2 id="非-macos-系统的打包说明">非 macOS 系统的打包说明</h2>
+<p>由于当前二进制无法在 Linux、Windows 或 Android/Termux 上执行，项目暂不发布 <code>apt</code>、<code>dnf</code>、<code>pacman</code>、Chocolatey、winget 或 Termux 软件包。</p>
+<p>在以下条件之一实现后，再发布对应平台包才具备实际可用性：</p>
+<ol><li>将 CLI 拆分为可移植的远程客户端（通过 TCP 或 SSH 连接 Mac 守护进程）；或</li><li>实现对应平台的原生虚拟化后端（Linux KVM 或 Windows WHPX）。</li></ol>
+<h2 id="路线图">路线图</h2>
+<ol><li><strong>macOS 宿主机（已实现）</strong>：虚拟机生命周期、<code>dockerd</code> 访客机、Compose 支持、<code>kqueue</code> vsock 代理与 MCP 服务器。</li><li><strong>宿主机侧端口转发</strong>：将容器发布端口映射到 <code>127.0.0.1</code>。</li><li><strong>基于 TCP 的远程控制传输</strong>：支持远程 CLI 直接连接。</li><li><strong>远程客户端软件包</strong>：提供 <code>apt</code>、Chocolatey 与 Termux 客户端包。</li><li><strong>Linux KVM 后端</strong>与 <strong>Windows WHPX 后端</strong>。</li></ol>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="why.html"><span>上一页</span><strong>设计动机</strong></a><a class="pager-link next" href="compatibility.html"><span>下一页</span><strong>兼容性</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#支持矩阵">支持矩阵</a></li><li class="toc-l2"><a href="#为什么-linux-版不是重新编译一下就行">为什么 Linux 版不是重新编译一下就行</a></li><li class="toc-l2"><a href="#现在哪些代码可以移植">现在哪些代码可以移植</a></li><li class="toc-l2"><a href="#通往-apt-和-choco-的现实路径">通往 apt 和 choco 的现实路径</a></li><li class="toc-l2"><a href="#从另一台机器驱动一台-mac">从另一台机器驱动一台 Mac</a></li><li class="toc-l2"><a href="#将来的-linux-包里会有什么">将来的 Linux 包里会有什么</a></li><li class="toc-l2"><a href="#路线">路线</a></li><li class="toc-l2"><a href="#我们不会做的事">我们不会做的事</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#支持矩阵">支持矩阵</a></li><li class="toc-l2"><a href="#为什么其他平台需要独立后端">为什么其他平台需要独立后端</a></li><li class="toc-l2"><a href="#代码模块可移植性">代码模块可移植性</a></li><li class="toc-l2"><a href="#从-linuxwsl-或-termux-远程访问-mac">从 Linux、WSL 或 Termux 远程访问 Mac</a></li><li class="toc-l3"><a href="#远程控制命令">远程控制命令</a></li><li class="toc-l3"><a href="#转发-docker-套接字">转发 Docker 套接字</a></li><li class="toc-l2"><a href="#非-macos-系统的打包说明">非 macOS 系统的打包说明</a></li><li class="toc-l2"><a href="#路线图">路线图</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

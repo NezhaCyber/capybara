@@ -6,11 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Compared to Colima — capybara</title>
-<meta name="description" content="Compared to Colima · the Docker daemon, but in assembly">
+<title>Comparison with Colima — capybara</title>
+<meta name="description" content="Comparison with Colima · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="comparison.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/comparison.html">
 <script>
 (function () {
   try {
@@ -42,7 +43,7 @@
       <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/comparison.html" hreflang="zh-CN">中文</a></div>
       <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -57,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html" class="active" aria-current="page">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html" class="active" aria-current="page">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -93,26 +99,20 @@
   <main id="content">
     <div class="content-grid">
       <article class="prose">
-<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
-<h1 id="compared-to-colima">Compared to Colima</h1>
-<p>Colima is the mature answer to this problem and this page does not pretend otherwise. What follows is a row-by-row comparison of what their README lists against what is in this tree today.</p>
-<h2 id="feature-parity">Feature parity</h2>
-<div class="table-wrap"><table><thead><tr><th>Capability</th><th>Colima</th><th>capybara</th><th>Note</th></tr></thead><tbody><tr><td><code>start</code> / <code>stop</code> / <code>status</code></td><td>yes</td><td>yes</td><td>the daemon, sockets and VM lifecycle work</td></tr><tr><td>Runs a guest VM</td><td>yes</td><td>yes</td><td>Virtualization.framework, an Alpine userspace and dockerd</td></tr><tr><td>Container runtime in the guest</td><td>Docker, containerd, Incus</td><td>Docker</td><td>the guest image carries dockerd 29.10 and containerd</td></tr><tr><td><code>docker run</code> / <code>pull</code> / <code>build</code></td><td>yes</td><td>yes</td><td>verified against a Docker 29.10 client; registry egress works over the guest NAT</td></tr><tr><td>Automatic image download</td><td>yes</td><td>yes</td><td>first <code>start</code> fetches <code>vmlinuz</code> + <code>initramfs.cpio.gz</code> (~110 MiB) from the release</td></tr><tr><td>Port forwarding</td><td>automatic</td><td><strong>no host forwarder</strong></td><td>published ports are served from the guest's address, not <code>127.0.0.1</code></td></tr><tr><td>Volume mounts</td><td>configurable</td><td><strong>fixed</strong></td><td><code>$HOME</code> shared at the same absolute path, plus <code>~/.capybara</code> (tag <code>capyfs</code>)</td></tr><tr><td>Multiple instances</td><td>yes</td><td><strong>no</strong></td><td>one VM, one daemon</td></tr><tr><td>Kubernetes</td><td>optional</td><td><strong>no</strong></td><td></td></tr><tr><td><code>nerdctl</code>, <code>incus</code></td><td>yes</td><td><strong>no</strong></td><td></td></tr><tr><td><code>ssh</code> into the VM</td><td>yes</td><td><strong>no</strong></td><td>the control socket is the only interface</td></tr><tr><td>Config file / <code>--edit</code></td><td>yes</td><td><strong>no</strong></td><td>flags only</td></tr><tr><td><code>delete</code>, <code>list</code></td><td>yes</td><td><strong>no</strong></td><td><code>ps</code> reports the one machine</td></tr><tr><td>Disk management</td><td>yes</td><td><strong>no</strong></td><td>fixed 32 GiB sparse image, provisioned on first boot</td></tr><tr><td>Docker context activation</td><td>yes</td><td>yes</td><td><code>start</code> creates and selects it; the selection is cached</td></tr><tr><td>Rosetta / x86 emulation</td><td>yes</td><td><strong>no</strong></td><td>arm64 guest only</td></tr><tr><td>macOS Intel</td><td>yes</td><td><strong>no</strong></td><td>Virtualization.framework needs Apple Silicon</td></tr><tr><td>Linux host</td><td>yes</td><td><strong>no</strong></td><td>needs a KVM backend</td></tr><tr><td>GPU accelerated containers</td><td>yes</td><td><strong>no</strong></td><td></td></tr></tbody></table></div>
-<h2 id="what-is-actually-done">What is actually done</h2>
-<p>The parts that are finished are the ones Colima does not expose:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>the host VMM</td><td>written directly against Virtualization.framework, no Lima, no QEMU</td></tr><tr><td>the socket proxy</td><td>kqueue, fixed rings, no allocation after startup</td></tr><tr><td>the daemon</td><td>fork, pid file, control socket, one thread, two sockets</td></tr><tr><td>the CLI</td><td>start/stop/status/ps/stat/doctor/selftest/bench, bilingual, ~100 ms to return</td></tr><tr><td>the guest</td><td><code>guest/init.s</code> as PID 1, Alpine rootfs, dockerd/containerd, engine disk, NAT, vsock relay</td></tr><tr><td>provisioning</td><td>image download, disk format, engine wait, Docker context — no arguments</td></tr><tr><td>the build</td><td>one <code>make</code>, 20 assembly files, 137 KiB signed, no runtime</td></tr></tbody></table></div>
-<p>The guest is not a custom container runtime: it is a stock <code>dockerd</code> in a small Linux VM. What is custom is everything around it — the VMM, the proxy, the daemon and the CLI are ~140 KiB of AArch64 with no Go runtime.</p>
-<h2 id="where-the-distance-is">Where the distance is</h2>
-<p>What is missing now is convenience rather than capability. A project with a <code>Dockerfile</code> and a compose file builds and runs today, and the <a href="video/demo.gif">demo</a> is that flow, not a mock-up.</p>
-<p>The remaining gaps, roughly in the order they matter for daily use:</p>
-<ol><li><strong>a host port forwarder</strong> — published ports answer on the guest's address (printed in the log). Docker Desktop and Colima make them <code>localhost:port</code>.</li><li><strong>config file and multiple instances</strong> — one guest, one engine, one disk.</li><li><strong><code>ssh</code> and Kubernetes</strong> — nothing to say beyond "not implemented".</li><li><strong>the platform matrix</strong> — Rosetta, Intel Macs, Linux hosts and GPUs are all downstream of Virtualization.framework.</li><li><strong>mount configuration</strong> — the shares are fixed to <code>$HOME</code> and <code>~/.capybara</code>, and there is no way to add a third directory.</li></ol>
-<h2 id="where-capybara-could-win">Where capybara could win</h2>
-<p>Not on features — Colima has years of them. On the shape of the host process:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th>Colima</th><th>capybara</th></tr></thead><tbody><tr><td>host binary</td><td>Go + Lima, tens of megabytes</td><td>137 KiB signed, static</td></tr><tr><td>host memory when idle</td><td>a Go runtime with a heap</td><td>~8 MiB resident</td></tr><tr><td>allocation in the data path</td><td>Go runtime</td><td>none after startup</td></tr><tr><td><code>start</code> to prompt</td><td>seconds</td><td>~100 ms</td></tr><tr><td>restart cost</td><td>VM + daemon</td><td>trivial</td></tr></tbody></table></div>
-<p>The guest still runs a full <code>dockerd</code> and <code>containerd</code>, so pull, build and container start are as fast as the guest and its disk make them. The bet is that everything between <code>docker ps</code> and the guest should not need a runtime of its own.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compose.html"><span>Previous</span><strong>Dockerfile &amp; compose</strong></a><a class="pager-link next" href="compatibility.html"><span>Next</span><strong>Compatibility</strong></a></nav>
+
+<h1 id="comparison-with-colima">Comparison with Colima</h1>
+<p><a href="https://github.com/abiosoft/colima">Colima</a> is a mature, full-featured container runtime manager for macOS and Linux built on Go and Lima. capybara covers a much narrower feature set with a focus on minimizing the host-side daemon and removing intermediate layers.</p>
+<h2 id="feature-comparison">Feature Comparison</h2>
+<div class="table-wrap"><table><thead><tr><th>Capability</th><th>Colima</th><th>capybara</th><th>Notes</th></tr></thead><tbody><tr><td><code>start</code> / <code>stop</code> / <code>status</code></td><td>Yes</td><td>Yes</td><td>Full daemon, socket, and VM lifecycle</td></tr><tr><td>Linux guest VM</td><td>Yes</td><td>Yes</td><td><code>Virtualization.framework</code> with Alpine userspace and <code>dockerd</code></td></tr><tr><td>Guest container runtimes</td><td>Docker, containerd, Incus</td><td>Docker</td><td>Released guest bundles <code>dockerd</code> 29.10 and <code>containerd</code></td></tr><tr><td><code>docker run</code> / <code>pull</code> / <code>build</code> / <code>compose</code></td><td>Yes</td><td>Yes</td><td>Verified with Docker 29.10 CLI; registry access via guest NAT</td></tr><tr><td>Automatic guest image download</td><td>Yes</td><td>Yes</td><td>First <code>start</code> downloads <code>vmlinuz</code> and <code>initramfs.cpio.gz</code> (~110 MiB)</td></tr><tr><td>Docker context activation</td><td>Yes</td><td>Yes</td><td><code>start</code> creates and activates <code>capybara</code> context (cached)</td></tr><tr><td>Host port forwarding (<code>localhost</code>)</td><td>Automatic</td><td>No</td><td>Published ports bind on the guest IP address</td></tr><tr><td>Volume mounts</td><td>Configurable</td><td>Fixed</td><td><code>$HOME</code> (same path) and <code>~/.capybara</code> (<code>capyfs</code>)</td></tr><tr><td>Multiple VM instances / profiles</td><td>Yes</td><td>No</td><td>Single daemon and single VM</td></tr><tr><td>Disk sizing and management</td><td>Yes</td><td>No</td><td>Fixed 32 GiB sparse image at <code>~/.capybara/disk.img</code></td></tr><tr><td>Config file / <code>--edit</code></td><td>Yes</td><td>No</td><td>CLI flags only (<code>--cpus</code>, <code>--memory</code>, <code>--kernel</code>, <code>--initrd</code>)</td></tr><tr><td><code>ssh</code> into VM</td><td>Yes</td><td>No</td><td>Control socket and log file only</td></tr><tr><td>Kubernetes</td><td>Optional</td><td>No</td><td></td></tr><tr><td><code>nerdctl</code> / <code>incus</code></td><td>Yes</td><td>No</td><td></td></tr><tr><td>Rosetta / x86_64 emulation</td><td>Yes</td><td>No</td><td>ARM64 guest only</td></tr><tr><td>Intel Macs (<code>x86_64</code>)</td><td>Yes</td><td>No</td><td>Apple Silicon only</td></tr><tr><td>Linux host</td><td>Yes</td><td>No</td><td>Requires a KVM backend (not implemented)</td></tr><tr><td>GPU acceleration</td><td>Yes</td><td>No</td><td></td></tr></tbody></table></div>
+<h2 id="host-architecture-and-footprint">Host Architecture and Footprint</h2>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Colima</th><th>capybara</th></tr></thead><tbody><tr><td>Host stack</td><td>Go binary + Lima + QEMU/VZ</td><td>Single AArch64 assembly binary calling <code>Virtualization.framework</code> directly</td></tr><tr><td>Host binary size</td><td>Tens of MiB (Colima + Lima)</td><td>137 KiB signed (118 KiB unsigned)</td></tr><tr><td>Idle host memory (<code>--no-vm</code>)</td><td>Go runtime + supervisor heap</td><td>~8 MiB RSS (mostly mapped Apple frameworks)</td></tr><tr><td>Data-path heap allocation</td><td>Go runtime</td><td>None after startup (static <code>.bss</code> rings)</td></tr><tr><td><code>start</code> command return time</td><td>Seconds</td><td>~100 ms (guest boots asynchronously)</td></tr></tbody></table></div>
+<p>Inside the guest VM, both run standard <code>dockerd</code> and <code>containerd</code>, so image pulls, layer extraction, and container startup speeds are bounded by the Linux guest, network, and disk.</p>
+<h2 id="summary-of-current-gaps">Summary of Current Gaps</h2>
+<p>If you rely on any of the following for daily work, Colima is currently the better fit:</p>
+<ol><li>Automatic <code>localhost</code> port forwarding for <code>-p</code> bindings.</li><li>Multiple VM profiles, configurable disk sizes, or custom host mount paths outside <code>$HOME</code>.</li><li><code>ssh</code> access into the VM or built-in Kubernetes support.</li><li>x86_64 emulation (Rosetta), Intel Mac support, or Linux host support.</li></ol>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compatibility.html"><span>Previous</span><strong>Compatibility</strong></a><a class="pager-link next" href="architecture.html"><span>Next</span><strong>Architecture</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#feature-parity">Feature parity</a></li><li class="toc-l2"><a href="#what-is-actually-done">What is actually done</a></li><li class="toc-l2"><a href="#where-the-distance-is">Where the distance is</a></li><li class="toc-l2"><a href="#where-capybara-could-win">Where capybara could win</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#feature-comparison">Feature Comparison</a></li><li class="toc-l2"><a href="#host-architecture-and-footprint">Host Architecture and Footprint</a></li><li class="toc-l2"><a href="#summary-of-current-gaps">Summary of Current Gaps</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

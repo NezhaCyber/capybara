@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Code of conduct — capybara</title>
-<meta name="description" content="Code of conduct · the Docker daemon, but in assembly">
+<title>Code of Conduct — capybara</title>
+<meta name="description" content="Code of Conduct · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="code-of-conduct.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html" class="active" aria-current="page">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html" class="active" aria-current="page">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,24 +100,23 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="code-of-conduct">Code of conduct</h1>
-<p>This project is about code. The rules are short and they are enforced.</p>
+<h1 id="code-of-conduct">Code of Conduct</h1>
 <h2 id="scope">Scope</h2>
-<p>Everything under this repository: issues, pull requests, discussions, commit messages, review comments, and the documentation.</p>
-<h2 id="expected">Expected</h2>
-<ul><li><strong>Argue about the code, not the person.</strong> "This drops the read event and the loop spins" is fine. "This is garbage" is not.</li><li><strong>Be specific.</strong> A claim about performance, correctness or "AI slop" is worth nothing without the example that shows it.</li><li><strong>Assume the other person read the docs.</strong> If they did not, link the section rather than repeating yourself.</li><li><strong>English or Chinese, both welcome.</strong> Nobody is asked to write in a second language to be taken seriously. Short answers in either are fine.</li><li><strong>Disagree once, then move on.</strong> A maintainer's "no" ends a thread; open a new one later if you have new information.</li></ul>
-<h2 id="unacceptable">Unacceptable</h2>
-<ul><li>harassment, insults, or sustained disruption in any language</li><li>sexualised language or imagery</li><li>publishing someone's private information</li><li>posting working exploits for a vulnerability in this project instead of reporting it privately — see <a href="security.html">SECURITY.md</a></li><li>spam, or issues that are only a link</li><li>reopening a closed decision without new information</li></ul>
+<p>This code of conduct applies across all project spaces: issues, pull requests, discussions, commit messages, code reviews, and documentation.</p>
+<h2 id="expected-behavior">Expected Behavior</h2>
+<ul><li><strong>Focus on technical merit</strong>: Critique code, designs, and tradeoffs rather than people.</li><li><strong>Be concrete</strong>: Support claims about bugs, performance, or regressions with reproducible examples or measurements.</li><li><strong>Keep discussions constructive</strong>: Link relevant documentation when answering repeated questions.</li><li><strong>English and Chinese welcome</strong>: Contributors may participate in either English or Simplified Chinese.</li><li><strong>Respect maintainer decisions</strong>: Once an issue or proposal is closed with a clear rationale, avoid reopening it unless new technical evidence emerges.</li></ul>
+<h2 id="unacceptable-behavior">Unacceptable Behavior</h2>
+<ul><li>Harassment, personal attacks, or sustained disruption in any language</li><li>Sexualized language or imagery</li><li>Publishing others' private information</li><li>Publicly posting working security exploits instead of reporting them via <a href="security.html">SECURITY.md</a></li><li>Spam or empty link-only issues</li></ul>
 <h2 id="enforcement">Enforcement</h2>
-<p>The maintainer may edit, lock or delete anything that breaks these rules, and may block an account for repeat behaviour. There is no committee and no appeals process; there is a person who has to keep the issue tracker usable.</p>
-<p>Report a conduct problem privately through the project's <a href="https://github.com/NezhaCyber">organization account</a>. Reports are read by the maintainer alone.</p>
+<p>Maintainers may edit, lock, or remove content that violates these guidelines, and may block accounts for repeated violations.</p>
+<p>Report conduct issues privately through the project's <a href="https://github.com/NezhaCyber">GitHub organization</a>.</p>
 <h2 id="attribution">Attribution</h2>
-<p>Adapted from the Contributor Covenant, cut down to what this project actually enforces.</p>
+<p>Adapted from the Contributor Covenant.</p>
 <h2 id="中文">中文</h2>
 <p><a href="zh/code-of-conduct.html">CODE_OF_CONDUCT.zh-CN.md</a></p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="contributing.html"><span>Previous</span><strong>Contributing</strong></a><a class="pager-link next" href="security.html"><span>Next</span><strong>Security</strong></a></nav>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="security.html"><span>Previous</span><strong>Security Policy</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l2"><a href="#expected">Expected</a></li><li class="toc-l2"><a href="#unacceptable">Unacceptable</a></li><li class="toc-l2"><a href="#enforcement">Enforcement</a></li><li class="toc-l2"><a href="#attribution">Attribution</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#scope">Scope</a></li><li class="toc-l2"><a href="#expected-behavior">Expected Behavior</a></li><li class="toc-l2"><a href="#unacceptable-behavior">Unacceptable Behavior</a></li><li class="toc-l2"><a href="#enforcement">Enforcement</a></li><li class="toc-l2"><a href="#attribution">Attribution</a></li><li class="toc-l2"><a href="#中文">中文</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

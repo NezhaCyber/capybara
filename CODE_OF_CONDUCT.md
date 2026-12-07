@@ -1,49 +1,34 @@
-# Code of conduct
-
-This project is about code. The rules are short and they are enforced.
+# Code of Conduct
 
 ## Scope
 
-Everything under this repository: issues, pull requests, discussions, commit
-messages, review comments, and the documentation.
+This code of conduct applies across all project spaces: issues, pull requests, discussions, commit messages, code reviews, and documentation.
 
-## Expected
+## Expected Behavior
 
-* **Argue about the code, not the person.** "This drops the read event and the
-  loop spins" is fine. "This is garbage" is not.
-* **Be specific.** A claim about performance, correctness or "AI slop" is worth
-  nothing without the example that shows it.
-* **Assume the other person read the docs.** If they did not, link the section
-  rather than repeating yourself.
-* **English or Chinese, both welcome.** Nobody is asked to write in a second
-  language to be taken seriously. Short answers in either are fine.
-* **Disagree once, then move on.** A maintainer's "no" ends a thread; open a new
-  one later if you have new information.
+- **Focus on technical merit**: Critique code, designs, and tradeoffs rather than people.
+- **Be concrete**: Support claims about bugs, performance, or regressions with reproducible examples or measurements.
+- **Keep discussions constructive**: Link relevant documentation when answering repeated questions.
+- **English and Chinese welcome**: Contributors may participate in either English or Simplified Chinese.
+- **Respect maintainer decisions**: Once an issue or proposal is closed with a clear rationale, avoid reopening it unless new technical evidence emerges.
 
-## Unacceptable
+## Unacceptable Behavior
 
-* harassment, insults, or sustained disruption in any language
-* sexualised language or imagery
-* publishing someone's private information
-* posting working exploits for a vulnerability in this project instead of
-  reporting it privately — see [SECURITY.md](SECURITY.md)
-* spam, or issues that are only a link
-* reopening a closed decision without new information
+- Harassment, personal attacks, or sustained disruption in any language
+- Sexualized language or imagery
+- Publishing others' private information
+- Publicly posting working security exploits instead of reporting them via [SECURITY.md](SECURITY.md)
+- Spam or empty link-only issues
 
 ## Enforcement
 
-The maintainer may edit, lock or delete anything that breaks these rules, and
-may block an account for repeat behaviour. There is no committee and no appeals
-process; there is a person who has to keep the issue tracker usable.
+Maintainers may edit, lock, or remove content that violates these guidelines, and may block accounts for repeated violations.
 
-Report a conduct problem privately through the project's
-[organization account](https://github.com/NezhaCyber). Reports are read by the
-maintainer alone.
+Report conduct issues privately through the project's [GitHub organization](https://github.com/NezhaCyber).
 
 ## Attribution
 
-Adapted from the Contributor Covenant, cut down to what this project actually
-enforces.
+Adapted from the Contributor Covenant.
 
 ## 中文
 

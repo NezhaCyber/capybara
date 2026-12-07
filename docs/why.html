@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Why capybara exists — capybara</title>
-<meta name="description" content="Why · the Docker daemon, but in assembly">
+<title>Motivation — capybara</title>
+<meta name="description" content="Motivation · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="why.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html" class="active" aria-current="page">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html" class="active" aria-current="page">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,25 +100,19 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="why-capybara-exists">Why capybara exists</h1>
-<p>Docker on a Mac is a wrapper stack. This project replaces the wrapper, not the engine.</p>
-<h2 id="what-piles-up">What piles up</h2>
-<div class="table-wrap"><table><thead><tr><th>What accumulates</th><th>Where it lives</th><th>Effect</th></tr></thead><tbody><tr><td>image layers</td><td>guest disk + page cache</td><td>every build not reused adds layers the host VM then caches</td></tr><tr><td>build cache</td><td>guest disk</td><td>unbounded by default; the usual reason a laptop VM feels heavy</td></tr><tr><td>container logs</td><td>guest disk</td><td>json-file does not rotate on its own</td></tr><tr><td>stopped containers</td><td>guest metadata</td><td>each keeps a shim and a writable layer until pruned</td></tr><tr><td>the daemon's heap</td><td>host memory</td><td>a Go runtime that grew does not return memory quickly; RSS stays high</td></tr><tr><td>the wrapper VM</td><td>host memory</td><td>fixed RAM that does not shrink when the workload does</td></tr></tbody></table></div>
-<p>None of this is a bug. Together it is a system whose baseline creeps upward while the workload stays the same size.</p>
-<h2 id="the-tell">The tell</h2>
-<p>The standard fix for "it got slow" is "restart the VM". If that is the answer, the thing running your containers is too heavy.</p>
-<h2 id="what-changed">What changed</h2>
-<ul><li><strong>No runtime.</strong> No garbage collector in the host process, so no GC pause and no heap that only grows.</li><li><strong>No allocation after startup.</strong> 1 MiB ring pool, 1 KiB connection table, 4 KiB event batch. A chunk costs two syscalls and no copy.</li><li><strong>One thread, one loop.</strong> The kqueue loop is the only thread that mutates the connection table. The VM queue hands over a descriptor and rings an event; it never takes a lock because it never touches shared state.</li><li><strong>Nothing to warm up.</strong> No JIT, no interpreter, no lazy path before the first request is fast.</li></ul>
-<h2 id="what-it-does-not-fix">What it does not fix</h2>
-<ul><li><strong>Layer unpacking is still <code>dockerd</code>'s job</strong>, in the guest, at guest disk speed.</li><li><strong>The guest kernel is still a Linux kernel.</strong> Boot is faster because the device set is minimal, not because the kernel is special.</li><li><strong>VirtioFS is still a boundary.</strong> Large trees cost what they cost.</li><li><strong>The numbers are the host's.</strong> <a href="benchmarks.html">Measurements</a> has the binary, memory, startup and proxy figures from a named machine. Nothing there benchmarks a layer unpack, a boot or a container start.</li></ul>
-<h2 id="shape">Shape</h2>
-<p>The container engine stays in the guest, unmodified. Capybara replaces the host side: VM supervision, socket forwarding, control plane. <code>docker ps</code> behaves as expected and <code>docker run</code> still runs a real Linux container under a real <code>runc</code>.</p>
-<p>A smaller wrapper, not a new engine.</p>
-<h2 id="who-this-is-for">Who this is for</h2>
-<ul><li>people running containers and models on the same laptop, who want the container side to be forgettable</li><li>people who care what the daemon costs while doing nothing</li><li>people who think the interesting layer of this problem is the bottom one</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="index.html"><span>Previous</span><strong>Overview</strong></a><a class="pager-link next" href="install.html"><span>Next</span><strong>Install</strong></a></nav>
+<h1 id="motivation">Motivation</h1>
+<p>Running Docker on macOS requires a Linux VM plus a host-side control stack (VM manager, socket forwarder, and CLI wrapper). capybara focuses specifically on minimizing that host-side layer while keeping a standard Linux container engine inside the guest.</p>
+<h2 id="host-vs-guest-overhead">Host vs. Guest Overhead</h2>
+<p>Over long-running local development sessions (especially when sharing laptop RAM with local models or large builds), resource usage grows across both sides of the VM boundary:</p>
+<div class="table-wrap"><table><thead><tr><th>Source</th><th>Location</th><th>Behavior</th></tr></thead><tbody><tr><td>Image layers</td><td>Guest disk and page cache</td><td>Unused build layers accumulate on disk and consume guest page cache.</td></tr><tr><td>Build cache</td><td>Guest disk</td><td>Unbounded by default until pruned.</td></tr><tr><td>Container logs</td><td>Guest disk</td><td>Default <code>json-file</code> logs do not rotate automatically.</td></tr><tr><td>Stopped containers</td><td>Guest metadata</td><td>Retain shims and writable layers until removed.</td></tr><tr><td>Host daemon heap</td><td>Host memory</td><td>Managed runtimes (such as Go) hold onto peak heap memory and incur GC overhead.</td></tr><tr><td>VM RAM allocation</td><td>Host memory</td><td>Guest memory stays reserved at the configured <code>--memory</code> ceiling.</td></tr></tbody></table></div>
+<h2 id="what-capybara-changes">What capybara Changes</h2>
+<p>capybara keeps <code>dockerd</code>, <code>containerd</code>, and <code>runc</code> unmodified inside an Alpine Linux guest, and replaces the host-side VM controller and socket proxy with a small AArch64 assembly binary:</p>
+<ul><li><strong>No managed runtime on the host</strong>: Links directly against <code>libSystem</code>, <code>libobjc</code>, <code>Foundation</code>, and <code>Virtualization.framework</code> with no Go runtime or garbage collector.</li><li><strong>Static data-path memory</strong>: Allocates a 1 MiB ring pool, 1 KiB connection table, and 4 KiB event batch statically in <code>.bss</code>. Active proxy transfers do not call <code>malloc</code>.</li><li><strong>Single-threaded event loop</strong>: One <code>kqueue</code> thread owns the connection table. <code>Virtualization.framework</code> completion handlers run on a serial libdispatch queue and notify the loop via <code>EVFILT_USER</code>, avoiding mutexes on the data path.</li><li><strong>Fast control plane</strong>: <code>capybara start</code> forks, execs the daemon, binds both Unix sockets, and returns in ~100 ms while the guest continues booting asynchronously.</li></ul>
+<h2 id="what-capybara-does-not-change">What capybara Does Not Change</h2>
+<ul><li><strong>Image layer unpacking and container execution</strong>: Still performed by <code>dockerd</code> and <code>runc</code> inside the guest at guest disk speed.</li><li><strong>Guest Linux boot</strong>: Boot time depends on the minimal device set and Alpine initramfs, not a custom kernel.</li><li><strong>VirtioFS throughput</strong>: File sharing across <code>$HOME</code> has standard VirtioFS boundary overhead on large directory trees.</li><li><strong>Benchmark scope</strong>: Figures in <a href="benchmarks.html">Benchmarks</a> measure host binary size, idle host RSS, daemon startup, and proxy ring throughput. They do not benchmark <code>docker pull</code>, layer unpacking, or container builds.</li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="troubleshooting.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="pager-link next" href="platforms.html"><span>Next</span><strong>Platforms &amp; Remote</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#what-piles-up">What piles up</a></li><li class="toc-l2"><a href="#the-tell">The tell</a></li><li class="toc-l2"><a href="#what-changed">What changed</a></li><li class="toc-l2"><a href="#what-it-does-not-fix">What it does not fix</a></li><li class="toc-l2"><a href="#shape">Shape</a></li><li class="toc-l2"><a href="#who-this-is-for">Who this is for</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#host-vs-guest-overhead">Host vs. Guest Overhead</a></li><li class="toc-l2"><a href="#what-capybara-changes">What capybara Changes</a></li><li class="toc-l2"><a href="#what-capybara-does-not-change">What capybara Does Not Change</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

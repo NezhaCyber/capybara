@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>MCP 服务器 — capybara</title>
-<meta name="description" content="MCP 服务器 · 用汇编写成的 Docker 守护进程">
+<meta name="description" content="MCP 服务器 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../mcp.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="文档">
         <div class="nav-group">
-        <span class="nav-title">开始</span>
+        <span class="nav-title">开始使用</span>
         <a href="index.html">概览</a>
-        <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
-        <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
-        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
-        <a href="compatibility.html">兼容性</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">参考</span>
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="protocol.html">协议</a>
         <a href="mcp.html" class="active" aria-current="page">MCP 服务器</a>
-        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
-        <a href="benchmarks.html">实测数据</a>
+        <a href="building.html">构建与发布</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html">贡献</a>
-        <a href="code-of-conduct.html">行为准则</a>
-        <a href="security.html">安全</a>
+        <a href="contributing.html">贡献指南</a>
         <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,49 +101,42 @@
       <article class="prose">
 
 <h1 id="mcp-服务器">MCP 服务器</h1>
-<p><code>capybara-mcp</code> 在 stdin 和 stdout 上跑 Model Context Protocol，让 LLM 客户端能够直接 运行 capybara、读回输出，并一步一步带用户完成配置，而不必自己编命令。它是第二个 二进制，源码在 <code>src/mcp/</code>，和仓库其余部分一样用汇编写成。它不链接任何虚拟化框架，只链接了 CoreFoundation，因为和命令行共用的语言判断要向系统询问区域设置；自己也不保存状态。</p>
-<h2 id="安装">安装</h2>
-<p>两条命令，其中一条就是编译：</p>
-<pre><code class="language-sh">make mcp          # build/capybara-mcp
-sudo make install # /usr/local/bin/{capybara,capybara-mcp}</code></pre>
-<p>然后把二进制自己打印出来的那段配置粘过去：</p>
+<p><code>capybara-mcp</code> 通过 stdin/stdout 实现 Model Context Protocol，供 MCP 客户端直接调用 <code>capybara</code> 命令、读取日志及获取内置参考文档。它是由 <code>src/mcp/</code> 编译得到的独立 AArch64 汇编二进制，仅链接 <code>CoreFoundation</code>（用于检测系统区域设置），不链接 <code>Virtualization.framework</code>，也不维护独立状态。</p>
+<h2 id="配置">配置</h2>
+<p>通过 Homebrew（<code>brew install capybara</code>）或发布包安装时，<code>capybara-mcp</code> 会与 <code>capybara</code> 一同安装。如果从源码构建：</p>
+<pre><code class="language-sh">make mcp           # 编译 build/capybara-mcp
+sudo make install  # 安装 /usr/local/bin/{capybara,capybara-mcp}</code></pre>
+<p>打印客户端所需的 JSON 配置片段：</p>
 <pre><code class="language-sh">$ capybara mcp --print-config
 {"mcpServers":{"capybara":{"command":"/usr/local/bin/capybara-mcp"}}}</code></pre>
-<p><code>capybara mcp</code> 就是同一个服务器：这个动词只是 exec 同目录下的二进制，所以 <code>capybara help</code> 里列得出来，客户端指向哪个名字都行。<code>mcp</code> 之后的参数会原样传下去。</p>
-<p>Claude Desktop 把这对象写进 <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>。其他 MCP 客户端 需要的也是同一个 <code>command</code>，所以这段配置就是全部配置。</p>
-<p>除此之外没有别的设置：服务器会在自己旁边找 capybara，而安装时两个二进制本来就在 同一个目录。</p>
-<h2 id="模型拿到什么">模型拿到什么</h2>
-<p>11 个工具，一个命令一个：</p>
-<div class="table-wrap"><table><thead><tr><th>工具</th><th>实际执行</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code>，可带 <code>cpus</code> 和 <code>memory</code></td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td><code>~/.capybara/capybara.log</code> 的尾部，可带 <code>lines</code></td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
-<p>3 个提示模板，也就是人们真正会先问的三个问题：</p>
-<ul><li><code>setup</code>：装好、给访客机定好尺寸、跑起第一个容器</li><li><code>troubleshoot</code>：查清楚 docker 为什么连不上套接字</li><li><code>size-the-guest</code>：给这台机器挑 <code>--cpus</code> 和 <code>--memory</code></li></ul>
-<p>4 个资源，不开终端也能读全：</p>
+<p><code>capybara mcp</code> 会直接 <code>exec</code> 同目录下的 <code>capybara-mcp</code> 并原样传递后续参数。将上述 JSON 片段填入 MCP 客户端配置文件即可（例如 Claude Desktop 的 <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>）。</p>
+<h2 id="提供的能力">提供的能力</h2>
+<h3 id="工具tools">工具（Tools）</h3>
+<p>每个工具直接执行对应的 <code>capybara</code> 子命令，并根据退出码设置 <code>isError</code>：</p>
+<div class="table-wrap"><table><thead><tr><th>工具名</th><th>对应命令 / 操作</th></tr></thead><tbody><tr><td><code>capybara_version</code></td><td><code>capybara version</code></td></tr><tr><td><code>capybara_doctor</code></td><td><code>capybara doctor</code></td></tr><tr><td><code>capybara_status</code></td><td><code>capybara status</code></td></tr><tr><td><code>capybara_start</code></td><td><code>capybara start</code>（支持可选参数 <code>cpus</code> 与 <code>memory</code>）</td></tr><tr><td><code>capybara_stop</code></td><td><code>capybara stop</code></td></tr><tr><td><code>capybara_ps</code></td><td><code>capybara ps</code></td></tr><tr><td><code>capybara_stat</code></td><td><code>capybara stat</code></td></tr><tr><td><code>capybara_logs</code></td><td>读取 <code>~/.capybara/capybara.log</code> 尾部内容（支持可选参数 <code>lines</code>）</td></tr><tr><td><code>capybara_selftest</code></td><td><code>capybara selftest</code></td></tr><tr><td><code>capybara_bench</code></td><td><code>capybara bench</code></td></tr><tr><td><code>capybara_help</code></td><td><code>capybara help</code></td></tr></tbody></table></div>
+<h3 id="提示模板prompts">提示模板（Prompts）</h3>
+<ul><li><code>setup</code>：安装、虚拟机资源配置与运行首个容器。</li><li><code>troubleshoot</code>：排查 Docker 套接字连接及启动异常。</li><li><code>size-the-guest</code>：为当前机器选择合适的 <code>--cpus</code> 与 <code>--memory</code>。</li></ul>
+<h3 id="资源resources">资源（Resources）</h3>
 <ul><li><code>capybara://reference/commands</code></li><li><code>capybara://reference/config</code></li><li><code>capybara://reference/troubleshooting</code></li><li><code>capybara://reference/mcp</code></li></ul>
-<h2 id="多语言">多语言</h2>
-<p>服务器的语言和命令行一致：先读 <code>LC_ALL</code>，再读 <code>LC_MESSAGES</code>、<code>LANG</code>，然后是系统区域 设置，最后才是英文。显式设成非中文的区域设置优先，所以中文本机上的 <code>LC_ALL=C</code> 仍然是 英文。</p>
-<p>会翻译的部分：工具描述和参数说明、提示模板的描述和正文、资源的名字和正文、 <code>instructions</code> 字段、<code>--help</code>，以及协议层的错误信息。</p>
-<p>不翻译的部分：工具名、提示模板名、资源 URI，以及命令行自己输出里的 <code>status</code>、<code>ps</code>、 <code>stat</code> 键名。标识符在两种语言下是同一个：模型在英文环境里见过的那次调用，到中文机器 上必须还能照着重放。</p>
-<h2 id="它不是什么">它不是什么</h2>
-<p>它不替代命令行。这里没有会不同步的状态，没有缓存，也没有自己的守护进程：每次工具 调用都是 fork 出真正的 <code>capybara</code>，把它的输出原样返回，<code>isError</code> 取自子进程的退出码。 所以模型没有办法被误导成“命令成功了”，只要它其实没有成功。</p>
-<p>它同样从不加载 Virtualization.framework，这里出问题也带不倒守护进程。</p>
-<h2 id="怎么找到-capybara">怎么找到 capybara</h2>
-<p>按这个顺序：</p>
-<ol><li><code>$CAPYBARA_BIN</code>，前提是它指向一个可执行文件</li><li>本二进制所在目录下的 <code>capybara</code></li><li><code>PATH</code> 里的 <code>capybara</code></li></ol>
-<p>第 2 条就是默认安装不需要任何配置的原因，第 3 条是二进制装在别处时的退路。</p>
-<h2 id="协议">协议</h2>
-<p>换行分隔的 JSON-RPC 2.0，两个方向都是一个对象一行。</p>
-<ul><li><code>initialize</code> 回 <code>2024-11-05</code>，并声明 <code>tools</code>、<code>prompts</code>、<code>resources</code> 三项能力。</li><li>通知（<code>notifications/…</code>）永远不回。</li><li><code>tools/call</code> 返回 <code>content[]</code>，<code>isError</code> 取自子进程的退出码。</li><li>错误用规范里的码：<code>-32600</code> 请求非法，<code>-32601</code> 方法不存在，<code>-32602</code> 参数不对。 只有请求带了 id 才回错误，这是规范要求的。</li></ul>
-<p>输入一行上限 64 KiB，没有客户端会发这么长。</p>
-<h2 id="怎么验证">怎么验证</h2>
+<h2 id="capybara-二进制查找顺序"><code>capybara</code> 二进制查找顺序</h2>
+<p><code>capybara-mcp</code> 按以下顺序定位 <code>capybara</code> 可执行文件：</p>
+<ol><li><code>$CAPYBARA_BIN</code>（若已设置且可执行）。</li><li>与 <code>capybara-mcp</code> 同目录下的 <code>capybara</code>。</li><li><code>PATH</code> 中的 <code>capybara</code>。</li></ol>
+<h2 id="多语言支持">多语言支持</h2>
+<p><code>capybara-mcp</code> 遵循与 CLI 相同的语言优先级：<code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>、macOS 系统区域设置，最后回退到英文。显式设置了非中文区域（如 <code>LC_ALL=C</code>）时，即使在中文系统上也会使用英文。</p>
+<ul><li><strong>会本地化</strong>：工具与参数描述、提示模板描述与正文、资源名称与正文、<code>instructions</code>、<code>--help</code> 以及协议报错文本。</li><li><strong>固定为英文</strong>：工具名、提示模板名、资源 URI，以及 CLI <code>status</code>/<code>ps</code>/<code>stat</code> 输出中的字段键名。</li></ul>
+<h2 id="通信格式">通信格式</h2>
+<p>双向均使用换行符分隔的 JSON-RPC 2.0（每行一个 JSON 对象，单行输入上限 64 KiB）：</p>
+<ul><li><code>initialize</code> 返回协议版本 <code>2024-11-05</code>，并声明 <code>tools</code>、<code>prompts</code> 与 <code>resources</code> 能力。</li><li>通知消息（<code>notifications/...</code>）不返回响应。</li><li><code>tools/call</code> 返回 <code>content[]</code>，<code>isError</code> 由子进程退出码决定。</li><li>错误码遵循规范：<code>-32600</code>（无效请求）、<code>-32601</code>（方法不存在）、<code>-32602</code>（无效参数）；仅对包含 <code>id</code> 的请求返回错误。</li></ul>
+<h2 id="命令行参数">命令行参数</h2>
+<pre><code class="language-text">capybara-mcp --print-config   输出包含当前二进制路径的 MCP 客户端配置片段
+capybara-mcp --version        输出版本号
+capybara-mcp --help           输出帮助信息</code></pre>
+<h2 id="测试">测试</h2>
 <pre><code class="language-sh">make mcp-test</code></pre>
-<p>它会在真实传输上跑一段脚本化的会话：握手、两个列表、一个能跑通的工具、一个跑不通的 工具、两条错误路径，以及一个字符串 id，然后用 <code>python3</code> 把回复当 JSON 逐条检查。</p>
-<h2 id="参数">参数</h2>
-<pre><code>capybara-mcp --print-config   给出这段 JSON 配置，路径是本二进制的真实路径
-capybara-mcp --version        一行版本号
-capybara-mcp --help           用法</code></pre>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../protocol.html"><span>上一页</span><strong>协议</strong></a><a class="pager-link next" href="../building.html"><span>下一页</span><strong>构建</strong></a></nav>
+<p><code>tests/mcp.sh</code> 通过 stdin/stdout 向 <code>build/capybara-mcp</code> 发送脚本化 JSON-RPC 会话，覆盖握手、列表查询、成功与失败的工具调用、错误路径、字符串 ID 以及通知静默行为，并用 Python <code>json</code> 模块校验全部响应。</p>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="protocol.html"><span>上一页</span><strong>协议</strong></a><a class="pager-link next" href="building.html"><span>下一页</span><strong>构建与发布</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#安装">安装</a></li><li class="toc-l2"><a href="#模型拿到什么">模型拿到什么</a></li><li class="toc-l2"><a href="#多语言">多语言</a></li><li class="toc-l2"><a href="#它不是什么">它不是什么</a></li><li class="toc-l2"><a href="#怎么找到-capybara">怎么找到 capybara</a></li><li class="toc-l2"><a href="#协议">协议</a></li><li class="toc-l2"><a href="#怎么验证">怎么验证</a></li><li class="toc-l2"><a href="#参数">参数</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#配置">配置</a></li><li class="toc-l2"><a href="#提供的能力">提供的能力</a></li><li class="toc-l3"><a href="#工具tools">工具（Tools）</a></li><li class="toc-l3"><a href="#提示模板prompts">提示模板（Prompts）</a></li><li class="toc-l3"><a href="#资源resources">资源（Resources）</a></li><li class="toc-l2"><a href="#capybara-二进制查找顺序">capybara 二进制查找顺序</a></li><li class="toc-l2"><a href="#多语言支持">多语言支持</a></li><li class="toc-l2"><a href="#通信格式">通信格式</a></li><li class="toc-l2"><a href="#命令行参数">命令行参数</a></li><li class="toc-l2"><a href="#测试">测试</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

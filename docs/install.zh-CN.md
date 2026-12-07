@@ -1,65 +1,64 @@
 # 安装
 
-capybara 是一个 macOS 上的宿主机守护进程。它只有一个受支持的目标，也就是 Apple
-Silicon 加 macOS 13 以上；把包装到那台机器上有三种方式：Homebrew、发布包、自己编译。
+capybara 仅支持运行 macOS 13 及以上版本的 Apple Silicon Mac。可以通过 Homebrew、发布包安装脚本或源码编译进行安装。
 
-这三种方式都不安装访客机：第一次 `capybara start` 会从同一个发布页下载内核和
-initramfs（约 110 MiB，只下载一次），没有单独的“安装访客机”这一步。想把内核换成自己
-的，仍然可以用 `--kernel PATH` 和 `--initrd PATH`，详见[构建](building.md#kernel-image)。
+以上方式均只安装宿主机程序，不包含 Linux 访客机镜像。首次执行 `capybara start` 时，程序会自动从对应版本的 GitHub Release 下载 `vmlinuz` 和 `initramfs.cpio.gz`（合计约 110 MiB）到 `~/.capybara/`。如需使用自定义内核或 initramfs，可通过 `--kernel` 与 `--initrd` 指定（参见[构建与发布](building.zh-CN.md#内核镜像校验)）。
 
 ## 环境要求
 
-| | |
+| 项目 | 要求 |
 | --- | --- |
-| 宿主机 | Apple Silicon（arm64），macOS 13 以上 |
-| Homebrew / 源码 | Xcode 命令行工具（`xcode-select --install`） |
-| 发布包 | 只要有 `curl` 和 `tar` |
-| 第一次启动 | 能联网，用来下载约 110 MiB 的访客机镜像 |
+| 宿主机 | Apple Silicon（`arm64`），macOS 13 或更新版本 |
+| Docker CLI | `docker`、Compose v2 插件（`docker compose version`）与 Buildx（`docker buildx version`） |
+| Homebrew 或源码编译 | Xcode 命令行工具（`xcode-select --install`） |
+| 发布包安装 | `curl`、`tar`、`shasum` |
+| 首次启动 | 可访问网络，用于下载约 110 MiB 访客机镜像 |
 
-不支持 Intel Mac：Virtualization.framework 需要 Apple Silicon。用 `uname -m` 确认，
-输出必须是 `arm64`。
+不支持 Intel Mac（`x86_64`）：宿主机二进制为 arm64 架构，且所使用的 `Virtualization.framework` 特性需要 Apple Silicon。可执行 `uname -m` 确认，输出应为 `arm64`。
 
 ## Homebrew
 
-```
+formula 位于 `NezhaCyber/homebrew-tap`，不在 `homebrew-core` 中。安装前需要先添加并信任该 tap：
+
+```sh
 brew tap NezhaCyber/tap
 brew trust NezhaCyber/tap
 brew install capybara
 ```
 
-`brew trust` 不是可选项：第三方 tap 在被信任之前，Homebrew 会拒绝加载 formula，报的是
+也可以在信任 tap 后通过完整名称直接安装：
 
-```
-Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap
-```
-
-一行完成 tap 和安装也一样，信任这一步照样绕不过去：
-
-```
+```sh
 brew trust NezhaCyber/tap
 brew install NezhaCyber/tap/capybara
 ```
 
-**只敲 `brew install capybara` 是不行的。** formula 放在 `NezhaCyber/homebrew-tap`，
-不在 homebrew-core 里，所以在 tap 之前 Homebrew 根本不知道这个名字存在，只会回一句
-`No available formula with the name "capybara"`，然后建议你装 `payara`，而那是完全
-不同的东西。
+未添加 tap 直接执行 `brew install capybara` 会提示 `No available formula with the name "capybara"`；未执行 `brew trust` 时，Homebrew 会拒绝加载来自未受信任第三方 tap 的 formula。
 
-formula 会在你的机器上从源码编译并本地签名。这不是为了省事，而是唯一能完全绕开
-Gatekeeper 的路径：本地编译出来的二进制从来没有被下载过，也就从来没有被打上隔离属性。
+Homebrew formula 会在本机从源码编译 `capybara` 和 `capybara-mcp`，并在本地为 `capybara` 附加虚拟化授权签名。由于二进制是在本机编译生成的，不会触发 macOS 的 Gatekeeper 隔离检查。
 
-## 发布包
+## 发布包安装
 
-```
+### 使用安装脚本
+
+```sh
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
 ```
 
-脚本会找到最新版本、下载，并用发布页上的 `SHA256SUMS` 校验，全部通过之后才安装。
-装完它会清掉隔离属性，因为临时签名的二进制必须有这一步，脚本也不会把这步藏起来。
+脚本会查询最新 Release、下载压缩包与 `SHA256SUMS`、校验 SHA-256，随后将 `capybara` 和 `capybara-mcp` 安装到 `/usr/local/bin`（可通过 `CAPYBARA_PREFIX` 修改），并清除 `com.apple.quarantine` 扩展属性。
 
-想自己一步一步做也可以：
+`install.sh` 支持的环境变量：
 
-```
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CAPYBARA_VERSION` | 最新版本 | 安装指定版本（例如 `0.2.3`） |
+| `CAPYBARA_PREFIX` | `/usr/local` | 安装前缀（二进制放入 `$PREFIX/bin`） |
+| `CAPYBARA_REPO` | `NezhaCyber/capybara` | GitHub 仓库（`owner/name`） |
+| `CAPYBARA_BASE` | GitHub Release 地址 | 自定义下载基址（需同时指定 `CAPYBARA_VERSION`） |
+
+### 手动安装
+
+```sh
 version=0.2.3
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
@@ -70,103 +69,75 @@ shasum -a 256 -c SHA256SUMS
 tar -xzf "capybara-$version-arm64.tar.gz"
 sudo install -d /usr/local/bin
 sudo install -m 0755 "capybara-$version-arm64/bin/capybara" /usr/local/bin/capybara
-sudo xattr -d com.apple.quarantine /usr/local/bin/capybara
+sudo install -m 0755 "capybara-$version-arm64/bin/capybara-mcp" /usr/local/bin/capybara-mcp
+sudo xattr -d com.apple.quarantine /usr/local/bin/capybara /usr/local/bin/capybara-mcp
 ```
 
 ## 源码编译
 
-```
-git clone https://github.com/NezhaCyber/capybara
+```sh
+git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make
 make sign
 sudo make install
 ```
 
-只跑 `make`，得到的是一个没有签名的二进制：它能构造出虚拟机配置，然后被框架拒绝。
-把 `com.apple.security.virtualization` 授权打进去的正是 `make sign`。重新编译会让
-签名失效，所以每次改完代码都要重新签一次。
+`make` 会构建 `build/capybara` 和 `build/capybara-mcp`；`make sign` 会对 `build/capybara` 执行 ad-hoc 签名并附加 `com.apple.security.virtualization` 授权。缺少签名时，`Virtualization.framework` 会拒绝启动虚拟机。每次重新编译都会覆盖原签名，需再次执行 `make sign`。
 
-## 验证
+## 验证安装
 
-```
+```sh
 capybara version
 codesign --display --entitlements - "$(command -v capybara)"
 ```
 
-第二条命令应该打印出一个包含 `com.apple.security.virtualization` 的字典。如果它说
-`code object is not signed at all`，就把那个二进制重新 `make sign` 一次。
+第二条命令的输出应包含 `com.apple.security.virtualization`。若提示未签名，请重新执行 `make sign` 并安装。
 
-## Gatekeeper
+随后可运行 `capybara doctor` 检查 Docker CLI、Compose 插件、访客机镜像、守护进程与 Docker 上下文状态。
 
-二进制是临时签名（`codesign -s -`），没有经过公证。macOS 会给任何下载来的文件打上
-隔离属性，而临时签名过不了 Gatekeeper 的公证检查，所以下载来的副本需要手动清掉：
+## Gatekeeper 与签名
 
+预编译的发布包使用 ad-hoc 签名（`codesign -s -`）附加 `capybara.entitlements`，未经 Apple Developer ID 公证。通过浏览器或 `curl` 下载的二进制会被 macOS 标记 `com.apple.quarantine`，从而被 Gatekeeper 拦截。清除隔离属性：
+
+```sh
+sudo xattr -d com.apple.quarantine /usr/local/bin/capybara
 ```
-xattr -d com.apple.quarantine /usr/local/bin/capybara
-```
 
-`install.sh` 会帮你做这一步。Homebrew 不需要，因为它是从源码编译的。
+`install.sh` 已自动执行这一步；通过 Homebrew 本地编译安装时不会产生隔离属性。
 
-真正的公证需要 Developer ID 证书和 Apple 开发者账号。如果哪天这个项目需要发给“本来
-不该读到这一节”的用户，要改的就是这里；发布流程里签名那一步本来就是独立的，换掉即可。
+## 不支持的包管理器
 
-## 我们不发布的包
-
-| 包管理器 | 为什么不行 |
-| --- | --- |
-| `apt`、`dnf`、`pacman` | Linux 宿主机上没有 Virtualization.framework。这个项目里的 Linux 部分是访客机，不是安装目标，完整论证见[平台支持](platforms.zh-CN.md) |
-| Chocolatey、winget、scoop | 同理，Windows 上也没有 |
-| MacPorts、Nix | 可行，都会像 Homebrew formula 一样从源码编译；目前还没有做 |
-
-访客机同样不是拿来安装的东西。`guest/init.s` 会被编译成启动虚拟机用的 initramfs，它
-从来不在宿主机上运行。
-
-### Termux 与 Android
-
-Termux 是 Linux arm64 用户态，capybara 的访客机那一半也是 Linux arm64，所以这个误会
-很好理解。但宿主机这一半驱动的是 Virtualization.framework，而它只存在于 macOS 上。
-Android 上没有这个项目能驱动的 VMM，所以那边没有守护进程可装，安装脚本也会主动拒绝，
-而不是留下一个跑不起来的二进制。
-
-真要支持 Termux，需要做的是：把 CLI 拆成一个可移植的客户端，通过 TCP 或 SSH 连到
-仍然跑在 Mac 上的守护进程。控制协议每条连接只有一行文本，客户端可以做得很小。但今天
-还没有远程传输层，加一层属于设计变更而不是打包变更，所以在 Mac 这边做完之前，它不在
-计划里。
+| 包管理器 | 状态 | 说明 |
+| --- | --- | --- |
+| `apt`、`dnf`、`pacman` | 不支持 | Linux 宿主机没有 `Virtualization.framework`，详见[平台支持与远程访问](platforms.zh-CN.md) |
+| Chocolatey、winget、scoop | 不支持 | Windows 宿主机没有 `Virtualization.framework`，详见[平台支持与远程访问](platforms.zh-CN.md) |
+| Termux（Android） | 不支持 | Android/Termux 无法运行 macOS 虚拟化监控器，可通过 SSH 远程访问 Mac 宿主机 |
+| MacPorts、Nix | 暂未提供 | 理论上可与 Homebrew 一样从源码构建，目前尚无维护中的包 |
 
 ## 升级
 
-```
+Homebrew 用户：
+
+```sh
 brew upgrade capybara
 ```
 
-或者重跑一遍安装脚本，它总是取最新版本。状态目录 `~/.capybara` 不会被动到，所以正在
-用的配置能活过升级。
+发布包用户重新运行 `install.sh` 即可覆盖安装最新版本。升级不会改动 `~/.capybara/` 目录，已下载的访客机镜像与磁盘数据均会保留。
 
 ## 卸载
 
-```
-brew uninstall capybara        # 或者：sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、initramfs、磁盘镜像
-```
+如果守护进程正在运行，先停止，再删除二进制与状态目录：
 
-## 发版（维护者）
-
-先确认 `src/cli/main.s` 里的版本号就是你要发的版本，然后：
-
-```
-make test
-git tag -a v0.2.3 -m v0.2.3
-git push origin v0.2.3
+```sh
+capybara stop
+brew uninstall capybara        # 或：sudo rm -f /usr/local/bin/capybara /usr/local/bin/capybara-mcp
+rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、initramfs 与 disk.img
 ```
 
-发布流程会做这些事：
+如需将 Docker 上下文切回默认并移除 `capybara` 上下文：
 
-1. 在 arm64 运行器上编译并签名
-2. 标签和二进制里的版本号对不上就拒绝继续
-3. 跑测试套件
-4. 打包 `capybara-<version>-arm64.tar.gz` 并生成 `SHA256SUMS`
-5. 建 GitHub Release，把两个文件挂上去
-6. 在任务摘要里打印源码包的 `sha256`，给 Homebrew formula 用
-
-把这个哈希填进 `packaging/homebrew/capybara.rb`，推送 tap，`brew` 用户就能拿到新版本了。
+```sh
+docker context use default
+docker context rm capybara
+```

@@ -1,156 +1,83 @@
-# Running a project with a Dockerfile and docker-compose
+# Docker & Compose
 
-A project with a `Dockerfile` and a `docker-compose.yml` needs one thing from
-the host: a Docker endpoint that can build and run it. capybara is that
-endpoint. `capybara start` brings up a guest with dockerd in it and points the
-Docker context at `$HOME/.capybara/docker.sock`; `docker compose up -d` works
-from there.
+capybara provides a Docker daemon endpoint at `~/.capybara/docker.sock` backed by `dockerd` inside the Linux arm64 guest VM. Once started, standard `docker` and `docker compose` workflows work against that endpoint.
 
-## The normal flow
+## Typical Workflow
 
-```
-$ capybara start
-capybara · start
-──────────────────────────────
-✔ started, pid 34649
-✔ docker context: capybara
-· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
-· log: /Users/you/.capybara/capybara.log
-
-$ cd ~/projects/my-service
-$ docker compose up -d
-[+] up 2/2
- ✔ Network my-service_default  Created
- ✔ Container my-service-app    Started
+```sh
+capybara start --cpus 4 --memory 8192
+cd ~/projects/my-service
+docker compose up -d --build
+docker compose logs -f
 ```
 
-Two things are worth knowing about the order:
+`capybara start` returns as soon as the host control socket answers (~100 ms), selects the `capybara` Docker context, and continues booting the VM in the background.
 
-* `start` returns as soon as the daemon answers on its control socket, in
-  roughly 100 ms. Booting the guest continues in the daemon.
-* the first `docker` command after `start` **waits** for the guest engine. The
-  proxy holds the client while the guest boots and retries the vsock connection
-  every 300 ms. On a warm disk the engine answers in about 15–20 s; a client
-  that never sees an engine is given EOF after 90 s instead of hanging forever.
+If you run a `docker` command immediately after `start`, the proxy accepts the connection and waits for the guest engine rather than failing with EOF. The proxy checks for `~/.capybara/engine-ready` and retries the vsock connection every 300 ms for up to 90 s (300 retries). On a warm disk, the guest engine typically becomes ready in 15–20 s.
 
-That wait is what the [demo recording](video/demo.gif) shows. Start with the
-[full MP4](video/demo.mp4) if you want the console tour.
+See the [demo recording](video/demo.gif) or [full MP4](video/demo.mp4) for an example startup and `docker compose up -d` run.
 
-## First run
+## First-Run Provisioning
 
-`start` needs no arguments. On the first run it:
+On the first `capybara start` (without custom `--kernel` / `--initrd` paths), capybara performs the following steps automatically:
 
-1. downloads `vmlinuz` and `initramfs.cpio.gz` from the current release into
-   `~/.capybara` (about 110 MiB, once),
-2. creates a 32 GiB sparse disk image, `~/.capybara/disk.img`,
-3. boots the guest; `/etc/capybara-boot.sh` formats the disk on first use,
-   mounts it at `/var/lib/docker`, and starts `dockerd`,
-4. waits for `docker version` to answer inside the guest and touches
-   `~/.capybara/engine-ready` — that file is what the host proxy waits for.
+1. Downloads `vmlinuz` and `initramfs.cpio.gz` (~110 MiB total) from the matching release into `~/.capybara/`.
+2. Creates a 32 GiB sparse disk image at `~/.capybara/disk.img`.
+3. Boots the guest VM. Guest PID 1 (`guest/init.s`) loads the `vsock`, `virtio-net`, and `failover` kernel modules from `/mods`, mounts `/proc`, `/sys`, `/dev`, and the `capyfs` share, then chroots into the Alpine rootfs and runs `/etc/capybara-boot.sh`.
+4. `/etc/capybara-boot.sh` obtains a DHCP lease over `VZNATNetworkDeviceAttachment`, formats `~/.capybara/disk.img` as ext4 on first boot, mounts it at `/var/lib/docker`, and starts `dockerd`.
+5. Once `docker version` succeeds inside the guest, the boot script touches `~/.capybara/engine-ready`.
 
-Later starts reuse all of it, so they skip the download and the provisioning.
+Subsequent starts reuse the downloaded guest image and formatted ext4 disk.
 
-Pass `--kernel PATH` or `--initrd PATH` to boot your own images instead, and
-`--cpus N` / `--memory MB` to size the guest (defaults: 4 vCPU, 4096 MiB).
+## Request Path and Networking
 
-## How a request gets there
-
-```
-docker CLI ──► ~/.capybara/docker.sock ──► kqueue proxy ──► vsock 2375
-                                                              │
-                                              guest relay ────┘
-                                                    │
-                                                    ▼
-                                           /var/run/docker.sock
+```text
+docker CLI -> ~/.capybara/docker.sock -> kqueue proxy -> vsock:2375 -> guest relay -> /var/run/docker.sock
 ```
 
-Each accepted client gets its own vsock connection, so Docker's stream
-multiplexing is preserved end to end. The proxy does not parse HTTP; it moves
-bytes through two fixed 32 KiB rings and accounts for them.
+Each accepted Docker client connection opens its own `AF_VSOCK` stream to port `2375`, preserving Docker stream multiplexing end to end. The proxy moves raw bytes through two 32 KiB rings without parsing HTTP.
 
-The guest has its own NAT network device, so `docker pull` reaches a registry
-and the guest keeps its own Docker cache and layers on `/var/lib/docker`
-(the engine disk). On a 32 GiB disk that is the partition to watch.
+Outbound networking uses `VZNATNetworkDeviceAttachment` with DHCP inside the guest, allowing `docker pull` and build-time package managers (`apk`, `apt`, etc.) to reach external registries and mirrors.
 
-## Ports and files
+## Published Ports
 
-Published ports are bound **inside the guest**, on the guest's address. There is
-no host-side port forwarder, so `docker run -p 8080:80` is not on
-`127.0.0.1:8080`; the address is the one in the log:
+Published container ports are bound on the guest's network interface. capybara does not currently include a host-side port forwarder, so `-p 8080:80` is reachable at the guest IP address rather than `127.0.0.1:8080`.
 
-```
+Find the guest IP in `~/.capybara/capybara.log`:
+
+```text
 [guest] INFO :: guest network 192.168.64.131/24
 ```
 
-so from the host:
+Then connect to the guest address from macOS:
 
-```
-$ docker run -d -p 18080:80 nginx:alpine
-$ curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/
-200
-```
-
-The host `$HOME` is shared with the guest at the same absolute path, which is
-why bind mounts in a compose file resolve to paths that exist on both sides.
-`~/.capybara` is a second share, tag `capyfs`, and the guest mounts it at
-`/mnt/host`.
-
-## Working with the context
-
-`start` creates the `capybara` Docker context and selects it. That selection is
-cached in `~/.capybara/context-ok`: later starts skip the `docker` CLI unless
-`~/.docker/config.json` has changed since (which is what any
-`docker context use` does). `stop` leaves the context on `capybara`, like
-Colima does, so a `docker` command after a stop fails with a missing socket
-instead of silently going somewhere else. Hand it back with:
-
-```
-docker context use default
+```sh
+docker run -d -p 18080:80 nginx:alpine
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/
 ```
 
-## When it does not work
+## Shared Directories (Bind Mounts)
 
-`capybara doctor` checks the chain from the CLI to the engine in one pass:
+Two VirtioFS shares are attached to the guest:
 
-```
-$ capybara doctor
-capybara · doctor
-──────────────────────────────
-✔ docker CLI
-✔ docker compose plugin
-✔ guest image
-✔ daemon
-✔ docker endpoint (docker version over the capybara socket)
-✔ docker context 'capybara'
-```
+| Tag | Host Path | Guest Mountpoint | Purpose |
+| --- | --- | --- | --- |
+| `home` | `$HOME` | `$HOME` (same absolute path) | Allows relative and home-based bind mounts in Compose files to resolve identically on host and guest. |
+| `capyfs` | `~/.capybara` | `/mnt/host` | Stores `engine-ready`, `dockerd.log`, and host-guest coordination files. |
 
-If a docker command waits and then fails with EOF, the guest never reached its
-engine within 90 s. What to look at, in order:
-
-| | |
-| --- | --- |
-| `capybara status` | `running` / `starting` / `failed`; `failed` means the VM refused |
-| `~/.capybara/capybara.log` | host and guest logs; look for `engine ready`, `provisioning engine disk`, or a kernel panic |
-| `~/.capybara/dockerd.log` | the tail of the guest's `/var/log/dockerd.log` |
-| `~/.capybara/engine-ready` | exists once `docker version` answered inside the guest |
-| `~/.capybara/disk.img` | 32 GiB sparse; first boot formats it as ext4 |
-
-`capybara stat` is the machine-readable version of the same picture: state, pid,
-uptime, RSS, connection slots, byte counters, kernel and initramfs paths.
+Bind mounts outside `$HOME` are not currently exposed to the guest.
 
 ## Limits
 
-One VM and one daemon. No multiple instances, no `capybara ssh`, no Kubernetes,
-no Rosetta (the guest is arm64 only), and no per-project isolation — every
-compose project shares the same guest, the same engine and the same disk. There
-is no host-side port forwarder and no configurable mount list: the shares are
-`$HOME` and `~/.capybara`.
-
-The guest's own limits are the Docker defaults plus whatever `--memory` gives
-it; containers run inside that.
+- **Single instance**: One daemon, one VM, one `dockerd`, and one 32 GiB disk image shared across all projects.
+- **No host port forwarder**: Published ports must be accessed via the guest IP address.
+- **ARM64 only**: No Rosetta or x86_64 emulation inside the guest.
+- **Fixed mounts**: Only `$HOME` and `~/.capybara` are shared via VirtioFS; custom mount lists are not configurable.
+- **Docker only**: No Kubernetes (`kubectl`), `nerdctl`, `incus`, or `capybara ssh`.
 
 ## Related
 
-* [Compatibility](compatibility.md) — what has actually been run
-* [Compared to Colima](comparison.md) — including the rows capybara does not have
-* [Protocol](protocol.md) — the control socket and the data socket wire format
+- [Usage & CLI](usage.md)
+- [Troubleshooting](troubleshooting.md)
+- [Compatibility](compatibility.md)
+- [Comparison with Colima](comparison.md)

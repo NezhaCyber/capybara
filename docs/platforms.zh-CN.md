@@ -1,130 +1,87 @@
-# 平台支持
+# 平台支持与远程访问
 
-capybara 只跑在 Apple Silicon 的 macOS 上。这一页解释两件事：为什么这是一个“后端”
-问题而不是“打包”问题，以及每多支持一个平台，实际要付出的代价有多大。
+capybara 宿主机守护进程目前仅支持 Apple Silicon macOS（arm64，macOS 13 及以上版本）。本页说明平台依赖边界、从其他系统通过 SSH 远程操作 Mac 宿主机的方法，以及跨平台后端所需的工作量。
 
 ## 支持矩阵
 
-| 宿主机 | 虚拟化接口 | 事件循环 | Unix 套接字 | 状态 |
+| 宿主机系统 | 虚拟化接口 | 事件循环 | 进程间通信 | 状态 |
 | --- | --- | --- | --- | --- |
-| macOS arm64 | Virtualization.framework | kqueue | `AF_UNIX` | **已发布** |
-| Linux x86_64 / arm64 | KVM（`/dev/kvm` ioctl） | epoll | `AF_UNIX` | 未实现 |
-| Windows 11 arm64 / x64 | WHPX | IOCP 或 select | 命名管道 | 未实现 |
+| macOS（arm64） | `Virtualization.framework` | `kqueue` | `AF_UNIX` | 已支持 |
+| Linux（`x86_64` / `arm64`） | KVM（`/dev/kvm` ioctl） | `epoll` | `AF_UNIX` | 未实现 |
+| Windows 11（`arm64` / `x64`） | WHPX | IOCP / select | 命名管道 | 未实现 |
 
-## 为什么 Linux 版不是重新编译一下就行
+## 为什么其他平台需要独立后端
 
-这个项目的宿主机那一半，本质上就是一个虚拟机监控器。在 macOS 上，整套虚拟化能力是
-一个用消息调用的框架；到了 Linux 上，就变成一套得自己实现的 ioctl 协议：
+宿主机二进制直接基于 `Virtualization.framework` 实现虚拟机监控器。支持 Linux 或 Windows 需要编写对应平台的 VMM 后端，而非重新编译现有代码：
 
-| 要做的事 | macOS | Linux |
+| 子系统 | macOS（`Virtualization.framework`） | Linux（KVM） |
 | --- | --- | --- |
 | 创建虚拟机 | `[[VZVirtualMachine alloc] initWithConfiguration:]` | `ioctl(/dev/kvm, KVM_CREATE_VM)` |
-| 映射访客机内存 | 配置对象上的一个属性 | `KVM_SET_USER_MEMORY_REGION` |
-| 跑 vcpu | 框架自己的线程 | `mmap` vcpu，再循环 `ioctl(KVM_RUN)`，逐个解码退出原因 |
-| virtio-vsock | `VZVirtioSocketDeviceConfiguration` | 自己实现一个 virtio 设备（队列对、描述符），或者接 `vhost-vsock` |
-| virtio-fs | `VZVirtioFileSystemDeviceConfiguration` | `virtiofsd`、virtio 上的 FUSE 协议，再加一个守护进程 |
-| 访客机串口 | `VZVirtioConsoleDeviceSerialPortConfiguration` | 又是一个要自己实现的 virtio 设备 |
+| 映射访客内存 | 配置对象属性 | `KVM_SET_USER_MEMORY_REGION` |
+| 运行 vCPU | 由框架线程托管 | `mmap` vCPU 并在 `KVM_RUN` 循环中处理退出原因 |
+| virtio-vsock | `VZVirtioSocketDeviceConfiguration` | 用户态 virtio 队列实现或对接 `vhost-vsock` |
+| virtio-fs | `VZVirtioFileSystemDeviceConfiguration` | `virtiofsd` 与 FUSE-over-virtio 守护进程 |
+| 串口控制台 | `VZVirtioConsoleDeviceSerialPortConfiguration` | 用户态 virtio 串口设备 |
 
-右边那一列，这个仓库还一行都没写。macOS 后端大约是 3,800 行汇编，分布在 `src/vmm` 和
-`src/net` 两个目录里；KVM 后端是同样规模的一份工作量，不是重新编译一次就能得到的东西。
+`src/vmm` 与 `src/net` 中的 macOS 后端约 3,800 行汇编代码。Linux KVM 后端或 Windows WHPX 后端都需要同等规模的独立实现。
 
-Windows 是同一件事的另一个版本：WHPX 和 Hyper-V 取代 KVM，再加上一套完全不同的进程、
-套接字和控制台模型。
+此外，Linux 宿主机本身就可以直接在内核上原生运行 `dockerd`，并不存在 macOS 上的虚拟机封装层。
 
-> 还有一个理由，说明 Linux 上根本不该有人需要它：Linux 本来就原生支持 Linux 容器。
-> 这个项目存在的意义是砍掉那层封装，也就是虚拟机、管理进程和套接字转发，而这层东西
-> 在 Linux 上根本不存在。在 Linux 上做一个守护进程，是在和直接跑在裸内核上的
-> `dockerd` 竞争，而后者比任何虚拟机都快。
+## 代码模块可移植性
 
-## 现在哪些代码可以移植
-
-| 模块 | 可移植 | 换成什么 |
+| 模块 | 是否可移植 | 跨平台替换方案 |
 | --- | --- | --- |
-| `src/sys/mem.s`、`src/net/ringbuf.s`、`src/cli/argv.s` | 是 | 不用改 |
-| `src/daemon/ipc.s`（控制协议） | 是 | 不用改 |
-| `src/net/kqueue_loop.s` | 否 | Linux 用 epoll，Windows 用 IOCP |
-| `src/daemon/daemon.s` | 否 | Linux 用 `fork`，Windows 用 `CreateProcess` |
-| `src/vmm/*` | 否 | 每个平台一份新后端 |
+| `src/sys/mem.s`、`src/net/ringbuf.s`、`src/cli/argv.s` | 是 | 无需修改 |
+| `src/daemon/ipc.s` | 是 | 无需修改 |
+| `src/net/kqueue_loop.s` | 否 | Linux 换为 `epoll`，Windows 换为 IOCP |
+| `src/daemon/daemon.s` | 否 | Linux 使用 `fork`，Windows 使用 `CreateProcess` |
+| `src/vmm/*` | 否 | 按平台实现独立虚拟化后端 |
 
-这条接缝已经写进代码了：
-[`src/common/platform.inc`](https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc)，
-里面列出了后端必须提供的九个入口。
+后端接口边界定义在 [`src/common/platform.inc`](https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc)，列出了宿主机后端需提供的九个入口点。
 
-## 通往 `apt` 和 `choco` 的现实路径
+## 从 Linux、WSL 或 Termux 远程访问 Mac
 
-包管理器只能安装真正能跑起来的东西。所以在一个完整移植完成之前，真正有意义的产物
-只有两个：
+虽然守护进程必须运行在 Mac 上，但任何具备 SSH 客户端的系统都可以远程控制 capybara 并使用其 Docker 套接字，无需在客户端安装原生二进制。
 
-1. **一个客户端。** 把 CLI 拆成一个可移植的二进制，通过 TCP 或 SSH 跟跑在 Mac 上的
-   守护进程对话。控制协议每条连接只有一行文本，所以客户端可以做得很小：几十 KiB，
-   没有虚拟机监控器，也没有访客机。这样 `apt`、`choco` 和 Termux 才有真东西可装：
-   `capybara status --remote mac.local`，就能知道 Mac 上的容器在干什么。
-2. **一个 KVM 后端。** 这才是真正的移植，也是一个大得多的项目。
+### 远程控制命令
 
-客户端还缺两样目前不存在的东西：一是守护进程里的网络传输层（今天它只监听 Unix
-套接字），二是一层系统调用封装，因为这套代码调用的是 `libSystem`，而 Linux 构建需要
-把同名符号映射到 `svc #0`。
-
-## 从另一台机器驱动一台 Mac
-
-虚拟机监控器必须在 Mac 上，但**客户端**不必。这就是今天在 Linux、WSL、Termux 或者
-第二台 Mac 上就能用它的原因，而且不需要为这些平台编译任何二进制。
-
-控制面就是通过 Unix 套接字传的一行文本，而 ssh 可以原样把这一行带过去：
-
-```
+```sh
 ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'
 ```
 
-`packaging/capybara-remote` 只是把它包了一层：
+也可以使用仓库自带的封装脚本 `packaging/capybara-remote`：
 
-```
+```sh
 capybara-remote mac.local status
 capybara-remote mac.local stop
 ```
 
-如果你要的是容器套接字而不是控制面，那就转发 Unix 套接字。OpenSSH 6.7 之后已经支持
-直接转发 Unix 套接字：
+### 转发 Docker 套接字
 
-```
-# 在 Linux / WSL / Termux 那台机器上
+OpenSSH 6.7 及以上版本支持直接转发 Unix 域套接字：
+
+```sh
+# 在 Linux、WSL 或 Termux 客户端上执行
 ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &
 export DOCKER_HOST=unix:///tmp/capybara-docker.sock
 docker ps
 ```
 
-Docker CLI 完全没改，它仍然在跟一个 Unix 套接字说话，字节经 ssh 送到 Mac 上的代理。
-过了这一跳之后，走的路径和本地客户端完全相同。
+虚拟机、代理和容器引擎仍在 Mac 上运行，远端 Docker CLI 通过 SSH 隧道与宿主机套接字通信。
 
-但它给不了你本机上的容器引擎：虚拟机、代理和守护进程都留在 Mac 上。这是设计，不是
-需要想办法绕开的限制。
+## 非 macOS 系统的打包说明
 
-## 将来的 Linux 包里会有什么
+由于当前二进制无法在 Linux、Windows 或 Android/Termux 上执行，项目暂不发布 `apt`、`dnf`、`pacman`、Chocolatey、winget 或 Termux 软件包。
 
-```
-/usr/bin/capybara           客户端（或者 KVM 后端完成之后的守护进程）
-/lib/systemd/system/capybara.service
-/usr/share/doc/capybara/    这份文档
-```
+在以下条件之一实现后，再发布对应平台包才具备实际可用性：
 
-Windows 同理：一个给 Chocolatey 用的 `.nuspec`、一个把二进制放进 `ProgramData` 的
-安装脚本，以及一个服务注册。
+1. 将 CLI 拆分为可移植的远程客户端（通过 TCP 或 SSH 连接 Mac 守护进程）；或
+2. 实现对应平台的原生虚拟化后端（Linux KVM 或 Windows WHPX）。
 
-这两样现在都还不存在。现在做出来，等于发一个“装完跑不起来”的安装包，那比不发更糟。
+## 路线图
 
-## 路线
-
-1. macOS —— **已完成**：访客机能启动，dockerd 能跑，compose 能用，代理扛得住
-   Docker 流量
-2. 宿主机侧的端口转发，让发布端口在 `localhost` 上可用
-3. 基于 TCP 的远程控制协议
-4. 客户端包：`apt`、`choco`、Termux
-5. Linux 的 KVM 后端
-6. Windows 的 WHPX 后端
-
-其中第 2 步和第 3 步才是要紧的，而第 3 步小到可以当作下一件该做的事。
-
-## 我们不会做的事
-
-发布一个 `apt` 或 `choco` 包，装完之后第一次运行就失败。如果 `brew install capybara`
-能用，而 `apt install capybara` 明确拒绝并给出原因，这一对结果才是诚实的。
+1. **macOS 宿主机（已实现）**：虚拟机生命周期、`dockerd` 访客机、Compose 支持、`kqueue` vsock 代理与 MCP 服务器。
+2. **宿主机侧端口转发**：将容器发布端口映射到 `127.0.0.1`。
+3. **基于 TCP 的远程控制传输**：支持远程 CLI 直接连接。
+4. **远程客户端软件包**：提供 `apt`、Chocolatey 与 Termux 客户端包。
+5. **Linux KVM 后端**与 **Windows WHPX 后端**。

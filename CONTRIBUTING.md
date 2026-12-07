@@ -1,82 +1,64 @@
 # Contributing
 
-capybara is assembly, a hypervisor driver and a socket proxy in one tree. The
-bar is not "clever"; it is "someone can check this in ten minutes".
+Contributions are welcome. Keep changes focused, readable, and backed by tests.
 
-## Before you start
+## Getting Started
 
-| | |
+| Type | Where to start |
 | --- | --- |
-| Bug | open an issue with the bug template |
-| Vulnerability | [SECURITY.md](SECURITY.md), never a public issue |
-| Feature | open an issue first; the answer may be no |
-| Typo in the docs | just send the pull request |
+| Bug report | Open an issue using the bug report template |
+| Security vulnerability | Report privately via [SECURITY.md](SECURITY.md) |
+| Feature proposal | Open an issue to discuss scope before writing code |
+| Documentation fix | Submit a pull request directly |
 
-For anything larger than a typo, say what you plan to do in an issue before
-writing it. It is cheaper to disagree about a paragraph than about a branch.
+## Local Development Setup
 
-## Get it building
+Requirements: Apple Silicon Mac (macOS 13+) and Xcode Command Line Tools.
 
 ```sh
-git clone https://github.com/NezhaCyber/capybara
+git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
-make            # build/capybara, unsigned
-make sign       # ad-hoc sign with the virtualization entitlement
-make test       # 36 unit checks, then 35 integration checks
+make            # builds build/capybara and build/capybara-mcp
+make sign       # ad-hoc sign build/capybara with virtualization entitlement
+make test       # 36 unit checks and 48 integration checks
+make mcp-test   # JSON-RPC tests for capybara-mcp
 ```
 
-Requirements: macOS on Apple Silicon, Xcode command line tools. Nothing else —
-no package manager, no Swift, no Rust.
+`Virtualization.framework` requires `com.apple.security.virtualization`, so run `make sign` after every rebuild.
 
-`make` on its own produces a binary that builds a VM configuration and is then
-refused by the framework, because the entitlement is missing. `make sign` is
-part of the loop, not a release step.
-
-Other targets:
+Additional targets:
 
 ```sh
-make site        # regenerate docs/*.html from the markdown
-make site-check  # fail if the committed HTML is stale
-make shots       # regenerate the terminal images in docs/images
-make dist        # the release tarball
+make site        # regenerate docs/*.html and docs/zh/*.html from markdown
+make site-check  # verify generated HTML matches markdown sources
+make shots       # regenerate terminal captures and images under docs/
+make dist        # build the release tarball and SHA256SUMS
 make guest-obj   # assemble guest/init.s to ELF arm64
 ```
 
-## Where things live
+## Repository Layout
 
-```
-src/cli/       command dispatch, arguments, control client
-src/daemon/    fork/setsid, pid file, signals, event loop, control protocol
-src/vmm/       objc glue, VZ configuration, block literals
-src/net/       kqueue, rings, connection table, the pump
-src/sys/       mem/str, logging, paths, variadic libc shims
-src/common/    struct offsets, constants, the backend seam
+```text
+src/cli/       command dispatch, argv parsing, control client, doctor, fetcher
+src/daemon/    fork/exec daemonization, pid file, signals, event loop, control protocol
+src/vmm/       Objective-C runtime glue, VZ configuration, static blocks
+src/net/       kqueue wrappers, ring buffers, connection table, proxy, selftest/bench
+src/sys/       mem/str helpers, logging, paths, variadic libc shims, i18n
+src/common/    struct offsets, constants, backend interface
+src/mcp/       capybara-mcp stdio server
 guest/init.s   Linux arm64 PID 1
-tests/         unit.c and run.sh
-tools/         site generator, capture, image renderer
+tests/         unit.c, run.sh, mcp.sh
+tools/         site generator, capture script, terminal renderer, mkinitramfs
 ```
 
-## Assembly conventions
+## Assembly Guidelines
 
-These are not style preferences; they are the reasons the tree works.
-
-* **Save what you use.** `x19`–`x28` and `d8`–`d15` survive a call, `x0`–`x18` do
-  not. A helper that keeps something in `x21` saves `x21`, even if it is twelve
-  instructions long.
-* **Keep `sp` 16-byte aligned** at every `bl`.
-* **Name locals uniquely within a file.** `.Lfoo` collides across files silently.
-* **Load addresses with `adrp`/`add` and `@PAGE`/`@PAGEOFF`.** Imported *data*
-  from another dylib needs `@GOTPAGE` instead — see `src/vmm/objc.s`.
-* **Variadic calls put their extra argument on the stack.** `fcntl`, `open` and
-  friends go through `src/sys/libc.s`. See [docs/abi-notes.md](docs/abi-notes.md)
-  before adding one.
-
-Comments:
-
-* a short block above a routine saying what it promises, not how it works
-* no banner comments, no ruled lines, no `// ----` separators
-* no comment that restates the instruction under it
-* if a line looks wrong and is right anyway, that is the line to comment
+- **Callee-saved registers**: `x19`–`x28` and `d8`–`d15` must be preserved across calls; `x0`–`x18` are caller-saved.
+- **Stack alignment**: Keep `sp` 16-byte aligned at every `bl`.
+- **Local labels**: Keep local label names unique within a file to avoid collisions.
+- **Address loading**: Use `adrp`/`add` with `@PAGE`/`@PAGEOFF` for symbols in the same image; use `@GOTPAGE`/`@GOTPAGEOFF` for imported data from external dylibs (see `src/vmm/objc.s`).
+- **Variadic libc calls**: On Darwin arm64, variadic arguments are passed on the stack. Route `fcntl`, `open`, and similar calls through `src/sys/libc.s` and review [docs/abi-notes.md](docs/abi-notes.md).
+- **Comments**: Place a brief comment above routines stating their signature and contract. Avoid decorative banner dividers or comments that merely restate an instruction; document non-obvious ABI or invariant constraints.
 
 ```asm
 // int capy_fill(int idx /w0/, int dir /w1/)
@@ -84,70 +66,39 @@ Comments:
 _capy_fill:
 ```
 
-Not this:
+## Testing Expectations
 
-```asm
-// ==================== FILL ====================
-// This function fills the ring buffer.
-// r0 = index
-// r1 = direction
-_capy_fill:
-```
+Behavior changes should include corresponding tests:
 
-## Tests
+- Pure assembly helpers: add a test in `tests/unit.c` linked against the real object file.
+- CLI and daemon behavior: add a check in `tests/run.sh`.
+- Proxy data path: update `capybara selftest` if applicable.
+- MCP server changes: add a case in `tests/mcp.sh`.
 
-Every behaviour change needs one of:
+Run `make test` (and `make mcp-test` if touching `src/mcp/`) before opening a pull request.
 
-* a check in `tests/unit.c`, if it is a pure function — link against the real
-  object, never a reimplementation
-* a check in `tests/run.sh`, if it is something the binary does
-* a new case in `capybara selftest`, if it is the proxy data path
+## Documentation Changes
 
-Run `make test` before you push. A pull request that adds behaviour without a
-test will be asked for one.
-
-## Documentation
-
-The markdown is the source; the HTML under `docs/` is generated.
+Edit the markdown source files rather than generated HTML under `docs/`, then regenerate and verify:
 
 ```sh
-make site        # after editing any .md
-make site-check  # what CI runs
+make site
+make site-check
 ```
 
-Every page has an English and a Chinese version under `docs/zh/`. If you change
-a user-facing page, change both, or say in the pull request that the Chinese
-version needs a follow-up.
+Documentation is maintained in both English and Simplified Chinese. When editing a page, update both versions if possible, or note in the PR if a translation update is needed.
 
-## Commits
+## Commit Messages and Pull Requests
 
-One change per commit, and a message that says what changed and why:
+- Keep commits scoped to a single logical change, with a concise subject (`subsystem: summary`) and a body explaining why when non-obvious.
+- Fill out the PR template with actual test commands and outputs.
 
-```
-net: disarm the read event when the ring is full
+## Out-of-Scope Pull Requests
 
-A full ring left the read side armed, so kevent returned the same event
-forever and the loop spun. The read event is now dropped when the ring
-cannot take more and re-armed after the flush drains it.
-```
-
-Not `fix bug` and not a paragraph describing the diff — the diff already says
-what changed.
-
-## Pull requests
-
-The template asks for the commands you ran. Fill it in with output, not
-adjectives. Expect a review that asks for a test, a smaller diff, or a comment
-removed.
-
-## What will be turned down
-
-* a Linux or Windows build without a hypervisor backend — see
-  [docs/platforms.md](docs/platforms.md)
-* dependencies that make `make` need a package manager
-* generated files edited by hand
-* comment-only pull requests that reformat the tree
-* a feature that makes the daemon bigger without a measured reason
+- Linux or Windows build changes that lack a working hypervisor backend (see [docs/platforms.md](docs/platforms.md)).
+- Third-party build dependencies requiring external package managers.
+- Manual edits to generated HTML under `docs/`.
+- Reformatting-only PRs.
 
 ## 中文
 

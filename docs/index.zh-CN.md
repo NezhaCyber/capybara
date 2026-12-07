@@ -1,0 +1,36 @@
+# capybara 文档
+
+capybara 是使用 AArch64 汇编编写的 macOS（Apple Silicon）容器运行时宿主。它通过 `Virtualization.framework` 管理一台 Linux arm64 访客虚拟机，并经由 `AF_VSOCK` 将 `~/.capybara/docker.sock` 上的 Docker CLI 请求转发到虚拟机内部的 `dockerd`。
+
+![capybara help 输出](images/help.png)
+
+## 开始使用
+
+- [安装](install.zh-CN.md)：系统要求、Homebrew、发布包、源码编译、签名说明与卸载方式。
+- [使用与命令行](usage.zh-CN.md)：子命令参考、启动选项、虚拟机资源配置、Docker 上下文、日志、多语言规则与 SSH 远程访问。
+- [Docker 与 Compose](compose.zh-CN.md)：首次运行初始化、引擎就绪等待、端口访问、目录共享与已知限制。
+- [故障排查](troubleshooting.zh-CN.md)：`capybara doctor`、Buildx 插件配置、构建内存不足、连接超时与日志定位。
+
+## 背景与对比
+
+- [设计动机](why.zh-CN.md)：设计目标、宿主机与访客机职责边界。
+- [平台支持与远程访问](platforms.zh-CN.md)：仅支持 macOS 宿主机的技术原因、SSH 远程操作与开发路线。
+- [兼容性](compatibility.zh-CN.md)：已测试的 macOS 版本、工具链、Docker 组件与访客内核格式。
+- [与 Colima 对比](comparison.zh-CN.md)：功能对照与宿主机资源占用对比。
+
+## 技术参考
+
+- [架构](architecture.zh-CN.md)：进程模型、线程与调度队列、启动顺序、连接状态机、环形缓冲区与事件标记。
+- [协议](protocol.zh-CN.md)：控制套接字文本协议、数据套接字转发、访客机启动参数与退出码。
+- [MCP 服务器](mcp.zh-CN.md)：`capybara-mcp` 配置方法、工具、提示模板、资源、多语言行为与 JSON-RPC 协议。
+- [构建与发布](building.zh-CN.md)：构建目标、链接符号、临时签名与授权、访客 initramfs 打包、CI 与发版步骤。
+- [测试](testing.zh-CN.md)：单元测试、集成测试、代理自检、MCP 测试与终端截图重新生成。
+- [性能数据](benchmarks.zh-CN.md)：`make qa` 实测结果、内存组成与吞吐测试范围。
+- [ARM64 ABI 笔记](abi-notes.zh-CN.md)：Darwin AArch64 调用约定、GOT 寻址、静态 Objective-C block 与 Linux 访客机系统调用细节。
+
+## 项目
+
+- [贡献指南](../CONTRIBUTING.zh-CN.md)
+- [支持](../SUPPORT.zh-CN.md)
+- [安全策略](../SECURITY.zh-CN.md)
+- [行为准则](../CODE_OF_CONDUCT.zh-CN.md)

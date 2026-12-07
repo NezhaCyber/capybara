@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>Troubleshooting — capybara</title>
+<meta name="description" content="Troubleshooting · macOS container runtime host in AArch64 assembly">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="alternate" hreflang="en" href="troubleshooting.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/troubleshooting.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.2.3</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/troubleshooting.html" hreflang="zh-CN">中文</a></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="Documentation">
+        <div class="nav-group">
+        <span class="nav-title">Getting Started</span>
+        <a href="index.html">Overview</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html" class="active" aria-current="page">Troubleshooting</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
+        <a href="architecture.html">Architecture</a>
+        <a href="protocol.html">Protocol</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
+        <a href="testing.html">Testing</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Project</span>
+        <a href="contributing.html">Contributing</a>
+        <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Start by running <code>capybara doctor</code>, which checks each component from the Docker CLI to the guest engine and prints remediation steps for anything missing:</p>
+<pre><code class="language-text">$ capybara doctor
+capybara · doctor
+──────────────────────────────
+✔ docker CLI
+✔ docker compose plugin
+✔ guest image
+✔ daemon
+✔ docker endpoint (docker version over the capybara socket)
+✔ docker context 'capybara'</code></pre>
+<h2 id="common-issues">Common Issues</h2>
+<h3 id="buildx-docker-cli-plugin-not-found-or-buildplatform-parse-error"><code>buildx Docker CLI plugin not found</code> or <code>$BUILDPLATFORM</code> parse error</h3>
+<p>If <code>docker compose build</code> prints:</p>
+<pre><code class="language-text">buildx Docker CLI plugin not found: falling back to the classic builder</code></pre>
+<p>or fails with:</p>
+<pre><code class="language-text">failed to parse platform : "" is an invalid OS component</code></pre>
+<p>install the Buildx plugin and symlink it into Docker's CLI plugins directory:</p>
+<pre><code class="language-sh">brew install docker-buildx
+mkdir -p ~/.docker/cli-plugins
+ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
+        ~/.docker/cli-plugins/docker-buildx
+docker buildx version</code></pre>
+<h3 id="failed-to-solve-canceled-context-canceled-during-image-build"><code>failed to solve: Canceled: context canceled</code> during image build</h3>
+<p>This typically happens when the guest runs out of memory during a build or when the build context is very large.</p>
+<ol><li>Restart capybara with more memory (note that <code>--memory</code> is in MiB):</li></ol>
+<pre><code class="language-sh">   capybara stop
+   capybara start --memory 8192</code></pre>
+<ol><li>Add a <code>.dockerignore</code> file to exclude large directories such as <code>node_modules</code> and <code>.git</code> from the build context.</li></ol>
+<h3 id="docker-or-docker-compose-cannot-connect-to-the-daemon"><code>docker</code> or <code>docker compose</code> cannot connect to the daemon</h3>
+<p>Verify that the <code>capybara</code> context is selected and the daemon is running:</p>
+<pre><code class="language-sh">docker context ls
+capybara status</code></pre>
+<p>If the daemon is stopped, start it with <code>capybara start</code>. If another context is active, switch with <code>docker context use capybara</code>.</p>
+<h3 id="docker-command-waits-for-90-s-and-fails-with-eof"><code>docker</code> command waits for ~90 s and fails with EOF</h3>
+<p>The host proxy holds incoming Docker connections for up to 90 s while waiting for <code>~/.capybara/engine-ready</code>. If the command times out with EOF, the guest engine did not come up in time.</p>
+<p>Check these in order:</p>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>What to look for</th></tr></thead><tbody><tr><td><code>capybara status</code></td><td><code>failed</code> indicates <code>Virtualization.framework</code> rejected the VM; <code>starting</code> or <code>running</code> means the VM booted but <code>dockerd</code> did not report ready.</td></tr><tr><td><code>~/.capybara/capybara.log</code></td><td>Look for <code>engine ready</code>, <code>provisioning engine disk</code>, DHCP address lines, or kernel panics after the timestamp of your latest <code>start</code>.</td></tr><tr><td><code>~/.capybara/dockerd.log</code></td><td>Tail of the guest's <code>/var/log/dockerd.log</code> for Docker daemon startup errors.</td></tr><tr><td><code>~/.capybara/engine-ready</code></td><td>Created once <code>docker version</code> responds inside the guest.</td></tr><tr><td><code>~/.capybara/disk.img</code></td><td>32 GiB sparse ext4 image mounted at <code>/var/lib/docker</code>; check host free disk space if disk provisioning failed.</td></tr></tbody></table></div>
+<p>Note that <code>~/.capybara/capybara.log</code> is append-only across restarts, so check the first error after the most recent startup timestamp rather than only the final line.</p>
+<h3 id="published-ports-do-not-respond-on-127001">Published ports do not respond on <code>127.0.0.1</code></h3>
+<p>capybara does not run a host-side port forwarder. Published ports bind on the guest's IP address, logged as:</p>
+<pre><code class="language-text">[guest] INFO :: guest network 192.168.64.x/24</code></pre>
+<p>Use that IP address instead of <code>127.0.0.1</code> when connecting from macOS.</p>
+<h3 id="not-entitled-or-the-process-doesnt-have-the-comapplesecurityvirtualization-entitlement"><code>not entitled</code> or <code>The process doesn't have the "com.apple.security.virtualization" entitlement</code></h3>
+<p>The binary was built without code signing or recompiled after signing. Re-sign it:</p>
+<pre><code class="language-sh">make sign
+codesign --display --entitlements - build/capybara</code></pre>
+<h3 id="no-kernel-image-at-or-vzerrordomain-code1"><code>no kernel image at ...</code> or <code>VZErrorDomain Code=1</code></h3>
+<ul><li>If <code>capybara start</code> refuses a custom <code>--kernel</code> file, check that it is a valid arm64 Linux kernel image.</li><li>Note that some distribution kernels packaged as EFI-stub PE binaries (starting with <code>MZ</code>, such as Alpine netboot <code>vmlinuz-virt</code>) pass the initial magic-byte check but are rejected by <code>VZLinuxBootLoader</code> with <code>VZErrorDomain Code=1</code>. Use a raw arm64 <code>Image</code> instead.</li></ul>
+<h3 id="status-reports-stopping"><code>status</code> reports <code>stopping</code></h3>
+<p>A previous <code>capybara stop</code> is waiting for the guest VM to shut down (up to 2 s). Running <code>capybara start</code> waits for the PID file to clear (up to 3 s) before starting a new daemon.</p>
+<h3 id="kubectl-cannot-connect-to-a-cluster"><code>kubectl</code> cannot connect to a cluster</h3>
+<p>capybara runs a single <code>dockerd</code> instance and does not provide a Kubernetes cluster. See <a href="compose.html#limits">Docker &amp; Compose limits</a>.</p>
+<h2 id="collecting-diagnostics">Collecting Diagnostics</h2>
+<p>When reporting a bug, collect the following outputs:</p>
+<pre><code class="language-sh">capybara version
+capybara selftest
+capybara stat
+tail -50 ~/.capybara/capybara.log</code></pre>
+<p><code>capybara selftest</code> tests the host proxy ring buffers without starting a VM, which helps separate host proxy bugs from guest VM or <code>dockerd</code> issues.</p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compose.html"><span>Previous</span><strong>Docker &amp; Compose</strong></a><a class="pager-link next" href="why.html"><span>Next</span><strong>Motivation</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#common-issues">Common Issues</a></li><li class="toc-l3"><a href="#buildx-docker-cli-plugin-not-found-or-buildplatform-parse-error">buildx Docker CLI plugin not found or $BUILDPLATFORM parse error</a></li><li class="toc-l3"><a href="#failed-to-solve-canceled-context-canceled-during-image-build">failed to solve: Canceled: context canceled during image build</a></li><li class="toc-l3"><a href="#docker-or-docker-compose-cannot-connect-to-the-daemon">docker or docker compose cannot connect to the daemon</a></li><li class="toc-l3"><a href="#docker-command-waits-for-90-s-and-fails-with-eof">docker command waits for ~90 s and fails with EOF</a></li><li class="toc-l3"><a href="#published-ports-do-not-respond-on-127001">Published ports do not respond on 127.0.0.1</a></li><li class="toc-l3"><a href="#not-entitled-or-the-process-doesnt-have-the-comapplesecurityvirtualization-entitlement">not entitled or The process doesn't have the "com.apple.security.virtualization" entitlement</a></li><li class="toc-l3"><a href="#no-kernel-image-at-or-vzerrordomain-code1">no kernel image at ... or VZErrorDomain Code=1</a></li><li class="toc-l3"><a href="#status-reports-stopping">status reports stopping</a></li><li class="toc-l3"><a href="#kubectl-cannot-connect-to-a-cluster">kubectl cannot connect to a cluster</a></li><li class="toc-l2"><a href="#collecting-diagnostics">Collecting Diagnostics</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.2.3 · MIT</span>
+      <span>built from the markdown in this repository</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "Copy", copiedLabel = "Copied";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

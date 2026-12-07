@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>实测数据 — capybara</title>
-<meta name="description" content="实测数据 · 用汇编写成的 Docker 守护进程">
+<title>性能数据 — capybara</title>
+<meta name="description" content="性能数据 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../benchmarks.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="文档">
         <div class="nav-group">
-        <span class="nav-title">开始</span>
+        <span class="nav-title">开始使用</span>
         <a href="index.html">概览</a>
-        <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
-        <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
-        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
-        <a href="compatibility.html">兼容性</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">参考</span>
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="protocol.html">协议</a>
         <a href="mcp.html">MCP 服务器</a>
-        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
-        <a href="benchmarks.html" class="active" aria-current="page">实测数据</a>
+        <a href="building.html">构建与发布</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html" class="active" aria-current="page">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html">贡献</a>
-        <a href="code-of-conduct.html">行为准则</a>
-        <a href="security.html">安全</a>
+        <a href="contributing.html">贡献指南</a>
         <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,33 +100,30 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="实测数据">实测数据</h1>
-<p>这一页的每个数字都是实测跑出来的，不是设计文档里写下的目标值。复现方式：</p>
-<pre><code>make qa</code></pre>
-<p>下面是一次运行的记录，机器为 Apple M2、macOS 26.7.2、arm64：</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>二进制（已签名）</td><td>137 KiB</td></tr><tr><td>二进制（签名前）</td><td>118 KiB（临时签名再加约 19 KiB）</td></tr><tr><td>预留静态内存（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程（<code>--no-vm</code>）空闲常驻</td><td>约 8 MiB</td></tr><tr><td><code>start</code> 到守护进程就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返</td><td>10.5 ms（含进程启动）</td></tr><tr><td>代理吞吐</td><td>约 600–870 MiB/s</td></tr></tbody></table></div>
-<h2 id="测试">测试</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>单元检查</td><td>36 项，零失败</td></tr><tr><td>集成检查</td><td>48 项，零失败</td></tr><tr><td>代理自检</td><td>3 项</td></tr></tbody></table></div>
-<p><code>make test</code> 会把这两套都跑一遍。单元层链接的是真实目标文件，所以 <code>memcpy</code> 一旦写错， 问题会当场在那里失败，而不会变成“守护进程莫名其妙不响应”。</p>
-<h2 id="吞吐这个数字测的是什么">吞吐这个数字测的是什么</h2>
-<p><code>capybara bench</code> 会往 socketpair 写一块数据，让它经过真实的 <code>capy_fill</code> 和 <code>capy_flush</code> 穿过环形缓冲区，再从另一边读回来。也就是测这个：</p>
-<pre><code>write() -&gt; a 环 -&gt; write()          两次系统调用进出</code></pre>
-<p>它<strong>不</strong>测这些东西：</p>
-<ul><li><code>dockerd</code> 解压镜像层有多快</li><li>VirtioFS 搬文件有多快</li><li>访客机内核启动有多快</li><li>任何跟 Docker 协议有关的东西，因为代理根本不解析它</li></ul>
-<p>这个数字每次跑都会变（实测观察到 585–868 MiB/s），因为在笔记本上它主要受调度抖动 影响。请把它当作数量级来看，不要当成规格。</p>
-<h2 id="内存那几个数字是什么意思">内存那几个数字是什么意思</h2>
-<ul><li><strong><code>.bss</code> 1 MiB</strong>：环形池（2 × 16 × 32 KiB）加上连接表和事件批次。加载时会预留， 但只有真正用到才会被占用。</li><li><strong>空闲常驻约 8 MiB</strong>：这是 <code>--no-vm</code> 下守护进程的数字。二进制在加载时就链接了 Foundation 和 Virtualization，即使没有访客机，这两个框架也已经映射进来，8 MiB 里 大部分是它们。真正跑虚拟机时，还要再加上你用 <code>--memory</code> 配的那块内存。</li><li><strong>磁盘上 137 KiB</strong>：118 KiB 是代码和数据，临时签名再占约 19 KiB 的代码目录和分页 哈希。</li></ul>
-<h2 id="没有测什么">没有测什么</h2>
-<p>上面这些都属于宿主机这一侧，是 <code>make qa</code> 会测的部分。没有跑分的是：访客机启动到 <code>engine-ready</code>（热磁盘上观察到大约 15–20 秒，首次启动还要算上准备磁盘的时间）、拉镜像、 容器启动和 compose 构建。它们取决于访客机镜像、网络和磁盘，在这种条件下给一个数字 出来只是故事，不是测量。</p>
-<h2 id="在你自己的机器上复现">在你自己的机器上复现</h2>
-<pre><code>git clone https://github.com/NezhaCyber/capybara
+<h1 id="性能数据">性能数据</h1>
+<p>本页所有数据均由 <code>make qa</code>（<code>tools/qa.sh</code>）实测生成。</p>
+<h2 id="实测记录">实测记录</h2>
+<p>测试环境：Apple M2，macOS 26.7.2（arm64）：</p>
+<div class="table-wrap"><table><thead><tr><th>指标</th><th>实测结果</th></tr></thead><tbody><tr><td>已签名二进制（<code>build/capybara</code>）</td><td>137 KiB</td></tr><tr><td>未签名二进制</td><td>118 KiB（ad-hoc 签名约占 19 KiB）</td></tr><tr><td>静态内存预留（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程空闲 RSS（<code>--no-vm</code>）</td><td>约 8 MiB</td></tr><tr><td><code>capybara start</code> 至控制套接字就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返耗时（含进程启动）</td><td>10.5 ms</td></tr><tr><td>代理环形路径吞吐（<code>capybara bench</code>）</td><td>约 585–868 MiB/s</td></tr></tbody></table></div>
+<h2 id="吞吐测试说明">吞吐测试说明</h2>
+<p><code>capybara bench</code> 向本地 socketpair 写入 16 MiB 数据，经由真实代理的 <code>capy_fill</code> 与 <code>capy_flush</code> 穿过 32 KiB 环形缓冲区，并在另一端读回：</p>
+<pre><code class="language-text">write() -&gt; A 环 -&gt; write()</code></pre>
+<p>受笔记本 CPU 调度波动影响，单次实测结果通常在 585–868 MiB/s 之间浮动。</p>
+<p>该指标仅反映宿主机代理环形缓冲路径本身，不包含：</p>
+<ul><li><code>dockerd</code> 解压镜像层的速度</li><li>VirtioFS 文件传输速度</li><li>访客机内核或 <code>dockerd</code> 启动时间</li><li>Docker HTTP 协议处理开销</li></ul>
+<h2 id="内存组成说明">内存组成说明</h2>
+<ul><li><strong><code>.bss</code>（1,078 KiB）</strong>：包含静态环形缓冲池（<code>2 * 16 * 32 KiB = 1 MiB</code>）、1 KiB 连接表、<code>kevent</code> 批次缓冲及控制/临时缓冲区。加载时预留虚拟地址空间，按需缺页分配物理页。</li><li><strong>空闲 RSS（<code>--no-vm</code> 下约 8 MiB）</strong>：主要来自进程加载时映射的系统框架（<code>Foundation</code>、<code>Virtualization.framework</code>、<code>libobjc</code>）。实际运行虚拟机时，总内存还会加上通过 <code>--memory</code> 分配给访客机的内存。</li><li><strong>磁盘体积（137 KiB）</strong>：118 KiB Mach-O 代码与数据，加上约 19 KiB 的 ad-hoc 签名代码目录与分页哈希。</li></ul>
+<h2 id="未纳入压测的访客机指标">未纳入压测的访客机指标</h2>
+<p>访客机启动至 <code>engine-ready</code>（已初始化磁盘上通常约 15–20 秒，首次格式化 <code>disk.img</code> 时更长）、镜像拉取、容器启动与 Compose 构建强烈依赖网络、磁盘与镜像本身，因此未包含在 <code>make qa</code> 中。</p>
+<h2 id="本地复现">本地复现</h2>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make &amp;&amp; make sign
 make qa</code></pre>
-<p><code>make qa</code> 会用 <code>--no-vm</code> 起一个守护进程，测量，然后停掉。它不会碰你真实的 <code>$HOME</code>。</p>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../building.html"><span>上一页</span><strong>构建</strong></a><a class="pager-link next" href="testing.html"><span>下一页</span><strong>测试</strong></a></nav>
+<p><code>make qa</code> 会在隔离的 <code>/tmp/capy-qa.*</code> 目录下以 <code>--no-vm</code> 启动临时守护进程、执行测量并在结束后自动停止，不会修改 <code>$HOME/.capybara</code>。</p>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="testing.html"><span>上一页</span><strong>测试</strong></a><a class="pager-link next" href="abi-notes.html"><span>下一页</span><strong>ARM64 ABI 笔记</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#测试">测试</a></li><li class="toc-l2"><a href="#吞吐这个数字测的是什么">吞吐这个数字测的是什么</a></li><li class="toc-l2"><a href="#内存那几个数字是什么意思">内存那几个数字是什么意思</a></li><li class="toc-l2"><a href="#没有测什么">没有测什么</a></li><li class="toc-l2"><a href="#在你自己的机器上复现">在你自己的机器上复现</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#实测记录">实测记录</a></li><li class="toc-l2"><a href="#吞吐测试说明">吞吐测试说明</a></li><li class="toc-l2"><a href="#内存组成说明">内存组成说明</a></li><li class="toc-l2"><a href="#未纳入压测的访客机指标">未纳入压测的访客机指标</a></li><li class="toc-l2"><a href="#本地复现">本地复现</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

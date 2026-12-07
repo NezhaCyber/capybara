@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+<title>协议 — capybara</title>
+<meta name="description" content="协议 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="alternate" hreflang="en" href="../protocol.html">
+<link rel="alternate" hreflang="zh-CN" href="protocol.html">
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("capybara-theme");
+    if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+  } catch (e) {}
+})();
+</script>
+<noscript><style>
+  .nav-toggle, .theme-toggle, .code .copy { display: none !important; }
+  @media (max-width: 900px) {
+    .sidebar { position: static; width: auto; height: auto; transform: none;
+      box-shadow: none; border-right: 0; border-bottom: 1px solid var(--border); }
+    body.nav-open::before { display: none; }
+  }
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#content">跳到正文</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="菜单">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>菜单</span>
+    </button>
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true">cb</span>
+      <span class="brand-name">capybara</span>
+      <span class="brand-version">v0.2.3</span>
+    </a>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="语言"><a class="lang" href="../protocol.html" hreflang="en">EN</a><span class="lang active" aria-current="true">中文</span></div>
+      <button class="icon-btn theme-toggle" type="button" aria-label="切换主题" title="切换主题">
+        <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/NezhaCyber/capybara" aria-label="GitHub" title="GitHub">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label="文档">
+        <div class="nav-group">
+        <span class="nav-title">开始使用</span>
+        <a href="index.html">概览</a>
+        <a href="install.html">安装</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
+        <a href="architecture.html">架构</a>
+        <a href="protocol.html" class="active" aria-current="page">协议</a>
+        <a href="mcp.html">MCP 服务器</a>
+        <a href="building.html">构建与发布</a>
+        <a href="testing.html">测试</a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">项目</span>
+        <a href="contributing.html">贡献指南</a>
+        <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
+        </div>
+    </nav>
+    <div class="side-foot">
+      <a href="https://github.com/NezhaCyber/capybara">GitHub</a>
+      <a href="https://github.com/NezhaCyber/capybara/releases">Releases</a>
+      <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">MIT</a>
+    </div>
+  </aside>
+  <main id="content">
+    <div class="content-grid">
+      <article class="prose">
+
+<h1 id="协议">协议</h1>
+<p>capybara 在宿主机上暴露两个本地 Unix 套接字（<code>control.sock</code> 和 <code>docker.sock</code>），并通过 <code>AF_VSOCK</code> 与 VirtioFS 与访客机通信。</p>
+<h2 id="控制套接字">控制套接字</h2>
+<p>路径：<code>$HOME/.capybara/control.sock</code>（<code>AF_UNIX</code>、<code>SOCK_STREAM</code>，位于权限为 <code>0700</code> 的 <code>~/.capybara</code> 目录中，具体权限遵循 <code>umask</code>）。</p>
+<p>每次连接只处理一条命令：客户端发送一行以换行符结尾的大写动词，随后一直读取到 EOF；守护进程回复后主动关闭连接。</p>
+<p>命令最大长度为 63 字节，超出部分会被截断并按未知命令拒绝（不做前缀匹配）。</p>
+<div class="table-wrap"><table><thead><tr><th>命令</th><th>回复</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>、<code>pid=</code>、<code>cpus=</code>、<code>mem=</code>、<code>active=</code>、<code>rx=</code>、<code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>、<code>state=</code>、<code>cpus=</code>、<code>mem=</code></td></tr><tr><td><code>STAT</code></td><td>包含 <code>STATUS</code> 全部字段，另加 <code>uptime_s=</code>、<code>rss_kb=</code>、<code>rss_peak_kb=</code>、<code>slots=</code>、<code>kernel=</code>、<code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code>（运行中）、<code>starting</code>（启动中）或 <code>failed</code>（失败）</td></tr><tr><td><code>STOP</code></td><td><code>ok</code>，随后守护进程关闭</td></tr><tr><td>其他输入</td><td><code>error unknown command</code></td></tr></tbody></table></div>
+<h3 id="协议交互示例">协议交互示例</h3>
+<pre><code class="language-text">$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
+state=running
+pid=40231
+cpus=4
+mem=4096
+active=1
+rx=118420
+tx=942113</code></pre>
+<p><code>state</code> 可选值：<code>idle</code>（<code>--no-vm</code> 模式）、<code>starting</code>、<code>running</code>、<code>stopping</code>、<code>stopped</code>、<code>failed</code>。</p>
+<p><code>rx</code> 与 <code>tx</code> 为守护进程启动以来全部代理连接的累计字节数（<code>tx</code> 为宿主机到访客机，<code>rx</code> 为访客机到宿主机）。</p>
+<p><code>STAT</code> 在守护进程内部通过 <code>task_info(TASK_BASIC_INFO_64)</code> 读取 <code>rss_kb</code>，通过 <code>getrusage</code> 读取 <code>rss_peak_kb</code>。在线上为逐行 <code>key=value</code> 文本，<code>capybara stat</code> 将其格式化为对齐表格：</p>
+<pre><code class="language-text">$ capybara stat
+capybara · stat
+──────────────────────────────
+state         : running
+pid           : 40231
+uptime_s      : 5307
+cpus          : 4
+mem           : 4096
+rss_kb        : 10000
+rss_peak_kb   : 16144
+slots         : 16
+active        : 2
+rx            : 118420
+tx            : 942113
+kernel        : /Users/you/.capybara/vmlinuz
+initrd        : /Users/you/.capybara/initramfs.cpio.gz</code></pre>
+<p>控制套接字仅报告宿主机守护进程状态，容器列表需通过 <code>docker.sock</code> 执行 <code>docker ps</code> 获取。</p>
+<h3 id="客户端与守护进程超时">客户端与守护进程超时</h3>
+<ul><li><strong>CLI 客户端</strong>：无法连接套接字时直接视为守护进程未运行。执行 <code>capybara start</code> 时，父进程每 1 ms 轮询 <code>control.sock</code>（最长 1 秒）直到守护进程应答。如果发现已有存活 PID 且 <code>STATUS</code> 返回 <code>stopping</code>，<code>start</code> 会等待最多 3 秒直到旧 PID 文件消失再启动新进程。</li><li><strong>守护进程</strong>：接受控制连接后设为非阻塞模式，最多进行 50 轮、每轮 1 ms 的读取预算（上限 50 ms），防止半开或静默连接阻塞事件循环。</li></ul>
+<h2 id="数据套接字">数据套接字</h2>
+<p>路径：<code>$HOME/.capybara/docker.sock</code>（<code>DOCKER_HOST=unix://$HOME/.capybara/docker.sock</code>）。</p>
+<p>数据套接字是原始字节流代理，不解析 HTTP 也不添加额外帧格式。每个客户端连接对应一条通向访客机 <code>AF_VSOCK</code> 端口 <code>2375</code> 的独立流：</p>
+<pre><code class="language-text">docker CLI -&gt; docker.sock -&gt; 代理槽位 -&gt; vsock:2375 -&gt; 访客机中继 -&gt; /var/run/docker.sock</code></pre>
+<p>连接生命周期规则：</p>
+<ul><li>在 <code>~/.capybara/engine-ready</code> 尚未出现时，已接受的槽位保持 <code>CONNECTING</code> 状态，将客户端请求数据缓冲到 A 环中，并每 300 ms 重试一次，最多 300 次（90 秒）。</li><li><code>engine-ready</code> 出现前的连接断开会触发重试；<code>engine-ready</code> 出现后的连接断开或拨号失败会向客户端返回 EOF 并关闭槽位。</li><li>遇到 <code>ECONNRESET</code> 或 <code>EPIPE</code> 时关闭槽位；正常关闭需等待双方向均收到 EOF 且两个 32 KiB 环形缓冲区完全排空后才释放槽位。</li></ul>
+<h2 id="访客机侧接口">访客机侧接口</h2>
+<p>在虚拟机内部，<code>guest/init.s</code> 在 <code>VMADDR_CID_ANY</code> 上绑定 <code>AF_VSOCK</code> 端口 <code>2375</code>。每接受一条 vsock 连接，便 fork 一个中继子进程连接 <code>/var/run/docker.sock</code> 并双向转发字节流。</p>
+<p><code>src/vmm/vz_vm.s</code> 传入的内核命令行参数：</p>
+<pre><code class="language-text">console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you</code></pre>
+<p>挂载的两个 VirtioFS 共享目录：</p>
+<div class="table-wrap"><table><thead><tr><th>标签</th><th>宿主机路径</th><th>访客机用途</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>存放 <code>engine-ready</code>、<code>dockerd.log</code> 及宿主机与访客机协调文件</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>挂载至 <code>capyhome=</code> 指定的相同绝对路径，使宿主机与访客机挂载路径一致</td></tr></tbody></table></div>
+<p>initramfs 中必须包含 <code>/init</code>（由 <code>guest/init.s</code> 链接得到）以及预先建好的 <code>/proc</code>、<code>/sys</code>、<code>/dev</code>、<code>/mnt/host</code>（和存放内核模块的 <code>/mods</code>）目录。</p>
+<h2 id="多语言约定">多语言约定</h2>
+<p>面向用户的提示、帮助和错误信息遵循 <code>LC_ALL</code>、<code>LC_MESSAGES</code>、<code>LANG</code>、macOS 系统区域与英文回退顺序。控制协议键名（<code>state</code>、<code>pid</code>、<code>rss_kb</code> 等）与协议返回值始终保持英文。</p>
+<h2 id="退出码">退出码</h2>
+<div class="table-wrap"><table><thead><tr><th>退出码</th><th>含义</th></tr></thead><tbody><tr><td><code>0</code></td><td>成功</td></tr><tr><td><code>1</code></td><td>运行失败（守护进程未运行、内核无效、虚拟机启动被拒等）</td></tr><tr><td><code>2</code></td><td>用法或参数错误</td></tr></tbody></table></div>
+<p>守护进程未运行时，<code>capybara status</code> 返回退出码 <code>1</code>。</p>
+<h2 id="异常表现">异常表现</h2>
+<div class="table-wrap"><table><thead><tr><th>异常情况</th><th>表现位置</th></tr></thead><tbody><tr><td>虚拟机配置无效</td><td><code>status</code> 返回 <code>failed</code>，详细原因记录在 <code>capybara.log</code></td></tr><tr><td>访客机无法引导</td><td>完成回调将 <code>NSError</code> 写入日志，状态变为 <code>failed</code></td></tr><tr><td>访客机 <code>dockerd</code> 始终未就绪</td><td>Docker 客户端等待 90 秒后收到 EOF；<code>status</code> 仍为 <code>running</code>；日志中无 <code>engine ready</code></td></tr><tr><td><code>engine-ready</code> 之后 vsock 连接被拒</td><td>Docker 客户端收到 EOF，错误原因记录在 <code>capybara.log</code></td></tr><tr><td>内核文件缺失或格式无效</td><td><code>capybara start</code> 在 fork 前退出（状态码 <code>1</code>）并向 stderr 报错</td></tr></tbody></table></div>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="architecture.html"><span>上一页</span><strong>架构</strong></a><a class="pager-link next" href="mcp.html"><span>下一页</span><strong>MCP 服务器</strong></a></nav>
+      </article>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#控制套接字">控制套接字</a></li><li class="toc-l3"><a href="#协议交互示例">协议交互示例</a></li><li class="toc-l3"><a href="#客户端与守护进程超时">客户端与守护进程超时</a></li><li class="toc-l2"><a href="#数据套接字">数据套接字</a></li><li class="toc-l2"><a href="#访客机侧接口">访客机侧接口</a></li><li class="toc-l2"><a href="#多语言约定">多语言约定</a></li><li class="toc-l2"><a href="#退出码">退出码</a></li><li class="toc-l2"><a href="#异常表现">异常表现</a></li></ul></nav>
+    </div>
+    <footer>
+      <span>capybara v0.2.3 · MIT</span>
+      <span>由仓库中的 markdown 生成</span>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.querySelector(".theme-toggle");
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  function resolved() {
+    var set = root.getAttribute("data-theme");
+    if (set === "dark" || set === "light") return set;
+    return mq && mq.matches ? "dark" : "light";
+  }
+  if (btn) {
+    btn.addEventListener("click", function () {
+      root.setAttribute("data-theme", resolved() === "dark" ? "light" : "dark");
+      try { localStorage.setItem("capybara-theme", root.getAttribute("data-theme")); } catch (e) {}
+    });
+  }
+
+  var copyLabel = "复制", copiedLabel = "已复制";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    Array.prototype.forEach.call(document.querySelectorAll(".prose pre"), function (pre) {
+      var wrap = document.createElement("div");
+      wrap.className = "code";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "copy";
+      b.textContent = copyLabel;
+      b.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.innerText).then(function () {
+          b.textContent = copiedLabel;
+          b.classList.add("done");
+          setTimeout(function () { b.textContent = copyLabel; b.classList.remove("done"); }, 1400);
+        });
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".prose h2[id], .prose h3[id]"), function (h) {
+    var a = document.createElement("a");
+    a.className = "anchor";
+    a.href = "#" + h.id;
+    a.setAttribute("aria-hidden", "true");
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+
+  var toggle = document.querySelector(".nav-toggle");
+  var side = document.getElementById("sidebar");
+  if (toggle && side) {
+    function close() {
+      document.body.classList.remove("nav-open");
+      toggle.setAttribute("aria-expanded", "false");
+    }
+    toggle.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    Array.prototype.forEach.call(side.querySelectorAll("a"), function (a) {
+      a.addEventListener("click", close);
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  if (links.length) {
+    var heads = links.map(function (a) {
+      return document.getElementById(a.getAttribute("href").slice(1));
+    }).filter(function (h) { return h; });
+    function spy() {
+      var active = null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= 104) active = heads[i].id;
+      }
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + active);
+      });
+    }
+    window.addEventListener("scroll", spy, { passive: true });
+    spy();
+  }
+})();
+</script>
+</body>
+</html>

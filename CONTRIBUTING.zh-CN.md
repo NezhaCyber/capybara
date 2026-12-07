@@ -1,78 +1,64 @@
 # 贡献指南
 
-capybara 把汇编、虚拟机监控器和套接字代理放在同一个仓库里。这里的要求不是“写得巧”，
-而是“别人十分钟能看懂”。
+欢迎参与贡献。请保持改动聚焦、清晰，并附带相应测试。
 
 ## 动手之前
 
-| | |
+| 类型 | 入口 |
 | --- | --- |
-| Bug | 用 bug 模板开 issue |
-| 安全漏洞 | 先看 [SECURITY.zh-CN.md](SECURITY.zh-CN.md)，绝不要开公开 issue |
-| 新功能 | 先开 issue 讨论，答案可能是“不做” |
-| 文档错字 | 直接发 pull request |
+| Bug 报告 | 使用 bug 模板提交 issue |
+| 安全漏洞 | 请通过 [SECURITY.zh-CN.md](SECURITY.zh-CN.md) 私下报告，不要开公开 issue |
+| 功能建议 | 编码前先开 issue 讨论范围 |
+| 文档勘误 | 直接提交 pull request |
 
-比错字更大的改动，请先开 issue 说明你打算怎么做。为一段话争论，比为一条分支争论便宜。
+## 本地开发构建
 
-## 先让它跑起来
+环境要求：Apple Silicon Mac（macOS 13 及以上）与 Xcode 命令行工具。
 
 ```sh
-git clone https://github.com/NezhaCyber/capybara
+git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
-make            # build/capybara，未签名
-make sign       # 用虚拟化授权做临时签名
-make test       # 36 项单元检查，然后 42 项集成检查
+make            # 构建 build/capybara 与 build/capybara-mcp
+make sign       # 为 build/capybara 附加虚拟化授权 ad-hoc 签名
+make test       # 运行 36 项单元测试与 48 项集成测试
+make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 测试
 ```
 
-环境要求只有两样：Apple Silicon 上的 macOS，以及 Xcode 命令行工具。没有别的了 —— 不
-需要包管理器，不需要 Swift，也不需要 Rust。
+由于 `Virtualization.framework` 需要 `com.apple.security.virtualization` 授权，每次重新编译后都需要重新执行 `make sign`。
 
-只跑 `make`，得到的二进制能构造出虚拟机配置，然后被框架拒绝，因为少了授权。
-`make sign` 是开发循环的一部分，不是发版步骤。
-
-其他目标：
+其他常用目标：
 
 ```sh
-make site        # 从 markdown 重新生成 docs/*.html
-make site-check  # 提交的 HTML 过期时失败
-make shots       # 重新生成 docs/images 里的终端图片
-make dist        # 发布用的压缩包
-make guest-obj   # 把 guest/init.s 汇编成 ELF arm64
+make site        # 从 Markdown 重新生成 docs/*.html 与 docs/zh/*.html
+make site-check  # 校验已提交 HTML 与 Markdown 是否同步
+make shots       # 重新生成 docs/ 下的终端文本捕获与图片
+make dist        # 构建发布压缩包与 SHA256SUMS
+make guest-obj   # 将 guest/init.s 汇编为 ELF arm64 目标文件
 ```
 
-## 代码在哪
+## 目录结构
 
-```
-src/cli/       命令分发、参数、控制客户端
-src/daemon/    fork/setsid、pid 文件、信号、事件循环、控制协议
-src/vmm/       objc 胶水、VZ 配置、block 字面量
-src/net/       kqueue、环形缓冲区、连接表、数据泵
-src/sys/       mem/str、日志、路径、可变参数 libc 封装
-src/common/    结构体偏移、常量、后端接口
+```text
+src/cli/       命令分发、参数解析、控制客户端、doctor、镜像下载
+src/daemon/    fork/exec 守护进程化、pid 文件、信号、事件循环、控制协议
+src/vmm/       Objective-C 运行时封装、VZ 配置、静态 block
+src/net/       kqueue 封装、环形缓冲区、连接表、代理、自检与压测
+src/sys/       内存/字符串基础函数、日志、路径、可变参数 libc 封装、多语言
+src/common/    结构体偏移、常量与后端接口
+src/mcp/       capybara-mcp stdio 服务器
 guest/init.s   Linux arm64 PID 1
-tests/         unit.c 与 run.sh
-tools/         站点生成器、录制、图片渲染
+tests/         unit.c、run.sh、mcp.sh
+tools/         站点生成器、录制脚本、终端图片渲染、mkinitramfs
 ```
 
 ## 汇编约定
 
-下面这些不是风格偏好，而是这棵树能跑起来的原因。
-
-* **用了就保存。** `x19`–`x28`、`d8`–`d15` 跨调用有效，`x0`–`x18` 不保证。哪个函数把
-  值放在 `x21` 里跨过 `bl`，它就得保存 `x21`，哪怕这个函数只有十几条指令。
-* **每次 `bl` 时 `sp` 保持 16 字节对齐。**
-* **文件内的局部标号要唯一。** `.Lfoo` 跨文件冲突时不会报错。
-* **取地址用 `adrp`/`add` 配 `@PAGE`/`@PAGEOFF`。** 引用其他动态库里的**数据**要用
-  `@GOTPAGE`，见 `src/vmm/objc.s`。
-* **可变参数调用把多余参数放在栈上。** `fcntl`、`open` 之类都走 `src/sys/libc.s`。
-  新增之前先看 [docs/abi-notes.md](docs/abi-notes.md)。
-
-关于注释：
-
-* 函数上方写一小段，说清它承诺什么，而不是它怎么实现
-* 不要横幅注释、不要分隔线、不要 `// ----`
-* 不要写只复述下一行指令的注释
-* 看起来很可疑、其实是对的代码，才是最该写注释的地方
+- **寄存器保存**：`x19`–`x28` 与 `d8`–`d15` 为被调用者保存寄存器，`x0`–`x18` 为调用者保存寄存器；跨 `bl` 使用的寄存器必须先保存再恢复。
+- **栈对齐**：每次调用 `bl` 时 `sp` 必须保持 16 字节对齐。
+- **局部标号**：文件内局部标号保持唯一，避免冲突。
+- **地址加载**：本镜像内符号使用 `adrp`/`add` 配合 `@PAGE`/`@PAGEOFF`；引用外部动态库的数据符号使用 `@GOTPAGE`/`@GOTPAGEOFF`（参见 `src/vmm/objc.s`）。
+- **可变参数调用**：Darwin arm64 上可变参数通过栈传递，`fcntl`、`open` 等调用统一经过 `src/sys/libc.s`，新增前请查阅 [docs/abi-notes.zh-CN.md](docs/abi-notes.zh-CN.md)。
+- **注释规范**：在函数上方简述签名与行为约定，避免装饰性分隔线和复述指令的注释，重点说明不直观的 ABI 约束或不变量。
 
 ```asm
 // int capy_fill(int idx /w0/, int dir /w1/)
@@ -80,65 +66,39 @@ tools/         站点生成器、录制、图片渲染
 _capy_fill:
 ```
 
-不要这样写：
+## 测试要求
 
-```asm
-// ==================== FILL ====================
-// This function fills the ring buffer.
-// r0 = index
-// r1 = direction
-_capy_fill:
-```
+行为改动需附带对应测试：
 
-## 测试
+- 纯汇编基础函数：在 `tests/unit.c` 中新增检查，直接链接真实目标文件。
+- CLI 与守护进程行为：在 `tests/run.sh` 中新增检查。
+- 代理数据路径：视情况补充 `capybara selftest` 用例。
+- MCP 服务器改动：在 `tests/mcp.sh` 中补充用例。
 
-只改行为的话，至少要配一样测试：
+提交 pull request 前请运行 `make test`（涉及 `src/mcp/` 时同时运行 `make mcp-test`）。
 
-* 纯函数：在 `tests/unit.c` 里加一项检查，链接真实目标文件，不要用 C 重写一遍
-* 二进制行为：在 `tests/run.sh` 里加一项检查
-* 代理数据路径：在 `capybara selftest` 里加一个用例
+## 文档维护
 
-推之前先跑 `make test`。只加行为、不加测试的 pull request 会被要求补上。
-
-## 文档
-
-markdown 是源文件，`docs/` 下的 HTML 是生成的。
+修改文档时请编辑 Markdown 源文件，不要手改 `docs/` 下生成的 HTML，完成后运行：
 
 ```sh
-make site        # 改完任何 .md 之后
-make site-check  # CI 跑的就是这个
+make site
+make site-check
 ```
 
-每个页面都有英文和中文两版（中文在 `docs/zh/`）。改了面向用户的页面，请两版一起改；
-如果你只改了英文，就在 pull request 里说明中文版需要跟进。
+文档同时维护英文与简体中文两套版本。修改页面时尽量同步更新两版；如只改了其中一版，请在 PR 说明中标注。
 
-## 提交信息
+## 提交与 Pull Request
 
-一个提交只做一件事，信息要写清楚改了什么、为什么改：
+- 单个 commit 聚焦一个逻辑改动，标题采用 `模块: 简述` 格式，必要时在正文说明原因。
+- 按 PR 模板填写实际运行过的测试命令与输出。
 
-```
-net: disarm the read event when the ring is full
+## 通常不会合并的改动
 
-A full ring left the read side armed, so kevent returned the same event
-forever and the loop spun. The read event is now dropped when the ring
-cannot take more and re-armed after the flush drains it.
-```
-
-不要写 `fix bug`，也不要用文字把 diff 再描述一遍：diff 已经说清楚改了什么。
-
-## Pull request
-
-模板会问你跑了哪些命令。请填上实际输出，不要填形容词。评审可能会要求补测试、缩小
-改动，或者删掉一条注释。
-
-## 会被拒绝的改动
-
-* 在没有虚拟机监控器后端的情况下做 Linux 或 Windows 构建，见
-  [docs/platforms.zh-CN.md](docs/platforms.zh-CN.md)
-* 让 `make` 依赖包管理器里的第三方依赖
-* 手工修改生成的文件
-* 只是把整棵树重新排版一遍的纯注释 pull request
-* 让守护进程变大、却给不出实测理由的功能
+- 缺少实际虚拟化后端支持的 Linux 或 Windows 构建修改（参见 [docs/platforms.zh-CN.md](docs/platforms.zh-CN.md)）。
+- 引入外部包管理器依赖的构建改动。
+- 手工修改 `docs/` 下生成的 HTML 文件。
+- 仅调整排版或注释格式的 PR。
 
 ## English
 

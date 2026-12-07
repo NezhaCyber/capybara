@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>为什么要做 capybara — capybara</title>
-<meta name="description" content="为什么 · 用汇编写成的 Docker 守护进程">
+<title>设计动机 — capybara</title>
+<meta name="description" content="设计动机 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../why.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="文档">
         <div class="nav-group">
-        <span class="nav-title">开始</span>
+        <span class="nav-title">开始使用</span>
         <a href="index.html">概览</a>
-        <a href="why.html" class="active" aria-current="page">为什么</a>
         <a href="install.html">安装</a>
-        <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
-        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
-        <a href="compatibility.html">兼容性</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">参考</span>
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html" class="active" aria-current="page">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="protocol.html">协议</a>
         <a href="mcp.html">MCP 服务器</a>
-        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
-        <a href="benchmarks.html">实测数据</a>
+        <a href="building.html">构建与发布</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html">贡献</a>
-        <a href="code-of-conduct.html">行为准则</a>
-        <a href="security.html">安全</a>
+        <a href="contributing.html">贡献指南</a>
         <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,25 +100,19 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="为什么要做-capybara">为什么要做 capybara</h1>
-<p>macOS 上的 Docker 是一层套一层的封装。这个项目换掉的是那些封装，不是容器引擎。</p>
-<h2 id="到底攒下了什么">到底攒下了什么</h2>
-<div class="table-wrap"><table><thead><tr><th>攒的是什么</th><th>存在哪</th><th>影响</th></tr></thead><tbody><tr><td>镜像层</td><td>访客机磁盘和页缓存</td><td>每次没能复用上的构建都会多出几层，再被宿主机上的虚拟机缓存一份</td></tr><tr><td>构建缓存</td><td>访客机磁盘</td><td>默认不设上限，笔记本上的虚拟机越用越沉通常就是它</td></tr><tr><td>容器日志</td><td>访客机磁盘</td><td>json-file 不会自己轮转</td></tr><tr><td>停掉的容器</td><td>访客机元数据</td><td>每个都占着一个 shim 和一份可写层，直到被清理</td></tr><tr><td>守护进程的堆</td><td>宿主机内存</td><td>Go 运行时涨上去之后不会很快还回来，RSS 一直偏高</td></tr><tr><td>外面那台虚拟机</td><td>宿主机内存</td><td>内存固定分配，负载变小了也不会跟着缩</td></tr></tbody></table></div>
-<p>这些都不是 bug。可它们加在一起，就是一个负载没变、基线却一路缓慢上行的系统。</p>
-<h2 id="一个判断标准">一个判断标准</h2>
-<p>当有人说“它变慢了”，标准答案居然是“重启一下虚拟机”。如果这就是答案，那只能说明 运行容器的那套东西实在太重。</p>
-<h2 id="换掉了什么">换掉了什么</h2>
-<ul><li><strong>没有运行时</strong>：capybara 自己的进程里没有垃圾回收器，既不会有 GC 停顿，也不会有只涨不落的堆。</li><li><strong>启动之后不再分配</strong>：1 MiB 环形池、1 KiB 连接表、4 KiB 事件批次。一段流量只需要 两次系统调用，零拷贝。</li><li><strong>一个线程，一个循环</strong>：只有 kqueue 循环会修改连接表。虚拟机队列只负责交出描述符、 再触发一次用户事件，它从不加锁，因为从不碰共享状态。</li><li><strong>没有需要预热的东西</strong>：没有 JIT，没有解释器，也没有“第一次请求之前先跑一遍”的 额外路径。</li></ul>
-<h2 id="它不解决什么">它不解决什么</h2>
-<ul><li><strong>解压镜像层仍然是 <code>dockerd</code> 的活</strong>：这件事在访客机里进行，速度取决于访客机磁盘。</li><li><strong>访客机内核仍然是 Linux 内核</strong>：启动快是因为设备集被裁到最小，而不是因为内核本身 特殊。</li><li><strong>VirtioFS 仍然是一道边界</strong>：大目录树该多慢还是多慢。</li><li><strong>数字只覆盖宿主机这一侧</strong>：<a href="benchmarks.html">实测数据</a> 里给出了二进制、内存、 启动和代理的数值，测试机器也写明了。那一页不包含解压镜像层、虚拟机启动或容器启动 的跑分。</li></ul>
-<h2 id="它在哪一层">它在哪一层</h2>
-<p>容器引擎原样留在访客机里，一行不改。capybara 替换的是宿主机这一侧：虚拟机管理、 套接字转发、控制面。<code>docker ps</code> 的行为和预期一致，<code>docker run</code> 跑的仍然是真正的 Linux 容器，底下也仍然是真正的 <code>runc</code>。</p>
-<p>是更薄的一层封装，不是另起一个引擎。</p>
-<h2 id="给谁用">给谁用</h2>
-<ul><li>在同一台笔记本上既跑容器又跑模型，希望容器这一侧最好完全不用惦记的人</li><li>在意“守护进程什么都不干时要花掉多少”的人</li><li>认为这个问题真正有意思的地方在最底层的人</li></ul>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="index.html"><span>上一页</span><strong>概览</strong></a><a class="pager-link next" href="install.html"><span>下一页</span><strong>安装</strong></a></nav>
+<h1 id="设计动机">设计动机</h1>
+<p>在 macOS 上运行 Docker 需要一台 Linux 虚拟机以及宿主机侧的管理组件（虚拟机监控器、套接字转发器与 CLI 包装层）。capybara 的目标是在保留访客机内标准 Linux 容器引擎的前提下，尽可能压缩宿主机这一侧的体积与运行时开销。</p>
+<h2 id="宿主机与访客机开销来源">宿主机与访客机开销来源</h2>
+<p>在本地长期运行容器（尤其是与本地大模型或大型构建任务共用笔记本内存时），资源占用会同时来自宿主机和访客机两侧：</p>
+<div class="table-wrap"><table><thead><tr><th>开销来源</th><th>所在位置</th><th>表现</th></tr></thead><tbody><tr><td>镜像层</td><td>访客机磁盘与页缓存</td><td>未复用的构建层不断累积，同时占用访客机页缓存</td></tr><tr><td>构建缓存</td><td>访客机磁盘</td><td>默认无上限，需要定期清理</td></tr><tr><td>容器日志</td><td>访客机磁盘</td><td>默认的 <code>json-file</code> 驱动不会自动轮转</td></tr><tr><td>已停止容器</td><td>访客机元数据</td><td>在手动清理前仍保留 shim 与可写层</td></tr><tr><td>宿主机守护进程堆内存</td><td>宿主机内存</td><td>托管运行时（如 Go）在内存上涨后通常不会立即归还，并伴随 GC 开销</td></tr><tr><td>虚拟机内存配额</td><td>宿主机内存</td><td>按 <code>--memory</code> 分配的虚拟机内存保持占用</td></tr></tbody></table></div>
+<h2 id="capybara-改变了什么">capybara 改变了什么</h2>
+<p>capybara 在 Alpine Linux 访客机中完整保留未修改的 <code>dockerd</code>、<code>containerd</code> 和 <code>runc</code>，只用 AArch64 汇编重写宿主机侧的虚拟机控制器与套接字代理：</p>
+<ul><li><strong>宿主机无托管运行时</strong>：直接链接 <code>libSystem</code>、<code>libobjc</code>、<code>Foundation</code> 与 <code>Virtualization.framework</code>，不引入 Go 运行时和垃圾回收器。</li><li><strong>数据路径静态内存</strong>：1 MiB 环形缓冲池、1 KiB 连接表与 4 KiB 事件批次全部静态分配在 <code>.bss</code> 段，代理转发过程中不调用 <code>malloc</code>。</li><li><strong>单线程事件循环</strong>：连接表只由单个 <code>kqueue</code> 线程修改；<code>Virtualization.framework</code> 的完成回调运行在串行 libdispatch 队列上，通过 <code>EVFILT_USER</code> 唤醒事件循环，数据路径无需加锁。</li><li><strong>低延迟控制面</strong>：<code>capybara start</code> 在绑定控制与数据套接字后即返回（约 100 ms），访客机在后台异步启动。</li></ul>
+<h2 id="capybara-没有改变什么">capybara 没有改变什么</h2>
+<ul><li><strong>镜像解压与容器运行</strong>：仍由访客机内的 <code>dockerd</code> 和 <code>runc</code> 完成，受限于访客机磁盘性能。</li><li><strong>访客机内核启动</strong>：启动速度来自精简的设备配置与 Alpine initramfs，并非自定义内核。</li><li><strong>VirtioFS 跨界开销</strong>：共享 <code>$HOME</code> 目录在大目录树场景下仍受 VirtioFS 本身性能限制。</li><li><strong>性能数据范围</strong>：<a href="benchmarks.html">性能数据</a>记录的是宿主机二进制体积、空闲 RSS、守护进程启动时间与代理吞吐，不包含 <code>docker pull</code>、层解压或镜像构建的耗时。</li></ul>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="troubleshooting.html"><span>上一页</span><strong>故障排查</strong></a><a class="pager-link next" href="platforms.html"><span>下一页</span><strong>平台支持与远程访问</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#到底攒下了什么">到底攒下了什么</a></li><li class="toc-l2"><a href="#一个判断标准">一个判断标准</a></li><li class="toc-l2"><a href="#换掉了什么">换掉了什么</a></li><li class="toc-l2"><a href="#它不解决什么">它不解决什么</a></li><li class="toc-l2"><a href="#它在哪一层">它在哪一层</a></li><li class="toc-l2"><a href="#给谁用">给谁用</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#宿主机与访客机开销来源">宿主机与访客机开销来源</a></li><li class="toc-l2"><a href="#capybara-改变了什么">capybara 改变了什么</a></li><li class="toc-l2"><a href="#capybara-没有改变什么">capybara 没有改变什么</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

@@ -1,167 +1,141 @@
 # 架构
 
-capybara 由一个宿主机进程和一个访客机进程组成，这一页讲的是这两者怎么接起来。
+capybara 由运行在 macOS 上的宿主机守护进程（`capybara`）以及运行在 Linux arm64 虚拟机内的 PID 1 进程（`guest/init.s`）组成。
+
+## 代码布局
+
+```text
+src/cli/        子命令分发、参数解析、控制套接字客户端、doctor、镜像下载
+src/daemon/     fork/exec 守护进程化、pid 文件、信号处理、事件循环、控制协议
+src/vmm/        Objective-C 运行时封装、VZVirtualMachineConfiguration、静态 block
+src/net/        kqueue 封装、环形缓冲区、连接表、数据代理、自检与压测
+src/sys/        内存/字符串基础函数、日志、路径、可变参数 libc 封装、多语言
+src/common/     结构体偏移、常量与平台后端接口
+src/mcp/        独立的 capybara-mcp JSON-RPC stdio 服务器
+guest/init.s    Linux arm64 PID 1（模块加载、挂载、chroot、vsock 中继）
+```
 
 ## 进程模型
 
-```
+```text
 capybara start
    |
    +-- fork() ------------------------------+
    |                                        |
    v (父进程)                                v (子进程)
- 1 ms 轮询控制套接字（上限 1 秒），        setsid()，stdin 接 /dev/null，
- 打印 pid、选择 docker 上下文，            stdout/stderr 接 capybara.log，
- 退出 0                                   exec 自己成 __daemon、写 pid、
-                                          进入循环
+ 每 1 ms 轮询 control.sock（上限 1 秒），   setsid()，stdin -> /dev/null，
+ 打印 pid、设置 docker 上下文，             stdout/stderr -> capybara.log，
+ 退出 0                                     以 __daemon 参数 exec 自身、
+                                            写入 pid 文件、进入事件循环
 ```
 
-`start` 在**控制套接字**能够应答的那一刻就返回（约 100 ms），不等访客机就绪。之后的
-启动、引擎和磁盘都归守护进程管；这期间连上来的 Docker 客户端会等它，见下面的状态机。
+`capybara start` 在控制套接字响应后即返回（约 100 ms）；访客机引导、磁盘初始化与 `dockerd` 启动在守护进程后台异步完成。
 
-“exec 自己”不是为了好看：fork 出来的子进程会继承一个 mach task 和一套 Foundation
-运行时，而 Virtualization.framework 拒绝在这种进程里启动虚拟机，只给出一句语焉不详的
-`VZErrorDomain Code=1`。只有从未 fork 过的进程才能持有虚拟机。
+子进程在 `fork()` 后使用内部命令 `__daemon` 重新 `exec` 自身，而不直接在子进程中启动虚拟机。原因在于 `Virtualization.framework` 拒绝在 `fork()` 继承了 Mach task 与 Foundation 运行时状态的进程里启动 VM（会返回 `VZErrorDomain Code=1`）。启动参数（`--kernel`、`--initrd`、`--cpus`、`--memory`、`--no-vm`）通过 `argv` 传递，复用同一套参数解析逻辑。
 
-配置通过 argv 传给 exec 出来的进程（`--kernel`、`--initrd`、`--cpus`、`--memory`、
-`--no-vm`），因此守护进程走的是和用户命令完全相同的那条解析路径。
+在 CLI 侧，`start` 会将 Docker 上下文切换结果缓存在 `~/.capybara/context-ok`，仅当 `~/.docker/config.json` 更新时才重新调用 `docker context use`。
 
-守护进程里只有一个线程，由 kqueue 循环占着。Virtualization.framework 有自己的串行
-调度队列（`dispatch_queue_create("dev.capybara.vm", NULL)`），完成回调跑在 libdispatch
-的工作线程上，capybara 自己则一个 pthread 都不创建。
+## 线程与同步
 
-有一条结论值得直说：**连接表只在 kqueue 线程上被修改。** 虚拟机的完成回调除了写一个
-文件描述符和一个状态字、再触发一次事件之外，从不碰它。
+守护进程自身只运行一个主线程用于 `kqueue` 事件循环，不创建任何 pthread。`Virtualization.framework` 使用独立的串行调度队列（`dispatch_queue_create("dev.capybara.vm", NULL)`），其完成回调运行在 libdispatch 工作线程上。
 
-```
+连接表只在 `kqueue` 线程上修改。当 `connectToPort:` 完成回调在虚拟机队列上触发时，回调仅写入对应槽位的文件描述符和状态字，然后通过 `kevent` 触发 ident 为 `1` 的 `EVFILT_USER`（`NOTE_TRIGGER`）事件（初始化时由 `capy_kq_arm_user` 注册）。
+
+```text
 VZ 调度队列                    kqueue 线程
--------------                 ------------
-连接完成      ---------->      ident 1 上的 EVFILT_USER
-写 fd、状态   发事件           扫描槽位，CONNECTING -> ACTIVE，
-                              给访客机 fd 挂上 EVFILT_READ
+-----------------              -------------
+vsock 连接完成  ----------->   EVFILT_USER (ident 1)
+写入 fd 与状态      唤醒       扫描槽位，将 CONNECTING 推进为 ACTIVE，
+                               在访客机 fd 上注册 EVFILT_READ
 ```
 
-所谓门铃，就是一个 kqueue 用户事件，由 `capy_kq_arm_user` 注册一次。带 `EVFILT_USER`
-/ `NOTE_TRIGGER` 的 `kevent` 可以从任意线程调用，它也是数据路径里唯一的跨线程操作。
-
-命令行这边还有一处细节值得记下来：docker 上下文的选择被缓存在
-`~/.capybara/context-ok`，只有 `~/.docker/config.json` 更新过才会重新执行
-`docker context use`，所以热启动不必再付一次 docker CLI 的启动开销。
+`EVFILT_USER` / `NOTE_TRIGGER` 可在任意线程安全调用，因此代理数据路径无需互斥锁。
 
 ## 启动顺序
 
-这个顺序很重要，而且并不是最直觉的那种：
+拉起守护进程之前，CLI 会先删除旧的 `~/.capybara/engine-ready` 标记文件，防止后续请求误判引擎已就绪。
 
-1. `signals_install`：忽略 SIGPIPE，SIGTERM 和 SIGHUP 会置上 `_capy_stop`
-2. `listen_unix(control.sock)`：控制面必须最先能应答，因为命令行正在等它
-3. `listen_unix(docker.sock)`：代理也要在访客机存在之前就开始接受连接
-4. `kqueue` + `proxy_init`：注册两个监听和用户事件
-5. `vz_start`：构造配置并启动访客机；它立即返回，结果稍后从虚拟机队列回来
+`__daemon` 内部按以下顺序初始化：
 
-命令行在启动守护进程**之前**会先删掉上一次启动留下的 `engine-ready`，这样就不会有
-客户端被一个过期的标记服务。
+1. `signals_install`：忽略 `SIGPIPE`；收到 `SIGTERM` 或 `SIGHUP` 时置位 `_capy_stop`。
+2. `listen_unix(control.sock)`：最先绑定控制套接字，使父进程轮询尽快返回。
+3. `listen_unix(docker.sock)`：在启动虚拟机前先绑定 Docker 数据套接字。
+4. `kqueue` + `proxy_init`：注册两个监听套接字以及 `EVFILT_USER` 唤醒事件。
+5. `vz_start`：构造 `VZVirtualMachineConfiguration` 并异步启动虚拟机，启动结果通过虚拟机队列回调。
 
-启动过程中连上来的 Docker 客户端会被接受，它的第一个请求先缓冲进 a 环，等访客机通道
-一出现就立刻被服务。不会因为虚拟机还没就绪就拒掉。
-
-但有件事决定了这套设计能不能成立：代理**不会**在访客机说引擎就绪之前去连 vsock 端口。
-中继从启动第一秒就开始监听 2375，那时 dockerd 还不存在，连过去会成功，然后立刻被挂断，
-Docker 客户端看到的就是 EOF。所以槽位会一直保持 `CONNECTING`，每 300 ms 排一次重试，
-直到 `<目录>/engine-ready` 出现；这个文件由访客机在 `docker version` 有应答之后才写入。
-始终等不到结果的客户端会在 90 秒后收到 EOF，而不是永远挂在那里。
+由于 `docker.sock` 在访客机启动完成前就已接受连接，早期到达的 `docker` 请求会先缓存在 A 环中，槽位保持 `CONNECTING` 状态。代理在检测到 `~/.capybara/engine-ready` 存在前不会拨号 `vsock:2375`（该文件由访客机在 `docker version` 正常响应后写入），期间每 300 ms 重试一次，最多重试 300 次（90 秒），避免在 `dockerd` 尚未监听前连上中继而被立即关闭导致 EOF。
 
 ## 连接状态机
 
-槽位结构 48 字节，一共 16 个：
+连接表包含 16 个固定槽位，每个槽位占 48 字节：
 
-| 偏移 | 字段 | 含义 |
+| 偏移 | 字段 | 说明 |
 | --- | --- | --- |
-| 0 | `client_fd` | 宿主机侧接受的套接字，未使用时为 -1 |
-| 4 | `vsock_fd` | 访客机通道，连上之前为 -1 |
-| 8 | `state` | FREE / CONNECTING / ACTIVE / DEAD |
-| 12 | `flags` | EOF、背压和“连接在途”标志 |
-| 16 | `bytes_a` | 客户端到访客机方向，供 `status` 使用 |
-| 24 | `bytes_b` | 访客机到客户端方向 |
-| 32 | `gen` | 代际号，槽位复用时递增 |
-| 40 | `retries` | 引擎启动期间的 vsock 拨号次数，上限 300 |
+| 0 | `client_fd` | 宿主机侧接受的客户端套接字描述符（空闲时为 `-1`） |
+| 4 | `vsock_fd` | 访客机 vsock 描述符（未连接时为 `-1`） |
+| 8 | `state` | `FREE`、`CONNECTING`、`ACTIVE` 或 `DEAD` |
+| 12 | `flags` | EOF、背压与连接在途标志位 |
+| 16 | `bytes_a` | 客户端到访客机方向的累计字节数 |
+| 24 | `bytes_b` | 访客机到客户端方向的累计字节数 |
+| 32 | `gen` | 16 位代际计数，每次槽位复用时递增 |
+| 40 | `retries` | 引擎等待期间的 vsock 重试次数（上限 300） |
 
-```
+```text
         accept                  vsock 连接成功
 FREE ----------> CONNECTING -------------------> ACTIVE
                      |  \                          |
-        引擎未就绪：  |   \ 引擎就绪后连接失败        | 双向 EOF 且两个环都空
-        重试(300ms)  |    \                        v
+        引擎未就绪：  |   \ 引擎就绪后连接失败        | 双向 EOF 且两环皆空
+        每 300ms 重试 |    \                        v
                      |     v                     FREE
                      |    DEAD
-                     +---> 回到 CONNECTING，最多 300 次（90 秒）
+                     +---> 最多重试 300 次（90 秒）
 ```
 
-`CONNECTING` 并不等于干等着：客户端的读事件早已挂上，数据正在往 a 环里填，启动期间
-发出的请求正是这样活下来的。只有引擎就绪之后，连接失败才意味着槽位结束；访客机还在
-启动时，失败只是预期之内的结果，槽位会继续重试。
+在 `CONNECTING` 状态期间，客户端读事件已注册，请求数据会预先读入 A 环。只有在 `engine-ready` 已存在后连接失败，槽位才会进入 `DEAD`；在此之前则继续按间隔重试。
 
-## 数据路径
+## 数据路径与环形缓冲区
 
-每条连接有两个环形缓冲区，各 32 KiB，在启动时从一块静态的 1 MiB `.bss` 里切出来。
-环的结构是 `{buf, cap, mask, head, tail}`：索引是 32 位单调递增的，容量取 2 的幂，
-可读量就是 `tail - head`，回绕会自动成立。
+每个连接槽位拥有两个 32 KiB 环形缓冲区（A 环：客户端到访客机；B 环：访客机到客户端），启动时从 `.bss` 中的 1 MiB 静态池切分（`2 * 16 * 32 KiB`）。环形缓冲区结构为 `{buf, cap, mask, head, tail}`，使用单调递增的 32 位索引与 2 的幂次掩码，可读字节数直接等于 `tail - head`。
 
-数据泵从不往临时缓冲区里拷贝：
+数据泵直接在缓冲区的连续区间上调用 `read` 和 `write`，不经过额外的临时缓冲区拷贝：
 
-```
-read(fd, ring_tail_span)      -> 一次系统调用直接读进环
-write(dst, ring_head_span)    -> 一次系统调用直接从环写出
-advance_tail / advance_head
+```text
+read(src, ring_tail_span)     -> 推进 tail
+write(dst, ring_head_span)    -> 推进 head
 ```
 
-`read` 和 `write` 直接作用在环的连续区间上，所以一段数据只需要两次系统调用，常见情况下
-完全不碰 `memcpy`。
-
-**读事件是电平触发。** 环满了就把读侧摘掉，而不是让它一直挂着，这正是“卡住的传输”和
-“空转的循环”之间的区别：一个电平触发的读事件如果推进不了，每次 `kevent` 都会把它再报
-一遍。
-
-**写事件是边沿触发**（`EV_ADD | EV_CLEAR`）：只有写操作真的返回 `EAGAIN` 之后才挂上，
-环一空就摘掉。
+- **读事件（电平触发）**：当环形缓冲区写满时，摘除源描述符的 `EVFILT_READ`，待空间腾出后再重新挂载，避免 `kevent` 空转唤醒。
+- **写事件（边沿触发）**：仅当 `write()` 返回 `EAGAIN` 时注册 `EVFILT_WRITE`（`EV_ADD | EV_CLEAR`），缓冲区排空后立即摘除。
 
 ## 事件标记
 
-每个 kevent 的 `udata` 是这么排的：
+每个 `kevent` 通过 64 位 `udata` 字段携带路由信息：
 
-```
+```text
  63      32 31      16 15        0
 +----------+-----------+-----------+
-|   种类   |    代际    |   槽位    |
+|   kind   |    gen    |   slot    |
 +----------+-----------+-----------+
 ```
 
-种类有 `CONTROL`、`DOCKER`、`USER`、`C_RX`、`V_RX`、`C_TX`、`V_TX`。光有槽位号还不够：
-连接还活着时排队的事件，可能在那条连接释放之后才被投递，所以派发时会比对代际号，过期的
-直接丢弃。这是每个做连接复用的代理都必须回答的 ABA 问题，这里的答案是 16 个比特。
+`kind` 取值为 `CONTROL`、`DOCKER`、`USER`、`C_RX`、`V_RX`、`C_TX` 或 `V_TX`。事件派发时会将 16 位 `gen` 与对应槽位当前代际号比对，若不匹配则直接丢弃，防止槽位复用后处理到旧连接的延迟事件。
 
-## 内存
+## 静态内存布局
 
-启动之后不再分配。进程的常驻集就是 Mach-O 镜像加上：
+启动之后，capybara 自身不再调用 `malloc`。守护进程在 `.bss` 中预留的静态缓冲区包括：
 
-* 1 MiB 环形池
-* 1 KiB 连接表
-* 4 KiB 事件批次，4 KiB 控制回复与临时缓冲
+- 1 MiB 环形缓冲池
+- 1 KiB 连接表
+- 4 KiB `kevent` 事件批次缓冲、4 KiB 控制回复缓冲与临时工作区
 
-整个过程从不调用 `malloc`：进程里唯一的堆属于 Foundation 和 libobjc，它们在构造虚拟机
-配置时分配一次，之后就再也不分配了。
+Foundation 与 `libobjc` 仅在构造虚拟机配置阶段进行一次堆分配。
 
-## 关闭
+## 关闭流程
 
-控制套接字上的 `STOP`、SIGTERM、SIGHUP 都会置上 `_capy_stop`。循环跑完当前这一批事件，
-然后：
+收到控制套接字的 `STOP` 命令、`SIGTERM` 或 `SIGHUP` 时，`_capy_stop` 被置位。事件循环处理完当前批次后依次执行：
 
-1. 先删掉两个套接字文件：访客机退出期间连上来的 `status` 必须立刻拿到“没在运行”，
-   而不是连到一个没人服务的套接字；
-2. `vz_stop`：如果虚拟机还在 `starting`，先等它落定（否则 VZ 会抛
-   “Invalid virtual machine state transition”），把 `failed` 当成已经停下，再请求
-   停机，按 5 ms 步进最多等两秒；
-3. 删掉 pid 文件：后面的 `start` 等的就是它消失。
+1. 删除 `control.sock` 与 `docker.sock`，使并发执行的 `capybara status` 立即返回未运行状态。
+2. 调用 `vz_stop`：若虚拟机仍处于 `starting` 状态，先等待其状态稳定（避免 `VZErrorDomain` 非法状态转换异常）；若已为 `failed` 则直接视为已停止；否则请求关机并以 5 ms 步长最多等待 2 秒。
+3. 删除 `capybara.pid`。
 
-套接字和 pid 文件由守护进程自己清理，而不是命令行，所以只有在 `kill -9` 之后重新启动
-这一种情况下才会留下残留文件；而 `listen_unix` 在 bind 之前会先 unlink，正好处理掉这种
-残留。
+套接字与 PID 文件均由守护进程自行清理，只有在进程被 `SIGKILL` 强制终止时才会遗留文件；`listen_unix` 会在 `bind()` 前先 `unlink()` 清理残留套接字。

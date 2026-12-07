@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>capybara — the Docker daemon, but in assembly</title>
-<meta name="description" content="Overview · the Docker daemon, but in assembly">
+<title>capybara — macOS container runtime host in AArch64 assembly</title>
+<meta name="description" content="Overview · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="index.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html" class="active" aria-current="page">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,165 +100,20 @@
     <div class="content-grid">
       <article class="prose">
 
-<div align="center">
-<h1>capybara</h1>
-<p><b>Imagine the Docker daemon, but in assembly.</b><br>
-No Go runtime. No garbage collector. No wrapper binary.<br>
-Under 140 KiB of AArch64 between <code>docker ps</code> and the guest's <code>containerd</code>.</p>
-<p>
-  <img src="https://img.shields.io/badge/host-macOS%20arm64-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Host platform">
-  <img src="https://img.shields.io/badge/client-any%20OS%20over%20ssh-2ea44f?style=for-the-badge&logo=openssh&logoColor=white" alt="Client platforms">
-  <img src="https://img.shields.io/badge/language-ARM64%20Assembly-ff6600?style=for-the-badge" alt="Language">
-  <img src="https://img.shields.io/badge/binary-137%20KiB-2ea44f?style=for-the-badge" alt="Binary size">
-  <img src="https://img.shields.io/badge/checks-84%20passing-2ea44f?style=for-the-badge" alt="Tests">
-  <img src="https://img.shields.io/badge/runtime-none-critical?style=for-the-badge" alt="Runtime">
-  <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge" alt="License"></a>
-</p>
-</div>
-<p><img src="images/help.png" alt="capybara help in a terminal"></p>
-<h2 id="demo">🎬 Demo</h2>
-<p><code>capybara start</code> returns in about 100 ms. The guest keeps booting, and the first <code>docker</code> command waits for its engine instead of failing with EOF — then the project comes up.</p>
-<p><img src="video/demo.gif" alt="capybara status, capybara start, then docker compose up"></p>
-<p><a href="video/demo.mp4">Full demo, 44 s (MP4, 1.4 MB)</a></p>
-<h2 id="what-this-is">🔥 What this is</h2>
-<p>A container runtime host for macOS on Apple Silicon. The Docker CLI connects to <code>$HOME/.capybara/docker.sock</code>; behind that socket sit a Virtualization.framework VMM controller, a kqueue byte-stream proxy and a Linux guest init, all written in AArch64 assembly and linked against <code>libSystem</code>, <code>libobjc</code> and <code>Virtualization.framework</code>.</p>
-<pre><code>macOS host (arm64)                              Linux guest (arm64)
-+--------------------------------+              +--------------------------------+
-| docker CLI / compose           |              | containerd / dockerd           |
-|   |                            |              |   ^                            |
-|   v                            |              |   | /var/run/docker.sock       |
-| ~/.capybara/docker.sock        |              |   |                            |
-|   |                            |              | guest init + relay             |
-|   v                            |              |   ^                            |
-| kqueue proxy  (src/net)        |=== vsock ===&gt;|   | AF_VSOCK 2375              |
-|   |                            |              |   |                            |
-| VZVirtualMachine (src/vmm)     |== virtiofs =&gt;| /mnt/host                      |
-+--------------------------------+              +--------------------------------+</code></pre>
-<h2 id="why-we-built-it">🎯 Why we built it</h2>
-<blockquote><p>The daemon got bigger than the thing it runs.</p></blockquote>
-<p>Docker on a Mac is a VM, a Linux userspace, a Go daemon, a garbage collector and a supervisor process per container. Twice a day that is fine. Running models and long-lived projects locally is not twice a day: images, layers and build cache pile up, and the memory the plumbing needs grows with them. The tell is that the standard fix is "restart the VM".</p>
-<p>Smaller daemon, same containers:</p>
-<ul><li><strong>no runtime to warm up</strong> — no GC pause, no heap that only grows</li><li><strong>no wrapper layers</strong> — one process, one kqueue, one connection table</li><li><strong>nothing allocated after startup</strong> — two fixed rings per connection, from a 1 MiB static pool</li><li><strong>restart is free</strong> — 137 KiB and no state</li></ul>
-<p>Not claimed: this does not make <code>dockerd</code> unpack layers faster and it does not make the guest kernel faster. Those are still the bottlenecks. What gets cheap is everything around them — boot, control plane, and the socket path that every <code>docker</code> call crosses.</p>
-<p><a href="why.html">docs/why.md</a></p>
-<h2 id="where-the-speed-comes-from">⚡ Where the speed comes from</h2>
-<div class="table-wrap"><table><thead><tr><th>Mechanism</th><th>What it buys</th></tr></thead><tbody><tr><td>Direct <code>objc_msgSend</code> into <code>Virtualization.framework</code></td><td>no bridge layer, no C++ shim between the CLI and the hypervisor</td></tr><tr><td>Hand-built Objective-C block literals</td><td>completion handlers with no captured context and no heap</td></tr><tr><td>One kqueue, level-triggered reads, edge-triggered writes</td><td>a full ring parks the read side instead of spinning the loop</td></tr><tr><td><code>read</code>/<code>write</code> straight at the ring's contiguous span</td><td>one syscall in, one syscall out, no <code>memcpy</code> on the hot path</td></tr><tr><td>16-bit generation per slot</td><td>recycled connections cannot receive a stale event</td></tr><tr><td>Static <code>.bss</code> for every buffer</td><td>zero allocation after startup, so zero allocator work per request</td></tr></tbody></table></div>
-<p>Full write-up: <a href="architecture.html">docs/architecture.md</a>.</p>
-<h2 id="install">📦 Install</h2>
-<pre><code class="language-sh">brew tap NezhaCyber/tap
-brew trust NezhaCyber/tap      # Homebrew asks for this on third-party taps
-brew install capybara</code></pre>
-<p>Or in one line, which taps it for you:</p>
-<pre><code class="language-sh">brew install NezhaCyber/tap/capybara</code></pre>
-<p><code>brew install capybara</code> on its own will not work: there is no formula in homebrew-core, so Homebrew only knows the name after the tap. Three ways in — Homebrew, release tarball, source — are covered in <a href="install.html">docs/install.md</a>.</p>
-<pre><code class="language-sh"># or, straight from a release
-curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
-<p>The installer verifies the published SHA-256 before it runs anything, and clears the quarantine bit that an ad-hoc signed binary needs.</p>
-<blockquote><p><strong>Platform.</strong> Apple Silicon, macOS 13 or newer. The host half needs Virtualization.framework, which exists nowhere else. Termux, Linux and Windows are not supported — <a href="platforms.html">docs/platforms.md</a> explains what a port would actually take, and why an <code>apt</code> package would be a lie today.</p></blockquote>
-<h2 id="requirements">✅ Requirements</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon, macOS 13 or newer</td></tr><tr><td>Docker CLI</td><td>with the Compose v2 plugin — <code>docker compose version</code> answers</td></tr><tr><td>Docker Buildx</td><td>for <code>docker compose build</code> — <code>docker buildx version</code> answers</td></tr><tr><td>Guest image</td><td>about 110 MiB, downloaded once on the first <code>capybara start</code></td></tr><tr><td>Engine disk</td><td>32 GiB at <code>~/.capybara/disk.img</code>, created on the first start</td></tr></tbody></table></div>
-<p><code>capybara doctor</code> checks each link in the chain and prints the install command next to whatever is missing:</p>
-<pre><code>$ capybara doctor
-capybara · doctor
-──────────────────────────────
-✔ docker CLI
-✔ docker compose plugin
-✔ guest image
-✔ daemon
-✔ docker endpoint (docker version over the capybara socket)
-✔ docker context 'capybara'</code></pre>
-<p>If <code>docker buildx version</code> fails, install the plugin and link it where the Docker CLI looks:</p>
-<pre><code class="language-sh">brew install docker-buildx
-mkdir -p ~/.docker/cli-plugins
-ln -sfn "$(brew --prefix)/opt/docker-buildx/bin/docker-buildx" \
-        ~/.docker/cli-plugins/docker-buildx
-docker buildx version</code></pre>
-<p>Without it Compose falls back to the classic builder, and a Dockerfile that uses <code>$BUILDPLATFORM</code> fails with <code>failed to parse platform : "" is an invalid OS component</code>.</p>
-<h2 id="quickstart">🚀 Quickstart</h2>
-<pre><code class="language-sh">capybara start</code></pre>
-<p>No arguments. On first run it downloads the guest image from the release, boots it, and starts the proxy:</p>
-<pre><code>$ capybara start
-capybara · start
-──────────────────────────────
-✔ started, pid 34649
-✔ docker context: capybara
-· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
-· log: /Users/you/.capybara/capybara.log</code></pre>
-<p>The guest logs to <code>$HOME/.capybara/capybara.log</code>. Its init is PID 1 in the VM:</p>
-<pre><code>[guest] INFO :: starting
-[guest] INFO :: vsock and net modules loaded
-[guest] INFO :: mounts done
-[guest] INFO :: listening on vsock 2375</code></pre>
-<p>It loads vsock, virtio-net and the failover module the latter depends on out of <code>/mods</code>, then chroots into the Alpine rootfs and hands the boot to <code>/etc/capybara-boot.sh</code>. The host attaches <code>VZNATNetworkDeviceAttachment</code>, so the distro's DHCP client gets a lease — <code>[guest] INFO :: guest network 192.168.64.11/24</code> in the log — and <code>apk</code> can reach a mirror. That egress is what a registry pull needs.</p>
-<p>The engine needs a moment after the kernel is up. <code>start</code> has already returned by then, so the first <code>docker</code> command waits for it — that wait is the one in the demo above — and <code>docker compose up -d</code> runs the project from there.</p>
-<p><code>--kernel</code> and <code>--initrd</code> still exist for pointing at your own images.</p>
-<p><code>--no-vm</code> brings the daemon and both sockets up without a guest. That is how the test suite exercises the control plane without downloading an image:</p>
-<pre><code class="language-sh">capybara start --no-vm
-capybara status
-capybara ps
-capybara stop</code></pre>
-<h3 id="sizing-the-guest">Sizing the guest</h3>
-<p>The guest defaults to 4 vCPU and 4096 MiB, both given to the VM at <code>start</code>:</p>
-<pre><code class="language-sh">capybara start --cpus 6 --memory 8192</code></pre>
-<p><code>--memory</code> is in <strong>MiB</strong>, not GiB: 8192 is 8 GiB, and <code>--memory 8</code> is ignored, as are <code>--cpus</code> values outside 1–32. Both are read only when a daemon starts; if one is already running, <code>start</code> just reports that it is up, so run <code>capybara stop</code> first. There is no disk-size flag either: the engine disk is a fixed 32 GiB image at <code>~/.capybara/disk.img</code>.</p>
-<h3 id="logs-status-stop">Logs, status, stop</h3>
-<pre><code class="language-sh">tail -f ~/.capybara/capybara.log   # host log and guest console, in one file
-capybara status                    # state, pid, cpus, memory
-capybara stop                      # asks the guest to power off
-capybara doctor                    # checks the chain from CLI to engine</code></pre>
-<p><code>stop</code> leaves the Docker context on <code>capybara</code>: a later <code>docker</code> command fails on the missing socket instead of quietly reaching another daemon. Hand it back with <code>docker context use default</code>.</p>
-<h3 id="the-usual-loop">The usual loop</h3>
-<pre><code class="language-sh">capybara start --cpus 4 --memory 8192
-docker context ls                  # capybara should be selected
-docker compose up -d --build
-docker compose logs -f</code></pre>
-<p>The first <code>docker</code> command after <code>start</code> waits for the guest engine; that is expected. <a href="compose.html">docs/compose.md</a> covers the wait, the guest-side ports and the rest.</p>
-<h2 id="mcp-server">🛠 MCP server</h2>
-<p><code>capybara-mcp</code> lets an MCP client drive capybara: one tool per command, three prompts for setup, troubleshooting and sizing the guest, and the reference pages as resources. Build it, then hand the client the snippet it prints:</p>
-<pre><code class="language-sh">make mcp                 # build/capybara-mcp
-capybara mcp --print-config</code></pre>
-<p><code>capybara mcp</code> runs the server: the verb is a thin exec of the sibling binary, so <code>capybara help</code> lists it and there is only one command name to remember. There is nothing else to configure: the server looks for <code>capybara</code> next to itself, then on <code>PATH</code>. It answers in English or Chinese, following the same locale rules as the CLI. The tool list and the wire format are in <a href="mcp.html">docs/mcp.md</a>.</p>
-<h2 id="language">🌏 Language</h2>
-<p>The CLI answers in the device language: <code>LC_ALL</code>, <code>LC_MESSAGES</code> or <code>LANG</code> if set, otherwise the macOS locale, otherwise English. Chinese locales get Chinese; a locale that is set and is not Chinese wins, so <code>LANG=C</code> stays English on a Chinese machine.</p>
-<pre><code>$ LANG=zh_CN.UTF-8 capybara help   # LC_ALL/LC_MESSAGES unset
-capybara · 帮助
-────────────────────────────────────────────────────
-跑在轻量 arm64 虚拟机上的 Linux 容器</code></pre>
-<p>Keys in <code>status</code>, <code>ps</code> and <code>stat</code> stay English on purpose: the labels are the surface a script parses, so <code>state</code> does not change because the laptop is Chinese. Values are printed as an aligned <code>label : value</code> table.</p>
-<h2 id="how-it-is-put-together">🧱 How it is put together</h2>
-<pre><code>src/cli/        verb dispatch, arguments, control socket client
-src/daemon/     fork/setsid, pid file, signals, event loop, control protocol
-src/vmm/        objc runtime glue, VZVirtualMachineConfiguration, block literals
-src/net/        kqueue primitives, rings, connection table, the pump
-src/sys/        mem/str, logging, paths, variadic libc shims
-src/common/     struct offsets and constants
-src/mcp/        MCP server: JSON-RPC on stdio, one tool per verb
-guest/init.s    Linux arm64 PID 1: modules, mounts, chroot, vsock relay
-docs/           markdown sources and the generated site
-packaging/      install script and the Homebrew formula
-tools/          site generator, terminal capture and image renderer</code></pre>
-<h2 id="tests">🧪 Tests</h2>
-<pre><code>make test</code></pre>
-<p>84 checks, two layers:</p>
-<div class="table-wrap"><table><thead><tr><th>Layer</th><th>Count</th><th>Covers</th></tr></thead><tbody><tr><td><code>tests/unit.c</code></td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td><code>tests/run.sh</code></td><td>48</td><td>the binary: CLI surface, control plane, daemon lifecycle, socket cleanup, and <code>capybara selftest</code> driving the proxy over socketpairs</td></tr></tbody></table></div>
-<p><code>make qa</code> runs both suites plus the measurements: 137 KiB binary, about 8 MiB resident when idle, ~115 ms to ready, 585–868 MiB/s through the proxy. The numbers and what they do not mean are in <a href="benchmarks.html">docs/benchmarks.md</a>.</p>
-<p><code>make mcp-test</code> is separate: it drives the MCP server over its real transport and checks the replies as JSON.</p>
-<p>Nothing in the suite needs a VM, so it runs anywhere without downloading a guest image. The guest half is exercised by hand and by the released image — the demo above is one of those runs. <a href="testing.html">docs/testing.md</a> is explicit about which half is which.</p>
-<p><img src="images/test-suite.png" alt="test suite: 36 unit checks then 48 integration checks"></p>
-<h2 id="troubleshooting">🩺 Troubleshooting</h2>
-<div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr></thead><tbody><tr><td><code>buildx Docker CLI plugin not found: falling back to the classic builder</code></td><td>Compose cannot find the buildx plugin</td><td>install and link it (above), then <code>docker buildx version</code></td></tr><tr><td><code>failed to parse platform : "" is an invalid OS component</code></td><td>the classic builder has no <code>$BUILDPLATFORM</code></td><td>fix buildx and rebuild</td></tr><tr><td><code>failed to solve: Canceled: context canceled</code></td><td>the build ran out of guest memory, or the client was interrupted</td><td><code>capybara stop</code>, then start with <code>--memory 8192</code> or more; keep <code>node_modules</code> and <code>.git</code> out with <code>.dockerignore</code></td></tr><tr><td><code>docker compose</code> cannot reach the engine</td><td>the context is not <code>capybara</code>, or the daemon is stopped</td><td><code>docker context ls</code>, <code>capybara status</code>, <code>capybara start</code></td></tr><tr><td>a <code>docker</code> command waits, then fails with EOF</td><td>the guest did not reach its engine within 90 s</td><td><code>capybara doctor</code>; read <code>~/.capybara/capybara.log</code> and <code>~/.capybara/dockerd.log</code></td></tr><tr><td>published ports do not answer on <code>127.0.0.1</code></td><td>ports are bound inside the guest; there is no host forwarder</td><td>use the guest address from the log (<code>[guest] INFO :: guest network …</code>)</td></tr><tr><td><code>kubectl</code> cannot reach a cluster</td><td>capybara runs one Docker daemon, not a Kubernetes cluster</td><td>not supported — see <a href="compose.html#limits">limits</a></td></tr></tbody></table></div>
-<h2 id="documentation">📚 Documentation</h2>
-<p>Rendered: <strong><a href="index.html">docs/index.html</a></strong> — plain HTML, CSS and a few lines of vanilla JS, no build step needed to read it, served straight out of the repository.</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><a href="why.html">Why</a></td><td>the problem, and what we think the daemon should weigh</td></tr><tr><td><a href="install.html">Install</a></td><td>Homebrew, release tarball, source, Gatekeeper, releases</td></tr><tr><td><a href="platforms.html">Platforms</a></td><td>macOS only, and what Linux or Windows would cost</td></tr><tr><td><a href="comparison.html">Compared to Colima</a></td><td>feature by feature, including what is missing</td></tr><tr><td><a href="compose.html">Dockerfile &amp; compose</a></td><td>the engine wait, compose up, ports and troubleshooting</td></tr><tr><td><a href="compatibility.html">Compatibility</a></td><td>what has been run, what is expected, what is untested</td></tr><tr><td><a href="architecture.html">Architecture</a></td><td>process model, state machine, rings, event tagging</td></tr><tr><td><a href="protocol.html">Protocol</a></td><td>control verbs, data socket, guest wire format</td></tr><tr><td><a href="mcp.html">MCP server</a></td><td>the stdio server, its tools, prompts and resources</td></tr><tr><td><a href="building.html">Building</a></td><td>toolchain, signing, kernel image, CI runners</td></tr><tr><td><a href="testing.html">Testing</a></td><td>what the suite covers, what it does not</td></tr><tr><td><a href="benchmarks.html">Measurements</a></td><td><code>make qa</code>: size, memory, startup, throughput</td></tr><tr><td><a href="abi-notes.html">ABI notes</a></td><td>the arm64 Darwin traps worth writing down</td></tr><tr><td><a href="contributing.html">Contributing</a></td><td>build, conventions, tests, what gets turned down</td></tr><tr><td><a href="support.html">Support</a></td><td>where to ask, what to include, what is out of scope</td></tr><tr><td><a href="security.html">Security</a></td><td>private reporting, supported versions, the threat model</td></tr><tr><td><a href="code-of-conduct.html">Code of conduct</a></td><td>short, and enforced</td></tr></tbody></table></div>
-<p>中文文档：<a href="zh/index.html">README.zh-CN.md</a> · <a href="zh/index.html">docs/zh/index.html</a></p>
-<h2 id="contributing">🤝 Contributing</h2>
-<p><a href="contributing.html">CONTRIBUTING.md</a> · <a href="security.html">SECURITY.md</a></p>
-<p>Bugs and features have issue templates. Vulnerabilities go private, never into a public issue.</p>
-<h2 id="license">📄 License</h2>
-<p>MIT — see <a href="https://github.com/NezhaCyber/capybara/blob/main/LICENSE">LICENSE</a>.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link next" href="why.html"><span>Next</span><strong>Why</strong></a></nav>
+<h1 id="capybara-documentation">capybara Documentation</h1>
+<p>capybara is a macOS container runtime host for Apple Silicon written in AArch64 assembly. It manages a Linux arm64 guest VM via <code>Virtualization.framework</code> and forwards Docker CLI requests from <code>~/.capybara/docker.sock</code> to <code>dockerd</code> inside the VM over <code>AF_VSOCK</code>.</p>
+<p><img src="images/help.png" alt="capybara help output"></p>
+<h2 id="getting-started">Getting Started</h2>
+<ul><li><a href="install.html">Installation</a>: system requirements, Homebrew, release binaries, source builds, signing, and uninstalling.</li><li><a href="usage.html">Usage &amp; CLI</a>: commands, startup options, guest sizing, Docker contexts, logs, locale rules, and SSH remote access.</li><li><a href="compose.html">Docker &amp; Compose</a>: first-run initialization, engine startup wait, published ports, bind mounts, and limits.</li><li><a href="troubleshooting.html">Troubleshooting</a>: <code>capybara doctor</code>, Buildx configuration, out-of-memory builds, connection timeouts, and log inspection.</li></ul>
+<h2 id="background">Background</h2>
+<ul><li><a href="why.html">Motivation</a>: design goals, host vs. guest responsibilities, and scope.</li><li><a href="platforms.html">Platforms &amp; Remote Access</a>: macOS host requirements, Linux/Windows backend costs, SSH workflows, and roadmap.</li><li><a href="compatibility.html">Compatibility</a>: tested macOS versions, toolchains, Docker components, and guest kernel formats.</li><li><a href="comparison.html">Comparison with Colima</a>: feature parity and host footprint comparison.</li></ul>
+<h2 id="technical-reference">Technical Reference</h2>
+<ul><li><a href="architecture.html">Architecture</a>: process model, threading, startup sequence, connection state machine, ring buffers, and event tagging.</li><li><a href="protocol.html">Protocol</a>: control socket wire protocol, data socket forwarding, guest kernel arguments, and exit codes.</li><li><a href="mcp.html">MCP Server</a>: <code>capybara-mcp</code> setup, tools, prompts, resources, locale handling, and JSON-RPC wire format.</li><li><a href="building.html">Building &amp; Releasing</a>: build targets, linked frameworks, code signing, guest initramfs packaging, CI, and release steps.</li><li><a href="testing.html">Testing</a>: unit tests, integration tests, proxy selftest, MCP tests, and terminal screenshot regeneration.</li><li><a href="benchmarks.html">Benchmarks</a>: <code>make qa</code> measurements, memory breakdown, and scope of throughput benchmarks.</li><li><a href="abi-notes.html">ARM64 ABI Notes</a>: Darwin AArch64 calling conventions, GOT addressing, static Objective-C blocks, and Linux guest syscalls.</li></ul>
+<h2 id="project">Project</h2>
+<ul><li><a href="contributing.html">Contributing</a></li><li><a href="support.html">Support</a></li><li><a href="security.html">Security Policy</a></li><li><a href="code-of-conduct.html">Code of Conduct</a></li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link next" href="install.html"><span>Next</span><strong>Installation</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#demo">🎬 Demo</a></li><li class="toc-l2"><a href="#what-this-is">🔥 What this is</a></li><li class="toc-l2"><a href="#why-we-built-it">🎯 Why we built it</a></li><li class="toc-l2"><a href="#where-the-speed-comes-from">⚡ Where the speed comes from</a></li><li class="toc-l2"><a href="#install">📦 Install</a></li><li class="toc-l2"><a href="#requirements">✅ Requirements</a></li><li class="toc-l2"><a href="#quickstart">🚀 Quickstart</a></li><li class="toc-l3"><a href="#sizing-the-guest">Sizing the guest</a></li><li class="toc-l3"><a href="#logs-status-stop">Logs, status, stop</a></li><li class="toc-l3"><a href="#the-usual-loop">The usual loop</a></li><li class="toc-l2"><a href="#mcp-server">🛠 MCP server</a></li><li class="toc-l2"><a href="#language">🌏 Language</a></li><li class="toc-l2"><a href="#how-it-is-put-together">🧱 How it is put together</a></li><li class="toc-l2"><a href="#tests">🧪 Tests</a></li><li class="toc-l2"><a href="#troubleshooting">🩺 Troubleshooting</a></li><li class="toc-l2"><a href="#documentation">📚 Documentation</a></li><li class="toc-l2"><a href="#contributing">🤝 Contributing</a></li><li class="toc-l2"><a href="#license">📄 License</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#getting-started">Getting Started</a></li><li class="toc-l2"><a href="#background">Background</a></li><li class="toc-l2"><a href="#technical-reference">Technical Reference</a></li><li class="toc-l2"><a href="#project">Project</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

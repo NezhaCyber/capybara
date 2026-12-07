@@ -6,11 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>arm64 ABI notes — capybara</title>
-<meta name="description" content="ABI notes · the Docker daemon, but in assembly">
+<title>ARM64 ABI Notes — capybara</title>
+<meta name="description" content="ARM64 ABI Notes · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="abi-notes.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/abi-notes.html">
 <script>
 (function () {
   try {
@@ -42,7 +43,7 @@
       <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/abi-notes.html" hreflang="zh-CN">中文</a></div>
       <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -57,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html" class="active" aria-current="page">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html" class="active" aria-current="page">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -93,15 +99,15 @@
   <main id="content">
     <div class="content-grid">
       <article class="prose">
-<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
-<h1 id="arm64-abi-notes">arm64 ABI notes</h1>
-<p>Things that cost time while writing this, recorded so they cost it once. All of them are silent at build time and several are silent at run time too.</p>
-<h2 id="variadic-arguments-go-on-the-stack">Variadic arguments go on the stack</h2>
-<p>Apple's arm64 variant puts every variadic argument on the stack, not in registers. <code>fcntl</code> and <code>open</code> are both variadic.</p>
-<pre><code class="language-asm">    mov     x2, #O_NONBLOCK     // wrong: fcntl never looks at x2
+
+<h1 id="arm64-abi-notes">ARM64 ABI Notes</h1>
+<p>Implementation details specific to Darwin AArch64 (<code>arm64-apple-darwin</code>) and Linux AArch64 (<code>aarch64-unknown-linux-gnu</code>) that affect assembly code in this repository.</p>
+<h2 id="variadic-arguments-go-on-the-stack-darwin">Variadic Arguments Go on the Stack (Darwin)</h2>
+<p>Apple's arm64 ABI passes all variadic arguments on the stack rather than in general-purpose registers. Both <code>fcntl</code> and <code>open</code> are variadic on macOS.</p>
+<p>Passing the third argument in <code>x2</code> is incorrect:</p>
+<pre><code class="language-asm">    mov     x2, #O_NONBLOCK     // wrong: fcntl reads the 3rd arg from [sp]
     bl      _fcntl</code></pre>
-<p>is not miscompiled, it is <em>obeyed</em>. <code>fcntl</code> reads the third argument from the stack, finds whatever was there, and returns success. The socket stays blocking and the proxy wedges later, somewhere unrelated.</p>
-<p>The correct shape, which is what clang itself emits:</p>
+<p><code>fcntl</code> reads whatever happens to sit at <code>[sp]</code> and may return success while leaving the descriptor blocking. Match clang's calling sequence with a valid frame record:</p>
 <pre><code class="language-asm">    sub     sp, sp, #32
     stp     x29, x30, [sp, #16]
     add     x29, sp, #16
@@ -111,58 +117,54 @@
     ldp     x29, x30, [sp, #16]
     add     sp, sp, #32
     ret</code></pre>
-<p>The frame record is not optional. A bare <code>sub sp, sp, #16</code> / <code>str</code> / <code>bl</code> / <code>add sp</code> / <code>ret</code> faulted with SIGILL on the instruction after the call, inside the lazy-binding path. See <code>src/sys/libc.s</code>.</p>
-<h2 id="-error-returns-a-pointer"><code>___error</code> returns a pointer</h2>
+<p>Omitting the <code>x29</code>/<code>x30</code> frame record can trigger <code>SIGILL</code> during dynamic lazy binding. All variadic wrappers live in <code>src/sys/libc.s</code>.</p>
+<h2 id="-error-returns-a-pointer"><code>___error</code> Returns a Pointer</h2>
+<p>On Darwin, <code>errno</code> is accessed via:</p>
 <pre><code class="language-c">int *___error(void);</code></pre>
-<p>so errno is a load, not a tail branch:</p>
+<p>Dereference the returned pointer instead of returning <code>x0</code> directly:</p>
 <pre><code class="language-asm">_cb_errno:
     stp     x29, x30, [sp, #-16]!
     bl      ___error
     ldr     w0, [x0]
     ldp     x29, x30, [sp], #16
     ret</code></pre>
-<p>The first version did <code>b ___error</code> and compared the low half of a pointer against <code>EEXIST</code>. Every <code>mkdir</code> that returned EEXIST looked like a fatal error.</p>
-<h2 id="imported-data-needs-the-got">Imported data needs the GOT</h2>
-<p><code>adrp</code>/<code>add</code> addresses a symbol at link time, which only works for symbols defined in the image being linked. For data in another dylib:</p>
+<h2 id="imported-data-needs-the-got">Imported Data Needs the GOT</h2>
+<p><code>adrp</code>/<code>add</code> works only for symbols defined within the same linked image. Data symbols imported from external dylibs must be loaded via the GOT:</p>
 <pre><code class="language-asm">    adrp    x21, __NSConcreteGlobalBlock@GOTPAGE
     ldr     x21, [x21, __NSConcreteGlobalBlock@GOTPAGEOFF]</code></pre>
-<p>Note the double underscore: the Mach-O symbol is <code>__NSConcreteGlobalBlock</code> (leading underscore for C symbol <code>_NSConcreteGlobalBlock</code>). Writing <code>_NSConcreteGlobalBlock</code> in assembly asks for a symbol that does not exist and the linker reports it as undefined.</p>
-<h2 id="pointer-tables-cannot-live-in-text">Pointer tables cannot live in <code>__TEXT</code></h2>
-<pre><code class="language-asm">.section __TEXT,__const
+<p>Note the double leading underscore: the C symbol <code>_NSConcreteGlobalBlock</code> has Mach-O symbol name <code>__NSConcreteGlobalBlock</code>.</p>
+<h2 id="pointer-tables-must-live-in-data-const">Pointer Tables Must Live in <code>__DATA,__const</code></h2>
+<p>Placing address tables in <code>__TEXT,__const</code> fails at link time with <code>Found illegal text-relocations</code> because dyld cannot apply rebases to read-only text pages:</p>
+<pre><code class="language-asm">.section __DATA,__const
 L_state_tab:
     .quad L_s_idle
     .quad L_s_running</code></pre>
-<p><code>ld</code> rejects this with <code>Found illegal text-relocations</code>: a pointer to text is a rebase the dynamic loader cannot apply to a read-only page. The strings can stay in <code>__TEXT,__const</code>; the table goes in <code>__DATA,__const</code>.</p>
-<h2 id="equ-name-string-emits-a-symbol"><code>.equ NAME, "string"</code> emits a symbol</h2>
-<pre><code class="language-asm">.equ CAPY_DIR, ".capybara"</code></pre>
-<p>The integrated assembler emits the string as an absolute symbol in every object that includes the file. The result is junk locals in <code>nm</code>, and a symbol table that disagrees with <code>LC_DYSYMTAB</code>:</p>
-<pre><code>ld: warning: '...o' has malformed LC_DYSYMTAB</code></pre>
-<p>Numeric <code>.equ</code> is fine. String constants belong in a <code>.s</code> file behind a label.</p>
-<h2 id="blocks-by-hand">Blocks, by hand</h2>
-<pre><code>struct Block_layout        isa 0, flags 8, reserved 12, invoke 16,
-                           descriptor 24                    32 bytes
-struct Block_descriptor    reserved 0, size 8, copy 16, dispose 24</code></pre>
-<p><code>flags</code> carries <code>BLOCK_IS_GLOBAL</code> (<code>0x10000000</code>). The runtime checks that bit in <code>_Block_copy</code> and returns the block unchanged, which is what makes a static block in <code>.bss</code> legal: no copy helper, no heap and no captured context.</p>
-<p>The completion block for <code>connectToPort:</code> needs to know which proxy slot it belongs to. Rather than capture anything, the slot is recovered from the block's own address, because the blocks live in a fixed-stride array:</p>
+<p>The string literals themselves can remain in <code>__TEXT,__const</code>.</p>
+<h2 id="avoid-string-equ-definitions">Avoid String <code>.equ</code> Definitions</h2>
+<p>Writing <code>.equ CAPY_DIR, ".capybara"</code> causes Apple's integrated assembler to emit an absolute symbol per object file, producing <code>ld: warning: '...o' has malformed LC_DYSYMTAB</code>. Use <code>.equ</code> for numeric constants only and place string constants behind labels in <code>.s</code> files.</p>
+<h2 id="static-objective-c-global-blocks">Static Objective-C Global Blocks</h2>
+<p>Objective-C block ABI structures:</p>
+<pre><code class="language-text">struct Block_layout        isa @0, flags @8, reserved @12, invoke @16,
+                           descriptor @24                       (32 bytes)
+struct Block_descriptor    reserved @0, size @8, copy @16, dispose @24</code></pre>
+<p>Setting <code>flags</code> to <code>BLOCK_IS_GLOBAL</code> (<code>0x10000000</code>) causes <code>_Block_copy</code> to return the block pointer unchanged, allowing static blocks in <code>.bss</code> with no heap allocation or copy/dispose helpers.</p>
+<p>For <code>connectToPort:</code> completion handlers, capybara stores one 32-byte block per proxy slot in a contiguous array (<code>_capy_blocks</code>) and recovers the slot index from the block's own address (<code>x0</code>):</p>
 <pre><code class="language-asm">    adrp    x9, _capy_blocks@PAGE
     add     x9, x9, _capy_blocks@PAGEOFF
     sub     x10, x0, x9
-    lsr     x19, x10, #5        // slot index</code></pre>
-<h2 id="a-class-is-not-its-name">A class is not its name</h2>
-<pre><code class="language-asm">    adrp    x0, L_cls_vm@PAGE       // string "VZVirtualMachine"
-    bl      _capy_call0             // sends to the *string*</code></pre>
-<p><code>objc_msgSend</code> reads the first word of the receiver as an <code>isa</code>. On a C string that word is text, and the crash lands inside <code>objc_msgSend + 32</code> with an address that looks like ASCII. Class methods must go through <code>objc_getClass</code> first; <code>capy_cls_msg0</code> exists for exactly this.</p>
-<h2 id="struct-layouts-that-differ-from-linux">Struct layouts that differ from Linux</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>Darwin</th><th>Linux</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> 0, <code>sun_family</code> 1, <code>sun_path</code> 2</td><td><code>sun_family</code> 0, <code>sun_path</code> 2</td></tr><tr><td><code>bind</code> length</td><td>includes <code>sun_len</code>, so <code>2 + len + 1</code></td><td><code>2 + len + 1</code></td></tr><tr><td><code>kevent</code></td><td>64 bytes, <code>ext[4]</code> at 32</td><td>n/a</td></tr><tr><td>syscall</td><td><code>svc #0x80</code> (via libSystem)</td><td><code>svc #0</code>, number in <code>x8</code></td></tr><tr><td><code>mkdir</code></td><td>exists</td><td>does not; use <code>mkdirat</code> (34)</td></tr></tbody></table></div>
-<p>Darwin's <code>sun_len</code> counts the whole address and does not include itself.</p>
-<h2 id="registers">Registers</h2>
-<p><code>x19</code>-<code>x28</code> and <code>d8</code>-<code>d15</code> survive a call; <code>x0</code>-<code>x18</code> do not. Every function in this tree that holds a value across a <code>bl</code> saves it first — and the corollary that bit twice: a helper that keeps something in <code>x21</code>/<code>x22</code> must save those too, even if it looks short.</p>
-<p><code>sp</code> stays 16-byte aligned at every <code>bl</code>.</p>
-<h2 id="guest-side-arm64-linux">Guest side, arm64 Linux</h2>
-<ul><li>syscall numbers are the generic <code>asm-generic/unistd.h</code> set: <code>write</code> 64, <code>read</code> 63, <code>socket</code> 198, <code>mount</code> 40, <code>clone</code> 220.</li><li><code>clone</code> with <code>SIGCHLD</code> and no <code>CLONE_VM</code> is <code>fork</code>; both return paths need distinct handling for the zero case.</li><li><code>struct sockaddr_vm</code> is <code>family u16 @0</code>, <code>reserved1 u16 @2</code>, <code>port u32 @4</code>, <code>cid u32 @8</code>, and the port is network byte order — <code>rev</code> after loading it.</li><li><code>rt_sigreturn</code> and friends are irrelevant here, but <code>exit</code> (93) versus <code>exit_group</code> (94) is not: a relay child must use <code>exit</code> or it takes the init down with it.</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="testing.html"><span>Previous</span><strong>Testing</strong></a><a class="pager-link next" href="contributing.html"><span>Next</span><strong>Contributing</strong></a></nav>
+    lsr     x19, x10, #5        // slot index = (block_ptr - base) / 32</code></pre>
+<h2 id="class-receivers-require-objc-getclass">Class Receivers Require <code>objc_getClass</code></h2>
+<p><code>objc_msgSend</code> dereferences the first word of its receiver (<code>x0</code>) as an <code>isa</code> pointer. Passing a C string such as <code>"VZVirtualMachine"</code> directly to <code>objc_msgSend</code> crashes inside <code>objc_msgSend</code>. Always resolve class objects with <code>objc_getClass</code> first (wrapped by <code>capy_cls_msg0</code> in <code>src/vmm/objc.s</code>).</p>
+<h2 id="darwin-vs-linux-layout-and-syscall-differences">Darwin vs. Linux Layout and Syscall Differences</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Darwin (arm64)</th><th>Linux (aarch64)</th></tr></thead><tbody><tr><td><code>sockaddr_un</code></td><td><code>sun_len</code> @0, <code>sun_family</code> @1, <code>sun_path</code> @2</td><td><code>sun_family</code> @0, <code>sun_path</code> @2</td></tr><tr><td><code>bind</code> addrlen</td><td><code>2 + strlen(path) + 1</code></td><td><code>2 + strlen(path) + 1</code></td></tr><tr><td><code>struct kevent</code></td><td>64 bytes (<code>ext[4]</code> at offset 32)</td><td>N/A</td></tr><tr><td>Syscall convention</td><td><code>svc #0x80</code> (called via <code>libSystem</code>)</td><td><code>svc #0</code>, syscall number in <code>x8</code></td></tr><tr><td>Directory creation</td><td><code>mkdir</code></td><td><code>mkdirat</code> (syscall 34; no <code>mkdir</code>)</td></tr></tbody></table></div>
+<p>On Darwin, <code>sun_len</code> is the total socket address length (excluding any extra count for itself).</p>
+<h2 id="callee-saved-registers-and-stack-alignment">Callee-Saved Registers and Stack Alignment</h2>
+<ul><li><code>x19</code>–<code>x28</code> and <code>d8</code>–<code>d15</code> are callee-saved; <code>x0</code>–<code>x18</code> are caller-saved. Every function that uses <code>x19</code>–<code>x28</code> across a <code>bl</code> must save and restore them.</li><li><code>sp</code> must remain 16-byte aligned at every <code>bl</code>.</li></ul>
+<h2 id="linux-arm64-guest-details-guestinits">Linux ARM64 Guest Details (<code>guest/init.s</code>)</h2>
+<ul><li>Uses generic <code>asm-generic/unistd.h</code> syscall numbers (<code>read</code> 63, <code>write</code> 64, <code>mount</code> 40, <code>socket</code> 198, <code>clone</code> 220).</li><li><code>clone</code> with <code>SIGCHLD</code> and without <code>CLONE_VM</code> behaves like <code>fork()</code>; both parent and child paths check the return value (<code>0</code> in child).</li><li><code>struct sockaddr_vm</code>: <code>family</code> (<code>u16</code> @0), <code>reserved1</code> (<code>u16</code> @2), <code>port</code> (<code>u32</code> @4), <code>cid</code> (<code>u32</code> @8). Port bytes are stored in network byte order (<code>rev</code> before storing).</li><li>Relay child processes must call <code>exit</code> (93) rather than <code>exit_group</code> (94) so terminating a relay does not exit PID 1.</li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="benchmarks.html"><span>Previous</span><strong>Benchmarks</strong></a><a class="pager-link next" href="contributing.html"><span>Next</span><strong>Contributing</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#variadic-arguments-go-on-the-stack">Variadic arguments go on the stack</a></li><li class="toc-l2"><a href="#-error-returns-a-pointer">___error returns a pointer</a></li><li class="toc-l2"><a href="#imported-data-needs-the-got">Imported data needs the GOT</a></li><li class="toc-l2"><a href="#pointer-tables-cannot-live-in-text">Pointer tables cannot live in __TEXT</a></li><li class="toc-l2"><a href="#equ-name-string-emits-a-symbol">.equ NAME, "string" emits a symbol</a></li><li class="toc-l2"><a href="#blocks-by-hand">Blocks, by hand</a></li><li class="toc-l2"><a href="#a-class-is-not-its-name">A class is not its name</a></li><li class="toc-l2"><a href="#struct-layouts-that-differ-from-linux">Struct layouts that differ from Linux</a></li><li class="toc-l2"><a href="#registers">Registers</a></li><li class="toc-l2"><a href="#guest-side-arm64-linux">Guest side, arm64 Linux</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#variadic-arguments-go-on-the-stack-darwin">Variadic Arguments Go on the Stack (Darwin)</a></li><li class="toc-l2"><a href="#-error-returns-a-pointer">___error Returns a Pointer</a></li><li class="toc-l2"><a href="#imported-data-needs-the-got">Imported Data Needs the GOT</a></li><li class="toc-l2"><a href="#pointer-tables-must-live-in-data-const">Pointer Tables Must Live in __DATA,__const</a></li><li class="toc-l2"><a href="#avoid-string-equ-definitions">Avoid String .equ Definitions</a></li><li class="toc-l2"><a href="#static-objective-c-global-blocks">Static Objective-C Global Blocks</a></li><li class="toc-l2"><a href="#class-receivers-require-objc-getclass">Class Receivers Require objc_getClass</a></li><li class="toc-l2"><a href="#darwin-vs-linux-layout-and-syscall-differences">Darwin vs. Linux Layout and Syscall Differences</a></li><li class="toc-l2"><a href="#callee-saved-registers-and-stack-alignment">Callee-Saved Registers and Stack Alignment</a></li><li class="toc-l2"><a href="#linux-arm64-guest-details-guestinits">Linux ARM64 Guest Details (guest/init.s)</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

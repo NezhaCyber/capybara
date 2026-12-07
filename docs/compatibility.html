@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Compatibility — capybara</title>
-<meta name="description" content="Compatibility · the Docker daemon, but in assembly">
+<meta name="description" content="Compatibility · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="compatibility.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html" class="active" aria-current="page">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html" class="active" aria-current="page">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,26 +101,24 @@
       <article class="prose">
 
 <h1 id="compatibility">Compatibility</h1>
-<p>What has been run, what should work, and what has not been tried. The third column is the one that matters — a matrix that only lists successes is not a matrix.</p>
-<h2 id="host">Host</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>macOS 26 on arm64</td><td><strong>tested</strong></td><td>the machine this is developed on (26.7.2, M2)</td></tr><tr><td>macOS 14, 15 on arm64</td><td>expected</td><td>uses only APIs available since 13</td></tr><tr><td>macOS 13 on arm64</td><td>expected</td><td>the floor: <code>VZVirtioConsoleDeviceSerialPortConfiguration</code> is macOS 13</td></tr><tr><td>macOS 11, 12</td><td>not supported</td><td>console devices do not exist there</td></tr><tr><td>Intel Mac</td><td>not supported</td><td>Virtualization.framework needs Apple Silicon</td></tr><tr><td>macOS in a VM</td><td>untested</td><td>nested virtualisation is not available</td></tr></tbody></table></div>
-<p>The minimum is set by the framework, not by choice: <code>socketDevices</code> and <code>initWithConfiguration:queue:</code> are macOS 11, directory sharing is macOS 12, and the serial console device is macOS 13.</p>
+<p>This matrix records which host versions, toolchains, container tools, and guest formats have been verified, which are expected to work, and which are unsupported or untested.</p>
+<h2 id="host-operating-system">Host Operating System</h2>
+<div class="table-wrap"><table><thead><tr><th>Environment</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>macOS 26 (arm64)</td><td><strong>Tested</strong></td><td>Primary development machine (macOS 26.7.2, Apple M2).</td></tr><tr><td>macOS 14, 15 (arm64)</td><td>Expected</td><td>Uses only APIs introduced in macOS 13 or earlier.</td></tr><tr><td>macOS 13 (arm64)</td><td>Expected</td><td>Minimum version; <code>VZVirtioConsoleDeviceSerialPortConfiguration</code> requires macOS 13.</td></tr><tr><td>macOS 11, 12</td><td>Unsupported</td><td>Missing serial console configuration APIs.</td></tr><tr><td>Intel Mac (<code>x86_64</code>)</td><td>Unsupported</td><td>Binary is arm64 and <code>Virtualization.framework</code> Linux guest features require Apple Silicon.</td></tr><tr><td>macOS inside a VM</td><td>Untested</td><td>Nested virtualization is not available.</td></tr></tbody></table></div>
+<p>Minimum API requirements: <code>socketDevices</code> and <code>initWithConfiguration:queue:</code> (macOS 11), VirtioFS directory sharing (macOS 12), and <code>VZVirtioConsoleDeviceSerialPortConfiguration</code> (macOS 13).</p>
 <h2 id="toolchain">Toolchain</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>Tested</th><th>Notes</th></tr></thead><tbody><tr><td>Xcode command line tools 17</td><td><strong>tested</strong></td><td>clang only; no full Xcode needed</td></tr><tr><td>Homebrew <code>clang</code></td><td>not needed</td><td>the system toolchain is enough</td></tr><tr><td><code>ld.lld</code></td><td>absent</td><td>only affects <code>make guest</code>; <code>make guest-obj</code> works without it</td></tr><tr><td>Python 3</td><td>tested</td><td>only for <code>make site</code> and <code>make shots</code></td></tr></tbody></table></div>
-<h2 id="container-side">Container side</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Docker CLI over <code>docker.sock</code></td><td><strong>tested</strong></td><td>Docker 29.10 client, API 1.57: <code>version</code>, <code>ps</code>, <code>pull</code>, <code>run -p</code>, <code>rm</code>, <code>compose up -d</code></td></tr><tr><td>dockerd in the guest</td><td><strong>tested</strong></td><td>29.10.0, unmodified, started by the guest boot script</td></tr><tr><td>containerd</td><td><strong>tested</strong> (version not recorded)</td><td>dockerd runs on it; the guest image packs both</td></tr><tr><td>Podman</td><td>unlikely</td><td>it expects a different socket layout; not a goal</td></tr><tr><td>Docker Compose</td><td><strong>tested</strong></td><td>the demo recording is <code>docker compose up -d</code> on a real project</td></tr><tr><td><code>docker build</code></td><td>expected</td><td>dockerd builds inside the guest; layers land on the engine disk</td></tr></tbody></table></div>
-<p>The proxy does not parse Docker's protocol, so a different CLI version should not matter. "Should not" is not "tested" — the rows above say which are which.</p>
-<h2 id="guest">Guest</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>raw arm64 <code>Image</code></td><td><strong>tested</strong></td><td>the released <code>vmlinuz</code> boots to userspace over the serial console</td></tr><tr><td>EFI-stub kernels (<code>MZ</code>)</td><td><strong>fails</strong></td><td><code>VZErrorDomain Code=1</code>, "the virtual machine failed to start"; the boot loader will not take a PE image</td></tr><tr><td>gzip-compressed kernels</td><td>untested</td><td>accepted by the start-time check, never booted here</td></tr><tr><td>initramfs with <code>/init</code></td><td><strong>tested</strong></td><td>the released image; guest init runs as PID 1, mounts <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, then chroots into Alpine</td></tr><tr><td>AF_VSOCK in the kernel</td><td><strong>tested</strong></td><td>the relay listens on 2375 and carries the Docker stream</td></tr><tr><td>guest networking</td><td><strong>tested</strong></td><td><code>VZNATNetworkDeviceAttachment</code> + DHCP; registry pulls succeeded</td></tr><tr><td>engine disk</td><td><strong>tested</strong></td><td>32 GiB sparse virtio-blk, ext4 formatted on first boot, mounted at <code>/var/lib/docker</code></td></tr><tr><td>host home share</td><td><strong>tested</strong></td><td><code>$HOME</code> at the same absolute path, plus <code>~/.capybara</code> as tag <code>capyfs</code></td></tr><tr><td>engine readiness</td><td><strong>tested</strong></td><td>the guest touches <code>~/.capybara/engine-ready</code> once <code>docker version</code> answers</td></tr></tbody></table></div>
-<p>A useful detail learned the hard way: a distro kernel that is an <strong>EFI-stub PE</strong> (the Alpine netboot <code>vmlinuz-virt</code>, for example) is accepted by the start-time check and then refused by the boot loader with a bare <code>VZErrorDomain Code=1</code>. A raw <code>Image</code> works. See <a href="testing.html#what-is-not-covered">Testing</a>.</p>
-<p>The guest userspace is real and runs containers, but it is also deliberately minimal: no <code>ssh</code>, no port forwarder and no multiple instances. Those are listed, with everything else that is missing, in <a href="comparison.html#where-the-distance-is">Compared to Colima</a>.</p>
-<h2 id="reporting-a-configuration">Reporting a configuration</h2>
-<p>If you run capybara on something not listed, open an issue with the template and say what worked. Rows move from "expected" and "untested" to "tested" when someone reports a run, and the report is worth more than a guess.</p>
+<div class="table-wrap"><table><thead><tr><th>Tool</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Xcode Command Line Tools 17</td><td><strong>Tested</strong></td><td>Provides <code>clang</code>, <code>as</code>, <code>ld</code>, and <code>codesign</code>; full Xcode is not required.</td></tr><tr><td>Homebrew <code>clang</code></td><td>Not needed</td><td>System Command Line Tools are sufficient.</td></tr><tr><td><code>ld.lld</code></td><td>Optional</td><td>Required only for <code>make guest</code>; <code>make guest-obj</code> works without it.</td></tr><tr><td>Python 3</td><td><strong>Tested</strong></td><td>Used only for <code>make site</code>, <code>make shots</code>, <code>make mcp-test</code>, and <code>tools/mkinitramfs.py</code>.</td></tr></tbody></table></div>
+<h2 id="container-stack">Container Stack</h2>
+<div class="table-wrap"><table><thead><tr><th>Component</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Docker CLI over <code>docker.sock</code></td><td><strong>Tested</strong></td><td>Docker 29.10 client (API 1.57): <code>version</code>, <code>ps</code>, <code>pull</code>, <code>run -p</code>, <code>rm</code>, <code>compose up -d</code>.</td></tr><tr><td>Guest <code>dockerd</code></td><td><strong>Tested</strong></td><td>Unmodified <code>dockerd</code> 29.10.0 started by <code>/etc/capybara-boot.sh</code>.</td></tr><tr><td>Guest <code>containerd</code></td><td><strong>Tested</strong></td><td>Bundled with the released guest image alongside <code>dockerd</code>.</td></tr><tr><td>Docker Compose v2</td><td><strong>Tested</strong></td><td>Verified with <code>docker compose up -d</code> (recorded in the demo).</td></tr><tr><td><code>docker build</code> / Buildx</td><td>Expected</td><td>Executed by <code>dockerd</code> inside the guest; requires the host <code>docker-buildx</code> CLI plugin for <code>$BUILDPLATFORM</code>.</td></tr><tr><td>Podman</td><td>Unsupported</td><td>Expects a different socket layout; not a target.</td></tr></tbody></table></div>
+<p>Because the host proxy forwards raw bytes without parsing Docker HTTP traffic, other Docker CLI versions should work as long as they are compatible with the guest <code>dockerd</code>.</p>
+<h2 id="guest-kernel-and-rootfs">Guest Kernel and Rootfs</h2>
+<div class="table-wrap"><table><thead><tr><th>Feature</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td>Raw arm64 Linux <code>Image</code></td><td><strong>Tested</strong></td><td>Released <code>vmlinuz</code> boots cleanly to userspace over <code>hvc0</code>.</td></tr><tr><td>EFI-stub kernels (<code>MZ</code> header)</td><td><strong>Fails</strong></td><td>Passes initial magic check, then rejected by <code>VZLinuxBootLoader</code> with <code>VZErrorDomain Code=1</code>.</td></tr><tr><td>Gzip-compressed kernels (<code>1f 8b</code>)</td><td>Untested</td><td>Accepted by the magic-byte check, not yet booted.</td></tr><tr><td>Initramfs with <code>/init</code></td><td><strong>Tested</strong></td><td>Released <code>initramfs.cpio.gz</code> runs <code>guest/init.s</code> as PID 1 and chroots into Alpine.</td></tr><tr><td>Kernel <code>AF_VSOCK</code></td><td><strong>Tested</strong></td><td>Guest relay listens on port <code>2375</code> and forwards to <code>/var/run/docker.sock</code>.</td></tr><tr><td>Guest NAT networking</td><td><strong>Tested</strong></td><td><code>VZNATNetworkDeviceAttachment</code> with DHCP; registry pulls verified.</td></tr><tr><td>Engine disk (<code>virtio-blk</code>)</td><td><strong>Tested</strong></td><td>32 GiB sparse ext4 image formatted on first boot and mounted at <code>/var/lib/docker</code>.</td></tr><tr><td>VirtioFS shares</td><td><strong>Tested</strong></td><td><code>$HOME</code> mounted at the same absolute path; <code>~/.capybara</code> mounted under tag <code>capyfs</code>.</td></tr><tr><td>Readiness marker</td><td><strong>Tested</strong></td><td>Guest writes <code>~/.capybara/engine-ready</code> once <code>docker version</code> responds.</td></tr></tbody></table></div>
+<h2 id="reporting-untested-configurations">Reporting Untested Configurations</h2>
+<p>If you run capybara on a macOS version, chip, or Docker version currently marked <em>Expected</em> or <em>Untested</em>, open an issue with your environment details so this table can be updated.</p>
 <h2 id="related">Related</h2>
-<ul><li><a href="platforms.html">Platforms</a> — Linux, Windows, Termux and what they would cost</li><li><a href="building.html">Building</a> — toolchain and kernel requirements in detail</li><li><a href="testing.html">Testing</a> — what the suite does and does not prove</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="comparison.html"><span>Previous</span><strong>Compared to Colima</strong></a><a class="pager-link next" href="architecture.html"><span>Next</span><strong>Architecture</strong></a></nav>
+<ul><li><a href="platforms.html">Platforms &amp; Remote Access</a></li><li><a href="building.html">Building &amp; Releasing</a></li><li><a href="testing.html">Testing</a></li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="platforms.html"><span>Previous</span><strong>Platforms &amp; Remote</strong></a><a class="pager-link next" href="comparison.html"><span>Next</span><strong>Comparison with Colima</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#host">Host</a></li><li class="toc-l2"><a href="#toolchain">Toolchain</a></li><li class="toc-l2"><a href="#container-side">Container side</a></li><li class="toc-l2"><a href="#guest">Guest</a></li><li class="toc-l2"><a href="#reporting-a-configuration">Reporting a configuration</a></li><li class="toc-l2"><a href="#related">Related</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#host-operating-system">Host Operating System</a></li><li class="toc-l2"><a href="#toolchain">Toolchain</a></li><li class="toc-l2"><a href="#container-stack">Container Stack</a></li><li class="toc-l2"><a href="#guest-kernel-and-rootfs">Guest Kernel and Rootfs</a></li><li class="toc-l2"><a href="#reporting-untested-configurations">Reporting Untested Configurations</a></li><li class="toc-l2"><a href="#related">Related</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

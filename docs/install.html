@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Install — capybara</title>
-<meta name="description" content="Install · the Docker daemon, but in assembly">
+<title>Installation — capybara</title>
+<meta name="description" content="Installation · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="install.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html" class="active" aria-current="page">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html" class="active" aria-current="page">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -95,28 +100,30 @@
     <div class="content-grid">
       <article class="prose">
 
-<h1 id="install">Install</h1>
-<p>capybara is a macOS host daemon. There is one supported target — Apple Silicon, macOS 13 or newer — and three ways to get it there: Homebrew, a release tarball, or building it yourself.</p>
-<p>None of them install a guest: the first <code>capybara start</code> downloads the kernel and initramfs from the same release (about 110 MiB, once). There is no separate guest install step. <code>--kernel PATH</code> and <code>--initrd PATH</code> still boot your own images; see <a href="building.html#kernel-image">Building</a>.</p>
+<h1 id="installation">Installation</h1>
+<p>capybara runs on Apple Silicon Macs with macOS 13 or newer. You can install it via Homebrew, the release tarball installer, or from source.</p>
+<p>None of these methods pre-install the Linux guest image. On the first <code>capybara start</code>, capybara downloads <code>vmlinuz</code> and <code>initramfs.cpio.gz</code> (~110 MiB total) from the matching GitHub release into <code>~/.capybara/</code>. To boot custom images instead, pass <code>--kernel</code> and <code>--initrd</code> (see <a href="building.html#kernel-image">Building &amp; Releasing</a>).</p>
 <h2 id="requirements">Requirements</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon (arm64), macOS 13 or newer</td></tr><tr><td>For Homebrew / source</td><td>Xcode command line tools (<code>xcode-select --install</code>)</td></tr><tr><td>For the release tarball</td><td>nothing beyond <code>curl</code> and <code>tar</code></td></tr><tr><td>First start</td><td>network access, for the ~110 MiB guest image download</td></tr></tbody></table></div>
-<p>Intel Macs are not supported: Virtualization.framework needs Apple Silicon. Check with <code>uname -m</code>; it must print <code>arm64</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Component</th><th>Requirement</th></tr></thead><tbody><tr><td>Host</td><td>Apple Silicon (<code>arm64</code>), macOS 13 or newer</td></tr><tr><td>Docker CLI</td><td><code>docker</code> with Compose v2 (<code>docker compose version</code>) and Buildx (<code>docker buildx version</code>)</td></tr><tr><td>Homebrew or source builds</td><td>Xcode Command Line Tools (<code>xcode-select --install</code>)</td></tr><tr><td>Release tarball</td><td><code>curl</code>, <code>tar</code>, and <code>shasum</code></td></tr><tr><td>First start</td><td>Internet access to download the ~110 MiB guest image</td></tr></tbody></table></div>
+<p>Intel Macs (<code>x86_64</code>) are not supported because the host binary targets arm64 and <code>Virtualization.framework</code> Linux guest features used here require Apple Silicon. Verify your architecture with <code>uname -m</code> (expected output: <code>arm64</code>).</p>
 <h2 id="homebrew">Homebrew</h2>
-<pre><code>brew tap NezhaCyber/tap
+<p>The formula is hosted in <code>NezhaCyber/homebrew-tap</code> rather than <code>homebrew-core</code>. Tap and trust the repository before installing:</p>
+<pre><code class="language-sh">brew tap NezhaCyber/tap
 brew trust NezhaCyber/tap
 brew install capybara</code></pre>
-<p><code>brew trust</code> is not optional: Homebrew refuses to load a formula from a third-party tap until it is trusted, and answers with</p>
-<pre><code>Error: Refusing to load formula nezhacyber/tap/capybara from untrusted tap</code></pre>
-<p>Tapping and installing in one command works the same way, and asks for trust at the same point:</p>
-<pre><code>brew trust NezhaCyber/tap
+<p>Alternatively, install directly by full formula name after trusting the tap:</p>
+<pre><code class="language-sh">brew trust NezhaCyber/tap
 brew install NezhaCyber/tap/capybara</code></pre>
-<p><strong><code>brew install capybara</code> alone does not work.</strong> The formula lives in <code>NezhaCyber/homebrew-tap</code>, not in homebrew-core, so Homebrew has no idea the name exists until the tap is added. It will answer <code>No available formula with the name "capybara"</code> and suggest <code>payara</code>, which is a different thing entirely.</p>
-<p>The formula builds from source on your machine and signs the result locally. That is not laziness — it is the only path that avoids Gatekeeper entirely, because a binary compiled locally was never downloaded and so was never quarantined.</p>
-<h2 id="release-tarball">Release tarball</h2>
-<pre><code>curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
-<p>The script resolves the latest release, downloads it, verifies the SHA-256 against the published <code>SHA256SUMS</code>, and only then installs. It clears the quarantine attribute afterwards, which is required for an ad-hoc signed binary and is not hidden.</p>
-<p>Doing it by hand, if you would rather see every step:</p>
-<pre><code>version=0.2.3
+<p>Running <code>brew install capybara</code> without tapping fails with <code>No available formula with the name "capybara"</code>. Omitting <code>brew trust</code> causes Homebrew to refuse loading the formula from an untrusted third-party tap.</p>
+<p>The Homebrew formula compiles both <code>capybara</code> and <code>capybara-mcp</code> locally and signs <code>capybara</code> with the virtualization entitlement. Because the binary is built locally rather than downloaded, macOS does not attach a Gatekeeper quarantine attribute.</p>
+<h2 id="release-tarball">Release Tarball</h2>
+<h3 id="automated-install-script">Automated install script</h3>
+<pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
+<p>The script resolves the latest GitHub release, downloads the tarball and <code>SHA256SUMS</code>, verifies the SHA-256 checksum, installs <code>capybara</code> and <code>capybara-mcp</code> into <code>/usr/local/bin</code> (configurable via <code>CAPYBARA_PREFIX</code>), and removes the <code>com.apple.quarantine</code> extended attribute.</p>
+<p>Supported environment variables for <code>install.sh</code>:</p>
+<div class="table-wrap"><table><thead><tr><th>Variable</th><th>Default</th><th>Purpose</th></tr></thead><tbody><tr><td><code>CAPYBARA_VERSION</code></td><td>latest release</td><td>Install a specific version (e.g. <code>0.2.3</code>)</td></tr><tr><td><code>CAPYBARA_PREFIX</code></td><td><code>/usr/local</code></td><td>Installation prefix (<code>$PREFIX/bin</code>)</td></tr><tr><td><code>CAPYBARA_REPO</code></td><td><code>NezhaCyber/capybara</code></td><td>GitHub repository (<code>owner/name</code>)</td></tr><tr><td><code>CAPYBARA_BASE</code></td><td>GitHub releases URL</td><td>Override download base URL (requires <code>CAPYBARA_VERSION</code>)</td></tr></tbody></table></div>
+<h3 id="manual-installation">Manual installation</h3>
+<pre><code class="language-sh">version=0.2.3
 base="https://github.com/NezhaCyber/capybara/releases/download/v$version"
 
 curl -LO "$base/capybara-$version-arm64.tar.gz"
@@ -126,46 +133,41 @@ shasum -a 256 -c SHA256SUMS
 tar -xzf "capybara-$version-arm64.tar.gz"
 sudo install -d /usr/local/bin
 sudo install -m 0755 "capybara-$version-arm64/bin/capybara" /usr/local/bin/capybara
-sudo xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
-<h2 id="from-source">From source</h2>
-<pre><code>git clone https://github.com/NezhaCyber/capybara
+sudo install -m 0755 "capybara-$version-arm64/bin/capybara-mcp" /usr/local/bin/capybara-mcp
+sudo xattr -d com.apple.quarantine /usr/local/bin/capybara /usr/local/bin/capybara-mcp</code></pre>
+<h2 id="from-source">From Source</h2>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make
 make sign
 sudo make install</code></pre>
-<p><code>make</code> alone produces an unsigned binary that will build a VM configuration and then be refused by the framework. <code>make sign</code> is what applies <code>com.apple.security.virtualization</code>. Rebuilding drops the signature, so sign again after every change.</p>
-<h2 id="verify">Verify</h2>
-<pre><code>capybara version
+<p><code>make</code> builds <code>build/capybara</code> and <code>build/capybara-mcp</code>. <code>make sign</code> applies an ad-hoc signature carrying the <code>com.apple.security.virtualization</code> entitlement. Without <code>make sign</code>, <code>Virtualization.framework</code> rejects VM startup. Every rebuild overwrites the binary and drops the signature, so run <code>make sign</code> after rebuilding.</p>
+<h2 id="verify-installation">Verify Installation</h2>
+<pre><code class="language-sh">capybara version
 codesign --display --entitlements - "$(command -v capybara)"</code></pre>
-<p>The second command should print a dictionary containing <code>com.apple.security.virtualization</code>. If it prints <code>code object is not signed at all</code>, run <code>make sign</code> against that binary.</p>
-<h2 id="gatekeeper">Gatekeeper</h2>
-<p>The binary is ad-hoc signed (<code>codesign -s -</code>), not notarised. macOS quarantines anything downloaded, and an ad-hoc signature cannot satisfy Gatekeeper's notarisation check, so a downloaded copy needs the attribute cleared:</p>
-<pre><code>xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
-<p><code>install.sh</code> does this for you. Homebrew does not need it, because it builds from source.</p>
-<p>Proper notarisation needs a Developer ID certificate and an Apple account. If this ever ships to people who should not have to read this section, that is the change to make — the release workflow already has the signing step isolated.</p>
-<h2 id="what-we-do-not-ship">What we do not ship</h2>
-<div class="table-wrap"><table><thead><tr><th>Manager</th><th>Why not</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>a Linux host has no Virtualization.framework. The Linux component here is the guest, not an install target — <a href="platforms.html">docs/platforms.md</a> has the full argument</td></tr><tr><td>Chocolatey, winget, scoop</td><td>same reason, on Windows</td></tr><tr><td>MacPorts, Nix</td><td>possible, both would build from source like the Homebrew formula; nothing exists yet</td></tr></tbody></table></div>
-<p>The guest is not something you install either. <code>guest/init.s</code> compiles into the initramfs the release ships, and <code>capybara start</code> fetches it into <code>~/.capybara</code>; it never runs on the host.</p>
-<h3 id="termux-and-android">Termux and Android</h3>
-<p>Termux is a Linux arm64 userland. The guest half of capybara is also Linux arm64, which makes the confusion understandable — but the host half drives Virtualization.framework, and that exists only on macOS. Android has no VMM this project can talk to, so there is no daemon to install and the installer will refuse on purpose rather than leave a broken binary behind.</p>
-<p>What a real Termux story would need: the CLI split out as a portable client that reaches a daemon over TCP or SSH, with the daemon still running on a Mac. The control protocol is one line of text per connection, so that client would be small — but there is no remote transport today, and adding one is a design change, not a packaging change. It is not on the roadmap until the Mac side is finished.</p>
+<p>The <code>codesign</code> output should include <code>com.apple.security.virtualization</code>. If it reports that the binary is unsigned, re-run <code>make sign</code> and reinstall.</p>
+<p>Run <code>capybara doctor</code> to verify the Docker CLI, Compose plugin, guest image, daemon, and Docker context.</p>
+<h2 id="gatekeeper-and-signing">Gatekeeper and Signing</h2>
+<p>Prebuilt release binaries are ad-hoc signed (<code>codesign -s -</code>) with <code>capybara.entitlements</code>, not notarized with an Apple Developer ID. When downloaded via <code>curl</code> or a browser, macOS marks the file with <code>com.apple.quarantine</code>, which causes Gatekeeper to block execution. Clear the attribute with:</p>
+<pre><code class="language-sh">sudo xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
+<p><code>install.sh</code> performs this step automatically. Homebrew installations build locally and are not quarantined.</p>
+<h2 id="unsupported-package-managers">Unsupported Package Managers</h2>
+<div class="table-wrap"><table><thead><tr><th>Package manager</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td><code>apt</code>, <code>dnf</code>, <code>pacman</code></td><td>Not supported</td><td>Linux hosts lack <code>Virtualization.framework</code>. See <a href="platforms.html">Platforms</a>.</td></tr><tr><td>Chocolatey, winget, scoop</td><td>Not supported</td><td>Windows hosts lack <code>Virtualization.framework</code>. See <a href="platforms.html">Platforms</a>.</td></tr><tr><td>Termux (Android)</td><td>Not supported</td><td>Android/Termux cannot run the macOS VMM; use SSH to reach a Mac host.</td></tr><tr><td>MacPorts, Nix</td><td>Not yet available</td><td>Could build from source like Homebrew, but no package exists yet.</td></tr></tbody></table></div>
 <h2 id="upgrading">Upgrading</h2>
-<pre><code>brew upgrade capybara</code></pre>
-<p>or re-run the install script, which always takes the latest release. The state directory <code>~/.capybara</code> is left alone, so a running configuration survives an upgrade.</p>
+<p>With Homebrew:</p>
+<pre><code class="language-sh">brew upgrade capybara</code></pre>
+<p>With the release script, re-run <code>install.sh</code> to install the latest release. Upgrading leaves <code>~/.capybara/</code> untouched, preserving your disk image and downloaded guest files.</p>
 <h2 id="uninstalling">Uninstalling</h2>
-<pre><code>brew uninstall capybara        # or: sudo rm /usr/local/bin/capybara
-rm -rf ~/.capybara             # pid file, sockets, log, kernel, initramfs, disk image</code></pre>
-<h2 id="cutting-a-release">Cutting a release</h2>
-<p>Maintainers, once the version in <code>src/cli/main.s</code> is what you want to publish:</p>
-<pre><code>make test
-git tag -a v0.2.3 -m v0.2.3
-git push origin v0.2.3</code></pre>
-<p>The release workflow then:</p>
-<ol><li>builds and signs on an arm64 runner (<code>macos-14</code>),</li><li>refuses to continue if the tag and the compiled version disagree,</li><li>runs the test suite,</li><li>packages <code>capybara-&lt;version&gt;-arm64.tar.gz</code> with <code>SHA256SUMS</code>,</li><li>publishes a GitHub release with both attached,</li><li>prints the source-archive <code>sha256</code> for the Homebrew formula in the job summary.</li></ol>
-<p>Copy that hash into <code>packaging/homebrew/capybara.rb</code>, push it to the tap, and <code>brew</code> users get the new version.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="why.html"><span>Previous</span><strong>Why</strong></a><a class="pager-link next" href="platforms.html"><span>Next</span><strong>Platforms</strong></a></nav>
+<p>Stop the daemon first if it is running, then remove the binaries and state directory:</p>
+<pre><code class="language-sh">capybara stop
+brew uninstall capybara        # or: sudo rm -f /usr/local/bin/capybara /usr/local/bin/capybara-mcp
+rm -rf ~/.capybara             # pid file, sockets, logs, kernel, initramfs, disk.img</code></pre>
+<p>If you switched to the <code>capybara</code> Docker context, restore the default context:</p>
+<pre><code class="language-sh">docker context use default
+docker context rm capybara</code></pre>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="index.html"><span>Previous</span><strong>Overview</strong></a><a class="pager-link next" href="usage.html"><span>Next</span><strong>Usage &amp; CLI</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#requirements">Requirements</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#release-tarball">Release tarball</a></li><li class="toc-l2"><a href="#from-source">From source</a></li><li class="toc-l2"><a href="#verify">Verify</a></li><li class="toc-l2"><a href="#gatekeeper">Gatekeeper</a></li><li class="toc-l2"><a href="#what-we-do-not-ship">What we do not ship</a></li><li class="toc-l3"><a href="#termux-and-android">Termux and Android</a></li><li class="toc-l2"><a href="#upgrading">Upgrading</a></li><li class="toc-l2"><a href="#uninstalling">Uninstalling</a></li><li class="toc-l2"><a href="#cutting-a-release">Cutting a release</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#requirements">Requirements</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#release-tarball">Release Tarball</a></li><li class="toc-l3"><a href="#automated-install-script">Automated install script</a></li><li class="toc-l3"><a href="#manual-installation">Manual installation</a></li><li class="toc-l2"><a href="#from-source">From Source</a></li><li class="toc-l2"><a href="#verify-installation">Verify Installation</a></li><li class="toc-l2"><a href="#gatekeeper-and-signing">Gatekeeper and Signing</a></li><li class="toc-l2"><a href="#unsupported-package-managers">Unsupported Package Managers</a></li><li class="toc-l2"><a href="#upgrading">Upgrading</a></li><li class="toc-l2"><a href="#uninstalling">Uninstalling</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

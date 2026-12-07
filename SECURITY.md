@@ -1,79 +1,67 @@
-# Security policy
+# Security Policy
 
-capybara runs a virtual machine and proxies a container engine's socket, so a
-bug can be more than a crash. Report it privately.
+Because capybara manages a virtual machine and proxies the Docker socket, please report security issues privately rather than in public issues or discussions.
 
-## Reporting
+## Reporting a Vulnerability
 
-Use GitHub's private reporting:
+Use GitHub's private security advisory flow:
 **[Report a vulnerability](https://github.com/NezhaCyber/capybara/security/advisories/new)**
 
-Do not open a public issue, and do not post a working exploit in a discussion.
+Please include:
 
-Include what you can of:
+- Impact summary (for example, unauthorized file access, guest escape, local socket abuse, or daemon crash)
+- Output of `capybara version`
+- macOS version and chip (`sw_vers -productVersion` and `uname -m`)
+- Reproduction steps or minimal proof of concept
+- Whether the issue occurs under `--no-vm` or with a running guest VM
 
-* what the bug lets an attacker do — read a file, escape the guest, reach a host
-  socket they should not, crash the daemon
-* the version from `capybara version`
-* macOS version and chip
-* steps, or a script, that reproduces it
-* whether the daemon was running with `--no-vm` or a real guest
+## Response Expectations
 
-## What to expect
+This is a small open-source project maintained on a best-effort basis:
 
-This is a small project with no security team and no SLA. Realistically:
-
-| | |
+| Stage | Typical timeline |
 | --- | --- |
-| acknowledgement | within a week, usually sooner |
-| assessment | whether it is a bug, how bad, and which version is affected |
-| fix | as fast as the bug deserves; a guest escape jumps the queue |
-| credit | in the advisory, unless you ask otherwise |
+| Acknowledgement | Within 7 days |
+| Assessment | Confirmation, severity evaluation, and affected versions |
+| Fix | Prioritized by severity (guest escape issues take top priority) |
+| Credit | Included in the advisory unless you request anonymity |
 
-If a fix is going to take longer than a month you will be told that early rather
-than left waiting.
+If a fix requires more than 30 days, we will communicate an updated timeline.
 
-## Supported versions
+## Supported Versions
 
 | Version | Supported |
 | --- | --- |
-| 0.1.x | yes |
-| older | no |
+| `0.2.x` (latest release) | Yes |
+| `< 0.2.0` | No |
 
-Until 1.0, only the latest release gets fixes.
+Prior to 1.0, security fixes apply only to the latest release series.
 
 ## Scope
 
-In scope:
+### In scope
 
-* the daemon and the control protocol (`src/daemon`)
-* the socket proxy, ring buffers and event loop (`src/net`)
-* the Virtualization configuration and the entitlement handling (`src/vmm`)
-* the guest init and relay (`guest/init.s`)
-* the install script, Homebrew formula and release artifacts
+- Host daemon and control protocol (`src/daemon`)
+- Socket proxy, ring buffers, and event loop (`src/net`)
+- Virtualization configuration and entitlements (`src/vmm`)
+- MCP server (`src/mcp`)
+- Guest PID 1 init and vsock relay (`guest/init.s`)
+- Install script, Homebrew formula, and release artifacts
 
-Out of scope:
+### Out of scope
 
-* vulnerabilities in macOS, Virtualization.framework, or the Linux kernel
-* vulnerabilities inside `dockerd`, `containerd` or `runc` — those belong
-  upstream, though tell us if capybara makes them reachable
-* missing hardening that requires an already-compromised host
-* anything that needs the machine's administrator password first
+- Vulnerabilities in macOS, `Virtualization.framework`, or the Linux kernel itself
+- Vulnerabilities inside `dockerd`, `containerd`, or `runc` (report upstream, though let us know if capybara exposes them unexpectedly)
+- Issues requiring an already-compromised host account or administrator password
 
-## Security model
+## Security Model
 
-Being explicit about what is and is not defended:
+- **Local socket permissions**: `control.sock` and `docker.sock` reside in `$HOME/.capybara` (mode `0700`). Any process running as your macOS user can access them.
+- **No network authentication**: The control protocol has no authentication or encryption and is intended strictly for local Unix socket use.
+- **Code signing**: Prebuilt binaries are ad-hoc signed with `com.apple.security.virtualization` and are not notarized.
+- **Guest isolation**: The guest VM should not be able to access host files outside the exported VirtioFS shares (`$HOME` and `~/.capybara`). Any bypass of that boundary is a reportable vulnerability.
+- **Custom guest images**: When users supply custom `--kernel` or `--initrd` files, bugs inside those images are outside scope, but host-side memory corruption or unintended host behavior triggered in capybara by malformed inputs is in scope.
 
-* The control socket and the Docker socket are files under `$HOME/.capybara`.
-  **Access control is filesystem permissions.** Any process running as your user
-  can drive the daemon.
-* The control protocol has no authentication and no encryption. It is a local
-  unix socket and is not designed to be exposed to a network.
-* The binary is ad-hoc signed with `com.apple.security.virtualization`. It is not
-  notarised, so a downloaded copy needs its quarantine attribute cleared.
-* The guest is assumed untrusted with respect to the host: it should not be able
-  to reach host files outside the exported share. A way around that is a
-  vulnerability and worth reporting.
-* The guest kernel and initramfs are supplied by the user. A bad kernel is not
-  a capybara vulnerability, but a capybara bug that lets a malformed kernel do
-  something unexpected on the host is.
+## 中文
+
+[SECURITY.zh-CN.md](SECURITY.zh-CN.md)

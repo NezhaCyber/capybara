@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Protocol — capybara</title>
-<meta name="description" content="Protocol · the Docker daemon, but in assembly">
+<meta name="description" content="Protocol · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="protocol.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/protocol.html">
 <script>
 (function () {
   try {
@@ -42,7 +43,7 @@
       <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/protocol.html" hreflang="zh-CN">中文</a></div>
       <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -57,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html" class="active" aria-current="page">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -93,16 +99,16 @@
   <main id="content">
     <div class="content-grid">
       <article class="prose">
-<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
+
 <h1 id="protocol">Protocol</h1>
-<p>Two sockets, one private and one public, plus the guest half of the wire.</p>
-<h2 id="control-socket">Control socket</h2>
-<p><code>$HOME/.capybara/control.sock</code>, <code>AF_UNIX</code>, <code>SOCK_STREAM</code>, mode from <code>umask</code>.</p>
-<p>One command per connection. The client connects, writes one newline-terminated line and reads until EOF. The daemon closes after replying, so EOF is the end of the reply — there is no length prefix and nothing to parse beyond lines.</p>
-<p>Commands are uppercase and at most 63 bytes. Anything longer is truncated and therefore matches no verb, which fails safe: no command is recognised by a prefix.</p>
-<div class="table-wrap"><table><thead><tr><th>Verb</th><th>Reply</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code> when the guest is running, <code>starting</code> while it boots, <code>failed</code> when it refused</td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, then the daemon exits</td></tr><tr><td>anything else</td><td><code>error unknown command</code></td></tr></tbody></table></div>
-<p>Example:</p>
-<pre><code>$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
+<p>capybara exposes two local Unix sockets on the host (<code>control.sock</code> and <code>docker.sock</code>) and communicates with the guest over <code>AF_VSOCK</code> and VirtioFS.</p>
+<h2 id="control-socket">Control Socket</h2>
+<p>Path: <code>$HOME/.capybara/control.sock</code> (<code>AF_UNIX</code>, <code>SOCK_STREAM</code>, permissions governed by <code>umask</code> inside the <code>0700</code> <code>~/.capybara</code> directory).</p>
+<p>Each connection carries a single command: the client writes one newline-terminated uppercase verb and reads until EOF. The daemon closes the connection after sending the response.</p>
+<p>Commands are capped at 63 bytes; longer inputs are truncated and rejected as unknown commands (prefix matching is not performed).</p>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>Response</th></tr></thead><tbody><tr><td><code>PING</code></td><td><code>pong</code></td></tr><tr><td><code>STATUS</code></td><td><code>state=</code>, <code>pid=</code>, <code>cpus=</code>, <code>mem=</code>, <code>active=</code>, <code>rx=</code>, <code>tx=</code></td></tr><tr><td><code>PS</code></td><td><code>name=</code>, <code>state=</code>, <code>cpus=</code>, <code>mem=</code></td></tr><tr><td><code>STAT</code></td><td><code>STATUS</code> fields plus <code>uptime_s=</code>, <code>rss_kb=</code>, <code>rss_peak_kb=</code>, <code>slots=</code>, <code>kernel=</code>, <code>initrd=</code></td></tr><tr><td><code>READY</code></td><td><code>ok</code> (running), <code>starting</code> (booting), or <code>failed</code></td></tr><tr><td><code>STOP</code></td><td><code>ok</code>, followed by daemon shutdown</td></tr><tr><td>Any other input</td><td><code>error unknown command</code></td></tr></tbody></table></div>
+<h3 id="wire-format-example">Wire format example</h3>
+<pre><code class="language-text">$ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
 state=running
 pid=40231
 cpus=4
@@ -110,10 +116,10 @@ mem=4096
 active=1
 rx=118420
 tx=942113</code></pre>
-<p><code>state</code> is one of <code>idle</code>, <code>starting</code>, <code>running</code>, <code>stopping</code>, <code>stopped</code>, <code>failed</code>. With <code>--no-vm</code> the daemon stays at <code>idle</code> because no guest was attempted.</p>
-<p><code>rx</code> and <code>tx</code> are cumulative bytes across all connections since the daemon started, counted at delivery time (<code>tx</code> is what left the host toward the guest).</p>
-<p><code>STAT</code> is the report <code>capybara stat</code> prints. <code>rss_kb</code> and <code>rss_peak_kb</code> come from <code>task_info(TASK_BASIC_INFO_64)</code> and <code>getrusage</code> inside the daemon, so they are the daemon's own numbers and not a guess made from outside. The wire form is <code>key=value</code>, one per line; the CLI renders that as a table:</p>
-<pre><code>$ capybara stat
+<p><code>state</code> values: <code>idle</code> (used with <code>--no-vm</code>), <code>starting</code>, <code>running</code>, <code>stopping</code>, <code>stopped</code>, <code>failed</code>.</p>
+<p><code>rx</code> and <code>tx</code> are cumulative byte counts across all proxied connections since daemon start (<code>tx</code> is host-to-guest, <code>rx</code> is guest-to-host).</p>
+<p><code>STAT</code> collects <code>rss_kb</code> via <code>task_info(TASK_BASIC_INFO_64)</code> and <code>rss_peak_kb</code> via <code>getrusage</code> inside the daemon. On the wire, responses are <code>key=value</code> lines; <code>capybara stat</code> formats them as an aligned table:</p>
+<pre><code class="language-text">$ capybara stat
 capybara · stat
 ──────────────────────────────
 state         : running
@@ -129,37 +135,32 @@ rx            : 118420
 tx            : 942113
 kernel        : /Users/you/.capybara/vmlinuz
 initrd        : /Users/you/.capybara/initramfs.cpio.gz</code></pre>
-<p>There is deliberately no per-container section: the control plane reports the host daemon, and containers are the engine's business (<code>docker ps</code> over the data socket). A zero here would read as "no containers running" instead of "this socket does not answer that question".</p>
-<h3 id="client-behaviour">Client behaviour</h3>
-<p>The CLI treats "cannot connect" as "not running", not as an error to retry. <code>start</code> is the exception: after forking it polls the control socket every millisecond (1 s ceiling) so that "started" means "answering". It stops there — the guest is the daemon's problem. A <code>start</code> that finds a live pid but no answering socket reads <code>STATUS</code>: if the machine is <code>stopping</code>, it waits for the pid file to disappear (up to 3 s) instead of reporting a stale "already running".</p>
-<h3 id="daemon-behaviour">Daemon behaviour</h3>
-<p>The accepted socket is set non-blocking and the command is gathered with a budget of fifty one-millisecond rounds. A client that connects and says nothing therefore costs 50 ms and one slot, not the whole event loop. This is not theoretical: before that budget existed, a half-open control connection could stall the data plane, and the test suite caught it about one run in fifteen.</p>
-<h2 id="data-socket">Data socket</h2>
-<p><code>$HOME/.capybara/docker.sock</code> is a plain byte-stream proxy. There is no HTTP awareness and no framing of our own — Docker's protocol already frames itself, and anything that tries to parse it would be a liability.</p>
-<pre><code>DOCKER_HOST=unix://$HOME/.capybara/docker.sock</code></pre>
-<p>Each accepted client gets its own vsock connection, because Docker's stream multiplexing happens above the socket, not below it:</p>
-<pre><code>docker CLI -&gt; docker.sock -&gt; proxy slot -&gt; vsock 2375 -&gt; guest relay -&gt; /var/run/docker.sock</code></pre>
-<p>The proxy does not dial the guest until <code>&lt;dir&gt;/engine-ready</code> exists. The guest relay listens on 2375 in the first second of the boot, before dockerd exists; connecting there would succeed and be closed at once, which the client reads as EOF. While the marker is absent the slot stays <code>CONNECTING</code>, the request stays in ring a, and a retry is queued every 300 ms. After 300 retries (90 s) the client is closed rather than held forever.</p>
-<p><code>ECONNRESET</code> and <code>EPIPE</code> close the slot; both directions must reach EOF with both rings empty before the slot is released, so a truncated transfer is not reported as a clean close. A guest that hangs up before the engine is ready is treated as "not ready yet" and retried; one that hangs up after <code>engine-ready</code> is a real failure.</p>
-<h2 id="guest-side">Guest side</h2>
-<p>The guest init binds <code>AF_VSOCK</code> port 2375 on <code>VMADDR_CID_ANY</code> and, per accepted connection, connects to <code>/var/run/docker.sock</code> and copies bytes both ways.</p>
-<p>Kernel command line, set by <code>src/vmm/vz_vm.s</code>:</p>
-<pre><code>console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you</code></pre>
-<p>Two virtiofs shares are attached:</p>
-<div class="table-wrap"><table><thead><tr><th>Tag</th><th>Host path</th><th>Guest use</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>the engine-ready marker, <code>dockerd.log</code>, the rootfs the guest chroots into</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>mounted at the same absolute path, so compose bind mounts resolve on both sides</td></tr></tbody></table></div>
-<p><code>capyhome=</code> tells the guest which absolute path that second share belongs at. The guest touches <code>&lt;capyfs&gt;/engine-ready</code> once <code>docker version</code> answers inside the VM; that is the flag the host proxy waits for.</p>
-<p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
-<p>The initramfs must contain <code>/init</code> (the built <code>guest/init.o</code>), and the directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/mnt/host</code> — the init mounts onto them but does not create them, because doing so before the mounts exist is the sort of thing that works until it does not.</p>
-<h2 id="language">Language</h2>
-<p>The CLI answers in the device language (<code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, then the macOS locale, then English). Protocol keys are <strong>not</strong> translated: <code>state=</code>, <code>rss_kb=</code>, <code>pid=</code> and the rest stay English so a parser does not depend on the machine it happens to run against. Only what a person reads — help, errors, notes — follows the locale.</p>
-<h2 id="exit-codes">Exit codes</h2>
-<div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td>success</td></tr><tr><td>1</td><td>operation failed (no daemon, bad kernel, VM refused)</td></tr><tr><td>2</td><td>usage error</td></tr></tbody></table></div>
-<p><code>capybara status</code> outside a running daemon is a 1, not a 2: it is a legitimate question with a negative answer.</p>
-<h2 id="failure-surfaces">Failure surfaces</h2>
-<div class="table-wrap"><table><thead><tr><th>What</th><th>Where it shows up</th></tr></thead><tbody><tr><td>configuration rejected</td><td><code>status</code> reports <code>failed</code>, reason in <code>capybara.log</code></td></tr><tr><td>guest will not boot</td><td>completion block logs the <code>NSError</code>, state becomes <code>failed</code></td></tr><tr><td>guest engine never answers</td><td>docker clients wait 90 s, then get EOF; <code>status</code> stays <code>running</code>, the log has no <code>engine ready</code></td></tr><tr><td>vsock connect refused after the engine is ready</td><td>the client gets EOF, log records the reason</td></tr><tr><td>no kernel image</td><td><code>start</code> refuses before forking, stderr</td></tr></tbody></table></div>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="architecture.html"><span>Previous</span><strong>Architecture</strong></a><a class="pager-link next" href="mcp.html"><span>Next</span><strong>MCP server</strong></a></nav>
+<p>The control socket reports host daemon state only; container lists belong to <code>docker ps</code> over <code>docker.sock</code>.</p>
+<h3 id="client-and-daemon-timeouts">Client and daemon timeouts</h3>
+<ul><li><strong>CLI client</strong>: Treats connection refusal as "daemon not running". During <code>capybara start</code>, the parent polls <code>control.sock</code> every 1 ms for up to 1 s until the daemon responds. If a live PID file exists while <code>STATUS</code> reports <code>stopping</code>, <code>start</code> waits up to 3 s for the PID file to disappear before starting a new daemon.</li><li><strong>Daemon</strong>: Accepted control sockets are set non-blocking and read with a 50-round, 1 ms budget (50 ms maximum) so a silent or half-open control connection cannot stall the event loop.</li></ul>
+<h2 id="data-socket">Data Socket</h2>
+<p>Path: <code>$HOME/.capybara/docker.sock</code> (<code>DOCKER_HOST=unix://$HOME/.capybara/docker.sock</code>).</p>
+<p>The data socket is a raw byte-stream proxy with no HTTP parsing or custom framing. Each accepted client connection opens a dedicated <code>AF_VSOCK</code> stream to port <code>2375</code> in the guest:</p>
+<pre><code class="language-text">docker CLI -&gt; docker.sock -&gt; proxy slot -&gt; vsock:2375 -&gt; guest relay -&gt; /var/run/docker.sock</code></pre>
+<p>Connection lifecycle rules:</p>
+<ul><li>While <code>~/.capybara/engine-ready</code> is absent, accepted slots remain in <code>CONNECTING</code>, buffer incoming client bytes into ring A, and retry every 300 ms up to 300 times (90 s).</li><li>A guest hangup before <code>engine-ready</code> exists triggers a retry; a hangup or vsock connect failure after <code>engine-ready</code> exists closes the slot with EOF.</li><li><code>ECONNRESET</code> and <code>EPIPE</code> close the slot; clean slot release waits until both directions reach EOF and both 32 KiB rings drain.</li></ul>
+<h2 id="guest-wire-interface">Guest Wire Interface</h2>
+<p>Inside the VM, <code>guest/init.s</code> binds <code>AF_VSOCK</code> port <code>2375</code> on <code>VMADDR_CID_ANY</code>. For each accepted vsock connection, it forks a relay child that connects to <code>/var/run/docker.sock</code> and copies bytes in both directions.</p>
+<p>Kernel command line configured by <code>src/vmm/vz_vm.s</code>:</p>
+<pre><code class="language-text">console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you</code></pre>
+<p>Attached VirtioFS shares:</p>
+<div class="table-wrap"><table><thead><tr><th>Tag</th><th>Host Path</th><th>Guest Use</th></tr></thead><tbody><tr><td><code>capyfs</code></td><td><code>$HOME/.capybara</code></td><td>Holds <code>engine-ready</code>, <code>dockerd.log</code>, and host-guest coordination files.</td></tr><tr><td><code>home</code></td><td><code>$HOME</code></td><td>Mounted at the absolute path passed in <code>capyhome=</code>, preserving host bind-mount paths.</td></tr></tbody></table></div>
+<p>The initramfs must include <code>/init</code> (linked from <code>guest/init.s</code>) and pre-created mountpoint directories <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, and <code>/mnt/host</code> (plus <code>/mods</code> for kernel modules).</p>
+<h2 id="locale-contract">Locale Contract</h2>
+<p>Human-readable CLI output (help text, status notices, errors) follows <code>LC_ALL</code>, <code>LC_MESSAGES</code>, <code>LANG</code>, macOS locale, and finally English. Control protocol keys (<code>state</code>, <code>pid</code>, <code>rss_kb</code>, etc.) and wire responses are always English.</p>
+<h2 id="exit-codes">Exit Codes</h2>
+<div class="table-wrap"><table><thead><tr><th>Code</th><th>Meaning</th></tr></thead><tbody><tr><td><code>0</code></td><td>Success</td></tr><tr><td><code>1</code></td><td>Operational failure (daemon not running, invalid kernel, VM rejected)</td></tr><tr><td><code>2</code></td><td>Usage or argument error</td></tr></tbody></table></div>
+<p><code>capybara status</code> returns exit code <code>1</code> when no daemon is running.</p>
+<h2 id="failure-conditions">Failure Conditions</h2>
+<div class="table-wrap"><table><thead><tr><th>Condition</th><th>Observable behavior</th></tr></thead><tbody><tr><td>Invalid VM configuration</td><td><code>status</code> reports <code>failed</code>; details written to <code>capybara.log</code></td></tr><tr><td>Guest fails to boot</td><td>Completion block logs <code>NSError</code>; state transitions to <code>failed</code></td></tr><tr><td>Guest <code>dockerd</code> never becomes ready</td><td>Docker clients wait 90 s then receive EOF; <code>status</code> stays <code>running</code>; <code>capybara.log</code> has no <code>engine ready</code> line</td></tr><tr><td>Vsock connection refused after <code>engine-ready</code></td><td>Docker client receives EOF; error logged to <code>capybara.log</code></td></tr><tr><td>Missing or invalid kernel file</td><td><code>capybara start</code> exits <code>1</code> before forking and prints error to stderr</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="architecture.html"><span>Previous</span><strong>Architecture</strong></a><a class="pager-link next" href="mcp.html"><span>Next</span><strong>MCP Server</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#control-socket">Control socket</a></li><li class="toc-l3"><a href="#client-behaviour">Client behaviour</a></li><li class="toc-l3"><a href="#daemon-behaviour">Daemon behaviour</a></li><li class="toc-l2"><a href="#data-socket">Data socket</a></li><li class="toc-l2"><a href="#guest-side">Guest side</a></li><li class="toc-l2"><a href="#language">Language</a></li><li class="toc-l2"><a href="#exit-codes">Exit codes</a></li><li class="toc-l2"><a href="#failure-surfaces">Failure surfaces</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#control-socket">Control Socket</a></li><li class="toc-l3"><a href="#wire-format-example">Wire format example</a></li><li class="toc-l3"><a href="#client-and-daemon-timeouts">Client and daemon timeouts</a></li><li class="toc-l2"><a href="#data-socket">Data Socket</a></li><li class="toc-l2"><a href="#guest-wire-interface">Guest Wire Interface</a></li><li class="toc-l2"><a href="#locale-contract">Locale Contract</a></li><li class="toc-l2"><a href="#exit-codes">Exit Codes</a></li><li class="toc-l2"><a href="#failure-conditions">Failure Conditions</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

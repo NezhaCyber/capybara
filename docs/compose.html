@@ -6,11 +6,12 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>Running a project with a Dockerfile and docker-compose — capybara</title>
-<meta name="description" content="Dockerfile & compose · the Docker daemon, but in assembly">
+<title>Docker & Compose — capybara</title>
+<meta name="description" content="Docker & Compose · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="compose.html">
+<link rel="alternate" hreflang="zh-CN" href="zh/compose.html">
 <script>
 (function () {
   try {
@@ -42,7 +43,7 @@
       <span class="brand-version">v0.2.3</span>
     </a>
     <div class="topbar-actions">
-      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang missing" href="zh/index.html" hreflang="zh-CN" title="This page has no Chinese version yet; opening the Chinese index" aria-label="This page has no Chinese version yet; opening the Chinese index">中文</a></div>
+      <div class="lang-switch" role="group" aria-label="Language"><span class="lang active" aria-current="true">EN</span><a class="lang" href="zh/compose.html" hreflang="zh-CN">中文</a></div>
       <button class="icon-btn theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">
         <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -57,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html" class="active" aria-current="page">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html" class="active" aria-current="page">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -93,73 +99,43 @@
   <main id="content">
     <div class="content-grid">
       <article class="prose">
-<p class="notice"><span class="chip">EN</span>English only · 中文版尚未提供</p>
-<h1 id="running-a-project-with-a-dockerfile-and-docker-compose">Running a project with a Dockerfile and docker-compose</h1>
-<p>A project with a <code>Dockerfile</code> and a <code>docker-compose.yml</code> needs one thing from the host: a Docker endpoint that can build and run it. capybara is that endpoint. <code>capybara start</code> brings up a guest with dockerd in it and points the Docker context at <code>$HOME/.capybara/docker.sock</code>; <code>docker compose up -d</code> works from there.</p>
-<h2 id="the-normal-flow">The normal flow</h2>
-<pre><code>$ capybara start
-capybara · start
-──────────────────────────────
-✔ started, pid 34649
-✔ docker context: capybara
-· guest booting in the background; docker commands wait for the engine (first start provisions the disk)
-· log: /Users/you/.capybara/capybara.log
 
-$ cd ~/projects/my-service
-$ docker compose up -d
-[+] up 2/2
- ✔ Network my-service_default  Created
- ✔ Container my-service-app    Started</code></pre>
-<p>Two things are worth knowing about the order:</p>
-<ul><li><code>start</code> returns as soon as the daemon answers on its control socket, in roughly 100 ms. Booting the guest continues in the daemon.</li><li>the first <code>docker</code> command after <code>start</code> <strong>waits</strong> for the guest engine. The proxy holds the client while the guest boots and retries the vsock connection every 300 ms. On a warm disk the engine answers in about 15–20 s; a client that never sees an engine is given EOF after 90 s instead of hanging forever.</li></ul>
-<p>That wait is what the <a href="video/demo.gif">demo recording</a> shows. Start with the <a href="video/demo.mp4">full MP4</a> if you want the console tour.</p>
-<h2 id="first-run">First run</h2>
-<p><code>start</code> needs no arguments. On the first run it:</p>
-<ol><li>downloads <code>vmlinuz</code> and <code>initramfs.cpio.gz</code> from the current release into <code>~/.capybara</code> (about 110 MiB, once),</li><li>creates a 32 GiB sparse disk image, <code>~/.capybara/disk.img</code>,</li><li>boots the guest; <code>/etc/capybara-boot.sh</code> formats the disk on first use, mounts it at <code>/var/lib/docker</code>, and starts <code>dockerd</code>,</li><li>waits for <code>docker version</code> to answer inside the guest and touches <code>~/.capybara/engine-ready</code> — that file is what the host proxy waits for.</li></ol>
-<p>Later starts reuse all of it, so they skip the download and the provisioning.</p>
-<p>Pass <code>--kernel PATH</code> or <code>--initrd PATH</code> to boot your own images instead, and <code>--cpus N</code> / <code>--memory MB</code> to size the guest (defaults: 4 vCPU, 4096 MiB).</p>
-<h2 id="how-a-request-gets-there">How a request gets there</h2>
-<pre><code>docker CLI ──► ~/.capybara/docker.sock ──► kqueue proxy ──► vsock 2375
-                                                              │
-                                              guest relay ────┘
-                                                    │
-                                                    ▼
-                                           /var/run/docker.sock</code></pre>
-<p>Each accepted client gets its own vsock connection, so Docker's stream multiplexing is preserved end to end. The proxy does not parse HTTP; it moves bytes through two fixed 32 KiB rings and accounts for them.</p>
-<p>The guest has its own NAT network device, so <code>docker pull</code> reaches a registry and the guest keeps its own Docker cache and layers on <code>/var/lib/docker</code> (the engine disk). On a 32 GiB disk that is the partition to watch.</p>
-<h2 id="ports-and-files">Ports and files</h2>
-<p>Published ports are bound <strong>inside the guest</strong>, on the guest's address. There is no host-side port forwarder, so <code>docker run -p 8080:80</code> is not on <code>127.0.0.1:8080</code>; the address is the one in the log:</p>
-<pre><code>[guest] INFO :: guest network 192.168.64.131/24</code></pre>
-<p>so from the host:</p>
-<pre><code>$ docker run -d -p 18080:80 nginx:alpine
-$ curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/
-200</code></pre>
-<p>The host <code>$HOME</code> is shared with the guest at the same absolute path, which is why bind mounts in a compose file resolve to paths that exist on both sides. <code>~/.capybara</code> is a second share, tag <code>capyfs</code>, and the guest mounts it at <code>/mnt/host</code>.</p>
-<h2 id="working-with-the-context">Working with the context</h2>
-<p><code>start</code> creates the <code>capybara</code> Docker context and selects it. That selection is cached in <code>~/.capybara/context-ok</code>: later starts skip the <code>docker</code> CLI unless <code>~/.docker/config.json</code> has changed since (which is what any <code>docker context use</code> does). <code>stop</code> leaves the context on <code>capybara</code>, like Colima does, so a <code>docker</code> command after a stop fails with a missing socket instead of silently going somewhere else. Hand it back with:</p>
-<pre><code>docker context use default</code></pre>
-<h2 id="when-it-does-not-work">When it does not work</h2>
-<p><code>capybara doctor</code> checks the chain from the CLI to the engine in one pass:</p>
-<pre><code>$ capybara doctor
-capybara · doctor
-──────────────────────────────
-✔ docker CLI
-✔ docker compose plugin
-✔ guest image
-✔ daemon
-✔ docker endpoint (docker version over the capybara socket)
-✔ docker context 'capybara'</code></pre>
-<p>If a docker command waits and then fails with EOF, the guest never reached its engine within 90 s. What to look at, in order:</p>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><code>capybara status</code></td><td><code>running</code> / <code>starting</code> / <code>failed</code>; <code>failed</code> means the VM refused</td></tr><tr><td><code>~/.capybara/capybara.log</code></td><td>host and guest logs; look for <code>engine ready</code>, <code>provisioning engine disk</code>, or a kernel panic</td></tr><tr><td><code>~/.capybara/dockerd.log</code></td><td>the tail of the guest's <code>/var/log/dockerd.log</code></td></tr><tr><td><code>~/.capybara/engine-ready</code></td><td>exists once <code>docker version</code> answered inside the guest</td></tr><tr><td><code>~/.capybara/disk.img</code></td><td>32 GiB sparse; first boot formats it as ext4</td></tr></tbody></table></div>
-<p><code>capybara stat</code> is the machine-readable version of the same picture: state, pid, uptime, RSS, connection slots, byte counters, kernel and initramfs paths.</p>
+<h1 id="docker-compose">Docker &amp; Compose</h1>
+<p>capybara provides a Docker daemon endpoint at <code>~/.capybara/docker.sock</code> backed by <code>dockerd</code> inside the Linux arm64 guest VM. Once started, standard <code>docker</code> and <code>docker compose</code> workflows work against that endpoint.</p>
+<h2 id="typical-workflow">Typical Workflow</h2>
+<pre><code class="language-sh">capybara start --cpus 4 --memory 8192
+cd ~/projects/my-service
+docker compose up -d --build
+docker compose logs -f</code></pre>
+<p><code>capybara start</code> returns as soon as the host control socket answers (~100 ms), selects the <code>capybara</code> Docker context, and continues booting the VM in the background.</p>
+<p>If you run a <code>docker</code> command immediately after <code>start</code>, the proxy accepts the connection and waits for the guest engine rather than failing with EOF. The proxy checks for <code>~/.capybara/engine-ready</code> and retries the vsock connection every 300 ms for up to 90 s (300 retries). On a warm disk, the guest engine typically becomes ready in 15–20 s.</p>
+<p>See the <a href="video/demo.gif">demo recording</a> or <a href="video/demo.mp4">full MP4</a> for an example startup and <code>docker compose up -d</code> run.</p>
+<h2 id="first-run-provisioning">First-Run Provisioning</h2>
+<p>On the first <code>capybara start</code> (without custom <code>--kernel</code> / <code>--initrd</code> paths), capybara performs the following steps automatically:</p>
+<ol><li>Downloads <code>vmlinuz</code> and <code>initramfs.cpio.gz</code> (~110 MiB total) from the matching release into <code>~/.capybara/</code>.</li><li>Creates a 32 GiB sparse disk image at <code>~/.capybara/disk.img</code>.</li><li>Boots the guest VM. Guest PID 1 (<code>guest/init.s</code>) loads the <code>vsock</code>, <code>virtio-net</code>, and <code>failover</code> kernel modules from <code>/mods</code>, mounts <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, and the <code>capyfs</code> share, then chroots into the Alpine rootfs and runs <code>/etc/capybara-boot.sh</code>.</li><li><code>/etc/capybara-boot.sh</code> obtains a DHCP lease over <code>VZNATNetworkDeviceAttachment</code>, formats <code>~/.capybara/disk.img</code> as ext4 on first boot, mounts it at <code>/var/lib/docker</code>, and starts <code>dockerd</code>.</li><li>Once <code>docker version</code> succeeds inside the guest, the boot script touches <code>~/.capybara/engine-ready</code>.</li></ol>
+<p>Subsequent starts reuse the downloaded guest image and formatted ext4 disk.</p>
+<h2 id="request-path-and-networking">Request Path and Networking</h2>
+<pre><code class="language-text">docker CLI -&gt; ~/.capybara/docker.sock -&gt; kqueue proxy -&gt; vsock:2375 -&gt; guest relay -&gt; /var/run/docker.sock</code></pre>
+<p>Each accepted Docker client connection opens its own <code>AF_VSOCK</code> stream to port <code>2375</code>, preserving Docker stream multiplexing end to end. The proxy moves raw bytes through two 32 KiB rings without parsing HTTP.</p>
+<p>Outbound networking uses <code>VZNATNetworkDeviceAttachment</code> with DHCP inside the guest, allowing <code>docker pull</code> and build-time package managers (<code>apk</code>, <code>apt</code>, etc.) to reach external registries and mirrors.</p>
+<h2 id="published-ports">Published Ports</h2>
+<p>Published container ports are bound on the guest's network interface. capybara does not currently include a host-side port forwarder, so <code>-p 8080:80</code> is reachable at the guest IP address rather than <code>127.0.0.1:8080</code>.</p>
+<p>Find the guest IP in <code>~/.capybara/capybara.log</code>:</p>
+<pre><code class="language-text">[guest] INFO :: guest network 192.168.64.131/24</code></pre>
+<p>Then connect to the guest address from macOS:</p>
+<pre><code class="language-sh">docker run -d -p 18080:80 nginx:alpine
+curl -s -o /dev/null -w '%{http_code}\n' http://192.168.64.131:18080/</code></pre>
+<h2 id="shared-directories-bind-mounts">Shared Directories (Bind Mounts)</h2>
+<p>Two VirtioFS shares are attached to the guest:</p>
+<div class="table-wrap"><table><thead><tr><th>Tag</th><th>Host Path</th><th>Guest Mountpoint</th><th>Purpose</th></tr></thead><tbody><tr><td><code>home</code></td><td><code>$HOME</code></td><td><code>$HOME</code> (same absolute path)</td><td>Allows relative and home-based bind mounts in Compose files to resolve identically on host and guest.</td></tr><tr><td><code>capyfs</code></td><td><code>~/.capybara</code></td><td><code>/mnt/host</code></td><td>Stores <code>engine-ready</code>, <code>dockerd.log</code>, and host-guest coordination files.</td></tr></tbody></table></div>
+<p>Bind mounts outside <code>$HOME</code> are not currently exposed to the guest.</p>
 <h2 id="limits">Limits</h2>
-<p>One VM and one daemon. No multiple instances, no <code>capybara ssh</code>, no Kubernetes, no Rosetta (the guest is arm64 only), and no per-project isolation — every compose project shares the same guest, the same engine and the same disk. There is no host-side port forwarder and no configurable mount list: the shares are <code>$HOME</code> and <code>~/.capybara</code>.</p>
-<p>The guest's own limits are the Docker defaults plus whatever <code>--memory</code> gives it; containers run inside that.</p>
+<ul><li><strong>Single instance</strong>: One daemon, one VM, one <code>dockerd</code>, and one 32 GiB disk image shared across all projects.</li><li><strong>No host port forwarder</strong>: Published ports must be accessed via the guest IP address.</li><li><strong>ARM64 only</strong>: No Rosetta or x86_64 emulation inside the guest.</li><li><strong>Fixed mounts</strong>: Only <code>$HOME</code> and <code>~/.capybara</code> are shared via VirtioFS; custom mount lists are not configurable.</li><li><strong>Docker only</strong>: No Kubernetes (<code>kubectl</code>), <code>nerdctl</code>, <code>incus</code>, or <code>capybara ssh</code>.</li></ul>
 <h2 id="related">Related</h2>
-<ul><li><a href="compatibility.html">Compatibility</a> — what has actually been run</li><li><a href="comparison.html">Compared to Colima</a> — including the rows capybara does not have</li><li><a href="protocol.html">Protocol</a> — the control socket and the data socket wire format</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="platforms.html"><span>Previous</span><strong>Platforms</strong></a><a class="pager-link next" href="comparison.html"><span>Next</span><strong>Compared to Colima</strong></a></nav>
+<ul><li><a href="usage.html">Usage &amp; CLI</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="compatibility.html">Compatibility</a></li><li><a href="comparison.html">Comparison with Colima</a></li></ul>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="usage.html"><span>Previous</span><strong>Usage &amp; CLI</strong></a><a class="pager-link next" href="troubleshooting.html"><span>Next</span><strong>Troubleshooting</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#the-normal-flow">The normal flow</a></li><li class="toc-l2"><a href="#first-run">First run</a></li><li class="toc-l2"><a href="#how-a-request-gets-there">How a request gets there</a></li><li class="toc-l2"><a href="#ports-and-files">Ports and files</a></li><li class="toc-l2"><a href="#working-with-the-context">Working with the context</a></li><li class="toc-l2"><a href="#when-it-does-not-work">When it does not work</a></li><li class="toc-l2"><a href="#limits">Limits</a></li><li class="toc-l2"><a href="#related">Related</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#typical-workflow">Typical Workflow</a></li><li class="toc-l2"><a href="#first-run-provisioning">First-Run Provisioning</a></li><li class="toc-l2"><a href="#request-path-and-networking">Request Path and Networking</a></li><li class="toc-l2"><a href="#published-ports">Published Ports</a></li><li class="toc-l2"><a href="#shared-directories-bind-mounts">Shared Directories (Bind Mounts)</a></li><li class="toc-l2"><a href="#limits">Limits</a></li><li class="toc-l2"><a href="#related">Related</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

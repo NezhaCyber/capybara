@@ -1,189 +1,141 @@
 # Architecture
 
-Capybara is one host process plus one guest process. Everything below is about
-how those two are wired.
+capybara consists of one host daemon process (`capybara`) on macOS and one guest PID 1 process (`guest/init.s`) inside the Linux arm64 VM.
 
-## Process model
+## Source Layout
 
+```text
+src/cli/        verb dispatch, argv parsing, control socket client, doctor, image fetcher
+src/daemon/     fork/exec daemonization, pid file, signals, event loop, control protocol
+src/vmm/        Objective-C runtime glue, VZVirtualMachineConfiguration, static blocks
+src/net/        kqueue wrappers, ring buffers, connection table, data proxy, selftest/bench
+src/sys/        memory/string routines, logging, paths, variadic libc wrappers, i18n
+src/common/     struct offsets, constants, platform backend interface
+src/mcp/        standalone capybara-mcp JSON-RPC stdio server
+guest/init.s    Linux arm64 PID 1 (module loading, mounts, chroot, vsock relay)
 ```
+
+## Process Model
+
+```text
 capybara start
    |
    +-- fork() ------------------------------+
    |                                        |
    v (parent)                               v (child)
- poll the control socket in             setsid(), stdin /dev/null,
- 1 ms steps (1 s ceiling), print        stdout+stderr -> capybara.log,
- the pid, select the docker             exec itself as __daemon, write
- context, exit 0                       the pid file, run the loop
+ poll control.sock in 1 ms steps        setsid(), stdin -> /dev/null,
+ (1 s timeout), print pid, select       stdout/stderr -> capybara.log,
+ docker context, exit 0                 exec self as __daemon, write
+                                        pid file, enter event loop
 ```
 
-`start` returns when the **control socket** answers, which is roughly 100 ms,
-not when the guest is ready. Everything after that — the boot, the engine, the
-disk — belongs to the daemon, and the docker clients that arrive in the
-meantime wait for it (see "Connection state machine" below).
+`capybara start` returns as soon as the control socket answers (~100 ms). Guest boot, disk provisioning, and `dockerd` startup continue asynchronously in the daemon.
 
-`capybara start` forks and then **execs itself as `__daemon`**. The exec is not
-decoration: a forked child inherits a mach task and a Foundation runtime that
-Virtualization.framework refuses to start in, and it fails with a bare
-`VZErrorDomain Code=1`. Only a process that never forked can own a VM.
+The forked child calls `exec` on itself with the internal verb `__daemon` rather than launching the VM directly after `fork()`. `Virtualization.framework` rejects VM startup in a forked process that has inherited a Mach task and Foundation runtime state (failing with `VZErrorDomain Code=1`). Passing `--kernel`, `--initrd`, `--cpus`, `--memory`, and `--no-vm` in `argv` allows the exec'd daemon to reuse the standard CLI argument parser.
 
-The configuration travels to the exec'd process as argv (`--kernel`, `--initrd`,
-`--cpus`, `--memory`, `--no-vm`), so the daemon re-parses it through the same
-code path the user's command used.
+On the CLI side, `start` caches Docker context selection in `~/.capybara/context-ok` and only invokes `docker context use` again if `~/.docker/config.json` has a newer mtime.
 
-Inside the daemon there is exactly one thread of ours. The kqueue loop owns it.
-Virtualization.framework gets its own serial dispatch queue
-(`dispatch_queue_create("dev.capybara.vm", NULL)`) and runs completion blocks
-on libdispatch's worker threads. No pthreads are created by Capybara.
+## Threading and Synchronization
 
-The CLI side of `start` is also worth one line: it caches the docker context
-selection in `~/.capybara/context-ok` and only reruns `docker context use` when
-`~/.docker/config.json` is newer, so a warm start does not pay for two docker
-CLI launches.
+capybara runs a single application thread dedicated to the `kqueue` event loop and creates no pthreads. `Virtualization.framework` receives a dedicated serial dispatch queue (`dispatch_queue_create("dev.capybara.vm", NULL)`), and its completion blocks execute on libdispatch worker threads.
 
-The consequence worth stating plainly: **the connection table is only mutated
-on the kqueue thread.** The VM completion block never touches it beyond storing
-a file descriptor and a state word, then ringing the doorbell.
+The connection table is mutated exclusively on the `kqueue` thread. When a `connectToPort:` completion block finishes on the VM queue, it stores the resulting file descriptor and state word for its slot and triggers an `EVFILT_USER` event (`NOTE_TRIGGER`) on ident `1` (registered once via `capy_kq_arm_user`).
 
-```
+```text
 VZ dispatch queue            kqueue thread
 -----------------            -------------
-connect completes  ------->  EVFILT_USER on ident 1
-store fd, state    wake      scan slots, promote CONNECTING -> ACTIVE,
-                             arm EVFILT_READ on the guest fd
+connect completes  ------->  EVFILT_USER (ident 1)
+store fd & state    wake     scan slots, promote CONNECTING -> ACTIVE,
+                             arm EVFILT_READ on guest fd
 ```
 
-The doorbell is a kqueue user event, registered once by
-`capy_kq_arm_user`. `kevent` with `EVFILT_USER` / `NOTE_TRIGGER` is safe from
-any thread and is the only cross-thread call in the data path.
+Because `kevent` with `EVFILT_USER` / `NOTE_TRIGGER` is thread-safe, no locks are needed in the proxy data path.
 
-## Startup order
+## Startup Sequence
 
-The order matters, and it is not the obvious one:
+Before spawning the daemon, the CLI removes any previous `~/.capybara/engine-ready` file so incoming Docker clients cannot mistake a stale marker for a running engine.
 
-1. `signals_install` — SIGPIPE ignored, SIGTERM and SIGHUP set `_capy_stop`.
-2. `listen_unix(control.sock)` — the control plane must answer before anything
-   slow happens, because the CLI is waiting on it.
-3. `listen_unix(docker.sock)` — the proxy also accepts before the guest exists.
-4. `kqueue` + `proxy_init` — registers both listeners and the user event.
-5. `vz_start` — builds the configuration and starts the guest; returns
-   immediately, the outcome arrives on the VM queue.
+Inside `__daemon`, initialization proceeds in this order:
 
-A Docker client that connects during boot is accepted, its first request is
-buffered into ring a, and it is served the moment the guest channel appears.
-Nothing is refused because the VM is not ready yet.
+1. `signals_install`: ignore `SIGPIPE`; handle `SIGTERM` and `SIGHUP` by setting `_capy_stop`.
+2. `listen_unix(control.sock)`: bind the control socket first so the parent CLI's readiness poll completes quickly.
+3. `listen_unix(docker.sock)`: bind the Docker data socket before starting the guest.
+4. `kqueue` + `proxy_init`: register both listening sockets and the `EVFILT_USER` wakeup event.
+5. `vz_start`: build `VZVirtualMachineConfiguration` and start the VM asynchronously; completion arrives on the VM dispatch queue.
 
-One detail decides whether that works: the proxy does **not** dial the vsock
-port until the guest says its engine is up. The relay starts listening on 2375
-in the first second of the boot, long before dockerd exists; a connect there
-succeeds and is closed at once, which arrives in the docker client as EOF. So
-the slot stays `CONNECTING` and a retry is queued every 300 ms until
-`<dir>/engine-ready` exists — the guest touches it only after `docker version`
-has answered. A guest that never gets there is closed after 90 s rather than
-held forever.
+Because `docker.sock` accepts connections before the guest finishes booting, early `docker` requests are buffered in ring A while the slot remains in `CONNECTING`. The proxy does not dial `vsock:2375` until `~/.capybara/engine-ready` exists (touched by the guest after `docker version` succeeds). Until then, the slot retries every 300 ms for up to 300 attempts (90 s), avoiding premature EOFs from dialing the guest relay before `dockerd` is listening.
 
-The CLI removes the previous boot's `engine-ready` marker before the daemon is
-spawned, so no client can be served against a stale one.
+## Connection State Machine
 
-## Connection state machine
+The connection table holds 16 fixed slots of 48 bytes each:
 
-Slot struct, 48 bytes, 16 slots:
-
-| Offset | Field | Meaning |
+| Offset | Field | Description |
 | --- | --- | --- |
-| 0 | `client_fd` | accepted host socket, -1 when unused |
-| 4 | `vsock_fd` | guest channel, -1 until connected |
-| 8 | `state` | FREE / CONNECTING / ACTIVE / DEAD |
-| 12 | `flags` | EOF and backpressure bits |
-| 16 | `bytes_a` | client to guest, for `status` |
-| 24 | `bytes_b` | guest to client |
-| 32 | `gen` | generation, bumped on reuse |
-| 40 | `retries` | vsock dials while the engine boots, 300 max |
+| 0 | `client_fd` | Accepted host socket descriptor (`-1` when unused) |
+| 4 | `vsock_fd` | Guest vsock descriptor (`-1` until connected) |
+| 8 | `state` | `FREE`, `CONNECTING`, `ACTIVE`, or `DEAD` |
+| 12 | `flags` | EOF, backpressure, and in-flight dial flags |
+| 16 | `bytes_a` | Client-to-guest byte count |
+| 24 | `bytes_b` | Guest-to-client byte count |
+| 32 | `gen` | 16-bit generation counter, incremented on slot reuse |
+| 40 | `retries` | Engine-wait retry counter (max 300) |
 
-```
+```text
         accept                  vsock connect ok
 FREE ----------> CONNECTING -------------------> ACTIVE
                      |  \                          |
-        engine not   |   \ connect failed          | both EOF, both rings empty
-        ready: retry |    \ after engine-ready     v
-        (300 ms)     |     v                     FREE
+   engine not ready: |   \ connect failed          | both EOF and both rings empty
+   retry (300 ms)    |    \ after engine-ready     v
+                     |     v                     FREE
                      |    DEAD
-                     +---> back to CONNECTING, up to 300 times (90 s)
+                     +---> retry up to 300 times (90 s)
 ```
 
-`CONNECTING` is not a waiting room with no work: client reads are already armed
-and fill ring a. That is what lets a request sent during boot survive. A failed
-dial only ends the slot when the engine is ready — while the guest is booting
-it is the expected answer and the slot is retried.
+During `CONNECTING`, host client reads are already armed and buffered into ring A. A failed vsock dial transitions the slot to `DEAD` only after `engine-ready` is present; prior to that, it schedules another retry.
 
-## Data path
+## Data Path and Ring Buffers
 
-Two rings per connection, 32 KiB each, cut from one static 1 MiB `.bss` pool at
-startup. A ring is `{buf, cap, mask, head, tail}` with monotonic 32-bit indices
-and a power-of-two mask; readable is `tail - head`, and wraparound is free.
+Each connection slot has two 32 KiB ring buffers (ring A: client to guest, ring B: guest to client) carved at startup from a static 1 MiB `.bss` pool (`2 * 16 * 32 KiB`). Each ring stores `{buf, cap, mask, head, tail}` using monotonic 32-bit indices and a power-of-two mask, so readable bytes equal `tail - head`.
 
-The pump never copies into a temporary:
+The proxy reads and writes directly against the ring's contiguous spans without intermediate temporary buffers:
 
-```
-read(fd, ring_tail_span)      -> one syscall into the ring
-write(dst, ring_head_span)    -> one syscall out of the ring
-advance_tail / advance_head
+```text
+read(src, ring_tail_span)     -> advance tail
+write(dst, ring_head_span)    -> advance head
 ```
 
-`read` and `write` are applied directly at the ring's contiguous span, so a
-chunk costs two syscalls and no `memcpy` in the common case.
+- **Read events (level-triggered)**: When a ring becomes full, `EVFILT_READ` is disarmed on the source descriptor until space opens up, preventing busy-loop wakeups.
+- **Write events (edge-triggered)**: `EVFILT_WRITE` is registered with `EV_ADD | EV_CLEAR` only after a `write()` returns `EAGAIN`, and removed once the ring drains.
 
-**Read events are level triggered.** When a ring fills, the read side is
-disarmed rather than left armed. This is the difference between a stalled
-transfer and a busy loop: a level-triggered read event that cannot make
-progress is re-reported by every `kevent` call.
+## Event Tagging
 
-**Write events are edge triggered** (`EV_ADD | EV_CLEAR`) and are only armed
-after a write actually returned `EAGAIN`, then dropped as soon as the ring
-drains.
+Each `kevent` encodes routing metadata in its 64-bit `udata` field:
 
-## Event tagging
-
-Every kevent carries `udata`:
-
-```
+```text
  63      32 31      16 15        0
 +----------+-----------+-----------+
 |   kind   |    gen    |   slot    |
 +----------+-----------+-----------+
 ```
 
-Kinds are `CONTROL`, `DOCKER`, `USER`, `C_RX`, `V_RX`, `C_TX`, `V_TX`. A slot
-number alone is not enough: an event queued while a connection was alive can be
-delivered after that slot has been recycled, so the generation is compared on
-dispatch and stale events are dropped. This is the ABA problem that every
-connection-pooling proxy has to answer, answered with 16 bits.
+`kind` is one of `CONTROL`, `DOCKER`, `USER`, `C_RX`, `V_RX`, `C_TX`, or `V_TX`. On dispatch, the 16-bit `gen` field is compared against the slot's current generation; mismatched events queued before a slot was recycled are discarded.
 
-## Memory
+## Static Memory Layout
 
-Nothing is allocated after startup. The binary's resident set is the Mach-O
-image plus:
+After startup, capybara performs no `malloc` calls. The daemon's own static buffers in `.bss` are:
 
-* 1 MiB of ring pool
-* 1 KiB of connection table
-* 4 KiB event batch, 4 KiB control-reply and scratch buffers
+- 1 MiB ring buffer pool
+- 1 KiB connection table
+- 4 KiB `kevent` batch buffer, 4 KiB control-reply buffer, and scratch space
 
-`malloc` is never called; the only heap in the process belongs to Foundation and
-libobjc, which allocate when the VM configuration is built and never again.
+Foundation and `libobjc` allocate heap objects once while constructing the VM configuration.
 
-## Shutdown
+## Shutdown Sequence
 
-`STOP` on the control socket, SIGTERM or SIGHUP all set `_capy_stop`. The loop
-finishes the current event batch, then:
+A `STOP` control command, `SIGTERM`, or `SIGHUP` sets `_capy_stop`. After completing the current `kevent` batch, the daemon:
 
-1. unlink both sockets — a `status` that connects during the guest-exit wait
-   must get "not running" immediately, not a socket nobody is serving;
-2. `vz_stop` — if the machine is still `starting`, wait for it to settle first
-   (VZ raises "Invalid virtual machine state transition" otherwise), treat
-   `failed` as already stopped, then ask it to stop and wait up to two seconds
-   in 5 ms steps;
-3. remove the pid file — it is the signal a following `start` waits on.
+1. Unlinks `control.sock` and `docker.sock` so concurrent `capybara status` checks immediately report not running.
+2. Calls `vz_stop`: if the VM is still `starting`, waits for it to settle (avoiding `VZErrorDomain` invalid state transition errors); treats `failed` as already stopped; otherwise requests shutdown and polls in 5 ms steps for up to 2 s.
+3. Removes `capybara.pid`.
 
-Sockets and pid file are removed by the daemon rather than the CLI, so a
-`kill -9` followed by a restart is the only case that leaves stale files, and
-`listen_unix` unlinks before binding to handle exactly that.
+Because the daemon owns cleanup of sockets and the PID file, stale files only remain after `SIGKILL`. `listen_unix` unlinks any stale socket path before calling `bind()`.

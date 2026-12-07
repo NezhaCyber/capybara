@@ -1,32 +1,28 @@
 # Protocol
 
-Two sockets, one private and one public, plus the guest half of the wire.
+capybara exposes two local Unix sockets on the host (`control.sock` and `docker.sock`) and communicates with the guest over `AF_VSOCK` and VirtioFS.
 
-## Control socket
+## Control Socket
 
-`$HOME/.capybara/control.sock`, `AF_UNIX`, `SOCK_STREAM`, mode from `umask`.
+Path: `$HOME/.capybara/control.sock` (`AF_UNIX`, `SOCK_STREAM`, permissions governed by `umask` inside the `0700` `~/.capybara` directory).
 
-One command per connection. The client connects, writes one newline-terminated
-line and reads until EOF. The daemon closes after replying, so EOF is the end of
-the reply — there is no length prefix and nothing to parse beyond lines.
+Each connection carries a single command: the client writes one newline-terminated uppercase verb and reads until EOF. The daemon closes the connection after sending the response.
 
-Commands are uppercase and at most 63 bytes. Anything longer is truncated and
-therefore matches no verb, which fails safe: no command is recognised by a
-prefix.
+Commands are capped at 63 bytes; longer inputs are truncated and rejected as unknown commands (prefix matching is not performed).
 
-| Verb | Reply |
+| Command | Response |
 | --- | --- |
 | `PING` | `pong` |
 | `STATUS` | `state=`, `pid=`, `cpus=`, `mem=`, `active=`, `rx=`, `tx=` |
 | `PS` | `name=`, `state=`, `cpus=`, `mem=` |
-| `STAT` | `STATUS` plus `uptime_s=`, `rss_kb=`, `rss_peak_kb=`, `slots=`, `kernel=`, `initrd=` |
-| `READY` | `ok` when the guest is running, `starting` while it boots, `failed` when it refused |
-| `STOP` | `ok`, then the daemon exits |
-| anything else | `error unknown command` |
+| `STAT` | `STATUS` fields plus `uptime_s=`, `rss_kb=`, `rss_peak_kb=`, `slots=`, `kernel=`, `initrd=` |
+| `READY` | `ok` (running), `starting` (booting), or `failed` |
+| `STOP` | `ok`, followed by daemon shutdown |
+| Any other input | `error unknown command` |
 
-Example:
+### Wire format example
 
-```
+```text
 $ printf 'STATUS\n' | nc -U "$HOME/.capybara/control.sock"
 state=running
 pid=40231
@@ -37,19 +33,13 @@ rx=118420
 tx=942113
 ```
 
-`state` is one of `idle`, `starting`, `running`, `stopping`, `stopped`,
-`failed`. With `--no-vm` the daemon stays at `idle` because no guest was
-attempted.
+`state` values: `idle` (used with `--no-vm`), `starting`, `running`, `stopping`, `stopped`, `failed`.
 
-`rx` and `tx` are cumulative bytes across all connections since the daemon
-started, counted at delivery time (`tx` is what left the host toward the guest).
+`rx` and `tx` are cumulative byte counts across all proxied connections since daemon start (`tx` is host-to-guest, `rx` is guest-to-host).
 
-`STAT` is the report `capybara stat` prints. `rss_kb` and `rss_peak_kb` come
-from `task_info(TASK_BASIC_INFO_64)` and `getrusage` inside the daemon, so they
-are the daemon's own numbers and not a guess made from outside. The wire form is
-`key=value`, one per line; the CLI renders that as a table:
+`STAT` collects `rss_kb` via `task_info(TASK_BASIC_INFO_64)` and `rss_peak_kb` via `getrusage` inside the daemon. On the wire, responses are `key=value` lines; `capybara stat` formats them as an aligned table:
 
-```
+```text
 $ capybara stat
 capybara · stat
 ──────────────────────────────
@@ -68,116 +58,68 @@ kernel        : /Users/you/.capybara/vmlinuz
 initrd        : /Users/you/.capybara/initramfs.cpio.gz
 ```
 
-There is deliberately no per-container section: the control plane reports the
-host daemon, and containers are the engine's business (`docker ps` over the data
-socket). A zero here would read as "no containers running" instead of "this
-socket does not answer that question".
+The control socket reports host daemon state only; container lists belong to `docker ps` over `docker.sock`.
 
-### Client behaviour
+### Client and daemon timeouts
 
-The CLI treats "cannot connect" as "not running", not as an error to retry.
-`start` is the exception: after forking it polls the control socket every
-millisecond (1 s ceiling) so that "started" means "answering". It stops there —
-the guest is the daemon's problem. A `start` that finds a live pid but no
-answering socket reads `STATUS`: if the machine is `stopping`, it waits for the
-pid file to disappear (up to 3 s) instead of reporting a stale "already
-running".
+- **CLI client**: Treats connection refusal as "daemon not running". During `capybara start`, the parent polls `control.sock` every 1 ms for up to 1 s until the daemon responds. If a live PID file exists while `STATUS` reports `stopping`, `start` waits up to 3 s for the PID file to disappear before starting a new daemon.
+- **Daemon**: Accepted control sockets are set non-blocking and read with a 50-round, 1 ms budget (50 ms maximum) so a silent or half-open control connection cannot stall the event loop.
 
-### Daemon behaviour
+## Data Socket
 
-The accepted socket is set non-blocking and the command is gathered with a
-budget of fifty one-millisecond rounds. A client that connects and says nothing
-therefore costs 50 ms and one slot, not the whole event loop. This is not
-theoretical: before that budget existed, a half-open control connection could
-stall the data plane, and the test suite caught it about one run in fifteen.
+Path: `$HOME/.capybara/docker.sock` (`DOCKER_HOST=unix://$HOME/.capybara/docker.sock`).
 
-## Data socket
+The data socket is a raw byte-stream proxy with no HTTP parsing or custom framing. Each accepted client connection opens a dedicated `AF_VSOCK` stream to port `2375` in the guest:
 
-`$HOME/.capybara/docker.sock` is a plain byte-stream proxy. There is no HTTP
-awareness and no framing of our own — Docker's protocol already frames itself,
-and anything that tries to parse it would be a liability.
-
-```
-DOCKER_HOST=unix://$HOME/.capybara/docker.sock
+```text
+docker CLI -> docker.sock -> proxy slot -> vsock:2375 -> guest relay -> /var/run/docker.sock
 ```
 
-Each accepted client gets its own vsock connection, because Docker's stream
-multiplexing happens above the socket, not below it:
+Connection lifecycle rules:
 
-```
-docker CLI -> docker.sock -> proxy slot -> vsock 2375 -> guest relay -> /var/run/docker.sock
-```
+- While `~/.capybara/engine-ready` is absent, accepted slots remain in `CONNECTING`, buffer incoming client bytes into ring A, and retry every 300 ms up to 300 times (90 s).
+- A guest hangup before `engine-ready` exists triggers a retry; a hangup or vsock connect failure after `engine-ready` exists closes the slot with EOF.
+- `ECONNRESET` and `EPIPE` close the slot; clean slot release waits until both directions reach EOF and both 32 KiB rings drain.
 
-The proxy does not dial the guest until `<dir>/engine-ready` exists. The guest
-relay listens on 2375 in the first second of the boot, before dockerd exists;
-connecting there would succeed and be closed at once, which the client reads as
-EOF. While the marker is absent the slot stays `CONNECTING`, the request stays
-in ring a, and a retry is queued every 300 ms. After 300 retries (90 s) the
-client is closed rather than held forever.
+## Guest Wire Interface
 
-`ECONNRESET` and `EPIPE` close the slot; both directions must reach EOF with
-both rings empty before the slot is released, so a truncated transfer is not
-reported as a clean close. A guest that hangs up before the engine is ready is
-treated as "not ready yet" and retried; one that hangs up after `engine-ready`
-is a real failure.
+Inside the VM, `guest/init.s` binds `AF_VSOCK` port `2375` on `VMADDR_CID_ANY`. For each accepted vsock connection, it forks a relay child that connects to `/var/run/docker.sock` and copies bytes in both directions.
 
-## Guest side
+Kernel command line configured by `src/vmm/vz_vm.s`:
 
-The guest init binds `AF_VSOCK` port 2375 on `VMADDR_CID_ANY` and, per accepted
-connection, connects to `/var/run/docker.sock` and copies bytes both ways.
-
-Kernel command line, set by `src/vmm/vz_vm.s`:
-
-```
+```text
 console=hvc0 rootfstype=virtiofs root=capyfs rw init=/init quiet capyhome=/Users/you
 ```
 
-Two virtiofs shares are attached:
+Attached VirtioFS shares:
 
-| Tag | Host path | Guest use |
+| Tag | Host Path | Guest Use |
 | --- | --- | --- |
-| `capyfs` | `$HOME/.capybara` | the engine-ready marker, `dockerd.log`, the rootfs the guest chroots into |
-| `home` | `$HOME` | mounted at the same absolute path, so compose bind mounts resolve on both sides |
+| `capyfs` | `$HOME/.capybara` | Holds `engine-ready`, `dockerd.log`, and host-guest coordination files. |
+| `home` | `$HOME` | Mounted at the absolute path passed in `capyhome=`, preserving host bind-mount paths. |
 
-`capyhome=` tells the guest which absolute path that second share belongs at.
-The guest touches `<capyfs>/engine-ready` once `docker version` answers inside
-the VM; that is the flag the host proxy waits for.
+The initramfs must include `/init` (linked from `guest/init.s`) and pre-created mountpoint directories `/proc`, `/sys`, `/dev`, and `/mnt/host` (plus `/mods` for kernel modules).
 
-The initramfs must contain `/init` (the built `guest/init.o`), and the
-directories `/proc`, `/sys`, `/dev`, `/mnt/host` — the init mounts onto them but
-does not create them, because doing so before the mounts exist is the sort of
-thing that works until it does not.
+## Locale Contract
 
-The initramfs must contain `/init` (the built `guest/init.o`), and the
-directories `/proc`, `/sys`, `/dev`, `/mnt/host` — the init mounts onto them but
-does not create them, because doing so before the mounts exist is the sort of
-thing that works until it does not.
+Human-readable CLI output (help text, status notices, errors) follows `LC_ALL`, `LC_MESSAGES`, `LANG`, macOS locale, and finally English. Control protocol keys (`state`, `pid`, `rss_kb`, etc.) and wire responses are always English.
 
-## Language
-
-The CLI answers in the device language (`LC_ALL`, `LC_MESSAGES`, `LANG`, then the
-macOS locale, then English). Protocol keys are **not** translated: `state=`,
-`rss_kb=`, `pid=` and the rest stay English so a parser does not depend on the
-machine it happens to run against. Only what a person reads — help, errors,
-notes — follows the locale.
-
-## Exit codes
+## Exit Codes
 
 | Code | Meaning |
 | --- | --- |
-| 0 | success |
-| 1 | operation failed (no daemon, bad kernel, VM refused) |
-| 2 | usage error |
+| `0` | Success |
+| `1` | Operational failure (daemon not running, invalid kernel, VM rejected) |
+| `2` | Usage or argument error |
 
-`capybara status` outside a running daemon is a 1, not a 2: it is a legitimate
-question with a negative answer.
+`capybara status` returns exit code `1` when no daemon is running.
 
-## Failure surfaces
+## Failure Conditions
 
-| What | Where it shows up |
+| Condition | Observable behavior |
 | --- | --- |
-| configuration rejected | `status` reports `failed`, reason in `capybara.log` |
-| guest will not boot | completion block logs the `NSError`, state becomes `failed` |
-| guest engine never answers | docker clients wait 90 s, then get EOF; `status` stays `running`, the log has no `engine ready` |
-| vsock connect refused after the engine is ready | the client gets EOF, log records the reason |
-| no kernel image | `start` refuses before forking, stderr |
+| Invalid VM configuration | `status` reports `failed`; details written to `capybara.log` |
+| Guest fails to boot | Completion block logs `NSError`; state transitions to `failed` |
+| Guest `dockerd` never becomes ready | Docker clients wait 90 s then receive EOF; `status` stays `running`; `capybara.log` has no `engine ready` line |
+| Vsock connection refused after `engine-ready` | Docker client receives EOF; error logged to `capybara.log` |
+| Missing or invalid kernel file | `capybara start` exits `1` before forking and prints error to stderr |

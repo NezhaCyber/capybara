@@ -1,61 +1,32 @@
-# Why capybara exists
+# Motivation
 
-Docker on a Mac is a wrapper stack. This project replaces the wrapper, not the
-engine.
+Running Docker on macOS requires a Linux VM plus a host-side control stack (VM manager, socket forwarder, and CLI wrapper). capybara focuses specifically on minimizing that host-side layer while keeping a standard Linux container engine inside the guest.
 
-## What piles up
+## Host vs. Guest Overhead
 
-| What accumulates | Where it lives | Effect |
+Over long-running local development sessions (especially when sharing laptop RAM with local models or large builds), resource usage grows across both sides of the VM boundary:
+
+| Source | Location | Behavior |
 | --- | --- | --- |
-| image layers | guest disk + page cache | every build not reused adds layers the host VM then caches |
-| build cache | guest disk | unbounded by default; the usual reason a laptop VM feels heavy |
-| container logs | guest disk | json-file does not rotate on its own |
-| stopped containers | guest metadata | each keeps a shim and a writable layer until pruned |
-| the daemon's heap | host memory | a Go runtime that grew does not return memory quickly; RSS stays high |
-| the wrapper VM | host memory | fixed RAM that does not shrink when the workload does |
+| Image layers | Guest disk and page cache | Unused build layers accumulate on disk and consume guest page cache. |
+| Build cache | Guest disk | Unbounded by default until pruned. |
+| Container logs | Guest disk | Default `json-file` logs do not rotate automatically. |
+| Stopped containers | Guest metadata | Retain shims and writable layers until removed. |
+| Host daemon heap | Host memory | Managed runtimes (such as Go) hold onto peak heap memory and incur GC overhead. |
+| VM RAM allocation | Host memory | Guest memory stays reserved at the configured `--memory` ceiling. |
 
-None of this is a bug. Together it is a system whose baseline creeps upward
-while the workload stays the same size.
+## What capybara Changes
 
-## The tell
+capybara keeps `dockerd`, `containerd`, and `runc` unmodified inside an Alpine Linux guest, and replaces the host-side VM controller and socket proxy with a small AArch64 assembly binary:
 
-The standard fix for "it got slow" is "restart the VM". If that is the answer,
-the thing running your containers is too heavy.
+- **No managed runtime on the host**: Links directly against `libSystem`, `libobjc`, `Foundation`, and `Virtualization.framework` with no Go runtime or garbage collector.
+- **Static data-path memory**: Allocates a 1 MiB ring pool, 1 KiB connection table, and 4 KiB event batch statically in `.bss`. Active proxy transfers do not call `malloc`.
+- **Single-threaded event loop**: One `kqueue` thread owns the connection table. `Virtualization.framework` completion handlers run on a serial libdispatch queue and notify the loop via `EVFILT_USER`, avoiding mutexes on the data path.
+- **Fast control plane**: `capybara start` forks, execs the daemon, binds both Unix sockets, and returns in ~100 ms while the guest continues booting asynchronously.
 
-## What changed
+## What capybara Does Not Change
 
-* **No runtime.** No garbage collector in the host process, so no GC pause and
-  no heap that only grows.
-* **No allocation after startup.** 1 MiB ring pool, 1 KiB connection table,
-  4 KiB event batch. A chunk costs two syscalls and no copy.
-* **One thread, one loop.** The kqueue loop is the only thread that mutates the
-  connection table. The VM queue hands over a descriptor and rings an event; it
-  never takes a lock because it never touches shared state.
-* **Nothing to warm up.** No JIT, no interpreter, no lazy path before the first
-  request is fast.
-
-## What it does not fix
-
-* **Layer unpacking is still `dockerd`'s job**, in the guest, at guest disk
-  speed.
-* **The guest kernel is still a Linux kernel.** Boot is faster because the
-  device set is minimal, not because the kernel is special.
-* **VirtioFS is still a boundary.** Large trees cost what they cost.
-* **The numbers are the host's.** [Measurements](benchmarks.md) has the binary,
-  memory, startup and proxy figures from a named machine. Nothing there
-  benchmarks a layer unpack, a boot or a container start.
-
-## Shape
-
-The container engine stays in the guest, unmodified. Capybara replaces the host
-side: VM supervision, socket forwarding, control plane. `docker ps` behaves as
-expected and `docker run` still runs a real Linux container under a real `runc`.
-
-A smaller wrapper, not a new engine.
-
-## Who this is for
-
-* people running containers and models on the same laptop, who want the
-  container side to be forgettable
-* people who care what the daemon costs while doing nothing
-* people who think the interesting layer of this problem is the bottom one
+- **Image layer unpacking and container execution**: Still performed by `dockerd` and `runc` inside the guest at guest disk speed.
+- **Guest Linux boot**: Boot time depends on the minimal device set and Alpine initramfs, not a custom kernel.
+- **VirtioFS throughput**: File sharing across `$HOME` has standard VirtioFS boundary overhead on large directory trees.
+- **Benchmark scope**: Figures in [Benchmarks](benchmarks.md) measure host binary size, idle host RSS, daemon startup, and proxy ring throughput. They do not benchmark `docker pull`, layer unpacking, or container builds.

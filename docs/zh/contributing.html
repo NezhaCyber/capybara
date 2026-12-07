@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>贡献指南 — capybara</title>
-<meta name="description" content="贡献 · 用汇编写成的 Docker 守护进程">
+<meta name="description" content="贡献指南 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../contributing.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="文档">
         <div class="nav-group">
-        <span class="nav-title">开始</span>
+        <span class="nav-title">开始使用</span>
         <a href="index.html">概览</a>
-        <a href="why.html">为什么</a>
         <a href="install.html">安装</a>
-        <a href="platforms.html">平台</a>
-        <a href="../compose.html">Dockerfile 与 compose<span class="en" aria-hidden="true">EN</span></a>
-        <a href="../comparison.html">与 Colima 对比<span class="en" aria-hidden="true">EN</span></a>
-        <a href="compatibility.html">兼容性</a>
+        <a href="usage.html">使用与命令行</a>
+        <a href="compose.html">Docker 与 Compose</a>
+        <a href="troubleshooting.html">故障排查</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">参考</span>
+        <span class="nav-title">背景与对比</span>
+        <a href="why.html">设计动机</a>
+        <a href="platforms.html">平台支持与远程访问</a>
+        <a href="compatibility.html">兼容性</a>
+        <a href="comparison.html">与 Colima 对比</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">技术参考</span>
         <a href="architecture.html">架构</a>
-        <a href="../protocol.html">协议<span class="en" aria-hidden="true">EN</span></a>
+        <a href="protocol.html">协议</a>
         <a href="mcp.html">MCP 服务器</a>
-        <a href="../building.html">构建<span class="en" aria-hidden="true">EN</span></a>
-        <a href="benchmarks.html">实测数据</a>
+        <a href="building.html">构建与发布</a>
         <a href="testing.html">测试</a>
-        <a href="../abi-notes.html">ABI 备注<span class="en" aria-hidden="true">EN</span></a>
+        <a href="benchmarks.html">性能数据</a>
+        <a href="abi-notes.html">ARM64 ABI 笔记</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">项目</span>
-        <a href="contributing.html" class="active" aria-current="page">贡献</a>
-        <a href="code-of-conduct.html">行为准则</a>
-        <a href="security.html">安全</a>
+        <a href="contributing.html" class="active" aria-current="page">贡献指南</a>
         <a href="support.html">支持</a>
+        <a href="security.html">安全策略</a>
+        <a href="code-of-conduct.html">行为准则</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,74 +101,58 @@
       <article class="prose">
 
 <h1 id="贡献指南">贡献指南</h1>
-<p>capybara 把汇编、虚拟机监控器和套接字代理放在同一个仓库里。这里的要求不是“写得巧”， 而是“别人十分钟能看懂”。</p>
+<p>欢迎参与贡献。请保持改动聚焦、清晰，并附带相应测试。</p>
 <h2 id="动手之前">动手之前</h2>
-<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>Bug</td><td>用 bug 模板开 issue</td></tr><tr><td>安全漏洞</td><td>先看 <a href="security.html">SECURITY.zh-CN.md</a>，绝不要开公开 issue</td></tr><tr><td>新功能</td><td>先开 issue 讨论，答案可能是“不做”</td></tr><tr><td>文档错字</td><td>直接发 pull request</td></tr></tbody></table></div>
-<p>比错字更大的改动，请先开 issue 说明你打算怎么做。为一段话争论，比为一条分支争论便宜。</p>
-<h2 id="先让它跑起来">先让它跑起来</h2>
-<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara
+<div class="table-wrap"><table><thead><tr><th>类型</th><th>入口</th></tr></thead><tbody><tr><td>Bug 报告</td><td>使用 bug 模板提交 issue</td></tr><tr><td>安全漏洞</td><td>请通过 <a href="security.html">SECURITY.zh-CN.md</a> 私下报告，不要开公开 issue</td></tr><tr><td>功能建议</td><td>编码前先开 issue 讨论范围</td></tr><tr><td>文档勘误</td><td>直接提交 pull request</td></tr></tbody></table></div>
+<h2 id="本地开发构建">本地开发构建</h2>
+<p>环境要求：Apple Silicon Mac（macOS 13 及以上）与 Xcode 命令行工具。</p>
+<pre><code class="language-sh">git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
-make            # build/capybara，未签名
-make sign       # 用虚拟化授权做临时签名
-make test       # 36 项单元检查，然后 42 项集成检查</code></pre>
-<p>环境要求只有两样：Apple Silicon 上的 macOS，以及 Xcode 命令行工具。没有别的了 —— 不 需要包管理器，不需要 Swift，也不需要 Rust。</p>
-<p>只跑 <code>make</code>，得到的二进制能构造出虚拟机配置，然后被框架拒绝，因为少了授权。 <code>make sign</code> 是开发循环的一部分，不是发版步骤。</p>
-<p>其他目标：</p>
-<pre><code class="language-sh">make site        # 从 markdown 重新生成 docs/*.html
-make site-check  # 提交的 HTML 过期时失败
-make shots       # 重新生成 docs/images 里的终端图片
-make dist        # 发布用的压缩包
-make guest-obj   # 把 guest/init.s 汇编成 ELF arm64</code></pre>
-<h2 id="代码在哪">代码在哪</h2>
-<pre><code>src/cli/       命令分发、参数、控制客户端
-src/daemon/    fork/setsid、pid 文件、信号、事件循环、控制协议
-src/vmm/       objc 胶水、VZ 配置、block 字面量
-src/net/       kqueue、环形缓冲区、连接表、数据泵
-src/sys/       mem/str、日志、路径、可变参数 libc 封装
-src/common/    结构体偏移、常量、后端接口
+make            # 构建 build/capybara 与 build/capybara-mcp
+make sign       # 为 build/capybara 附加虚拟化授权 ad-hoc 签名
+make test       # 运行 36 项单元测试与 48 项集成测试
+make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 测试</code></pre>
+<p>由于 <code>Virtualization.framework</code> 需要 <code>com.apple.security.virtualization</code> 授权，每次重新编译后都需要重新执行 <code>make sign</code>。</p>
+<p>其他常用目标：</p>
+<pre><code class="language-sh">make site        # 从 Markdown 重新生成 docs/*.html 与 docs/zh/*.html
+make site-check  # 校验已提交 HTML 与 Markdown 是否同步
+make shots       # 重新生成 docs/ 下的终端文本捕获与图片
+make dist        # 构建发布压缩包与 SHA256SUMS
+make guest-obj   # 将 guest/init.s 汇编为 ELF arm64 目标文件</code></pre>
+<h2 id="目录结构">目录结构</h2>
+<pre><code class="language-text">src/cli/       命令分发、参数解析、控制客户端、doctor、镜像下载
+src/daemon/    fork/exec 守护进程化、pid 文件、信号、事件循环、控制协议
+src/vmm/       Objective-C 运行时封装、VZ 配置、静态 block
+src/net/       kqueue 封装、环形缓冲区、连接表、代理、自检与压测
+src/sys/       内存/字符串基础函数、日志、路径、可变参数 libc 封装、多语言
+src/common/    结构体偏移、常量与后端接口
+src/mcp/       capybara-mcp stdio 服务器
 guest/init.s   Linux arm64 PID 1
-tests/         unit.c 与 run.sh
-tools/         站点生成器、录制、图片渲染</code></pre>
+tests/         unit.c、run.sh、mcp.sh
+tools/         站点生成器、录制脚本、终端图片渲染、mkinitramfs</code></pre>
 <h2 id="汇编约定">汇编约定</h2>
-<p>下面这些不是风格偏好，而是这棵树能跑起来的原因。</p>
-<ul><li><strong>用了就保存。</strong> <code>x19</code>–<code>x28</code>、<code>d8</code>–<code>d15</code> 跨调用有效，<code>x0</code>–<code>x18</code> 不保证。哪个函数把 值放在 <code>x21</code> 里跨过 <code>bl</code>，它就得保存 <code>x21</code>，哪怕这个函数只有十几条指令。</li><li><strong>每次 <code>bl</code> 时 <code>sp</code> 保持 16 字节对齐。</strong></li><li><strong>文件内的局部标号要唯一。</strong> <code>.Lfoo</code> 跨文件冲突时不会报错。</li><li><strong>取地址用 <code>adrp</code>/<code>add</code> 配 <code>@PAGE</code>/<code>@PAGEOFF</code>。</strong> 引用其他动态库里的<strong>数据</strong>要用 <code>@GOTPAGE</code>，见 <code>src/vmm/objc.s</code>。</li><li><strong>可变参数调用把多余参数放在栈上。</strong> <code>fcntl</code>、<code>open</code> 之类都走 <code>src/sys/libc.s</code>。 新增之前先看 <a href="../abi-notes.html">docs/abi-notes.md</a>。</li></ul>
-<p>关于注释：</p>
-<ul><li>函数上方写一小段，说清它承诺什么，而不是它怎么实现</li><li>不要横幅注释、不要分隔线、不要 <code>// ----</code></li><li>不要写只复述下一行指令的注释</li><li>看起来很可疑、其实是对的代码，才是最该写注释的地方</li></ul>
+<ul><li><strong>寄存器保存</strong>：<code>x19</code>–<code>x28</code> 与 <code>d8</code>–<code>d15</code> 为被调用者保存寄存器，<code>x0</code>–<code>x18</code> 为调用者保存寄存器；跨 <code>bl</code> 使用的寄存器必须先保存再恢复。</li><li><strong>栈对齐</strong>：每次调用 <code>bl</code> 时 <code>sp</code> 必须保持 16 字节对齐。</li><li><strong>局部标号</strong>：文件内局部标号保持唯一，避免冲突。</li><li><strong>地址加载</strong>：本镜像内符号使用 <code>adrp</code>/<code>add</code> 配合 <code>@PAGE</code>/<code>@PAGEOFF</code>；引用外部动态库的数据符号使用 <code>@GOTPAGE</code>/<code>@GOTPAGEOFF</code>（参见 <code>src/vmm/objc.s</code>）。</li><li><strong>可变参数调用</strong>：Darwin arm64 上可变参数通过栈传递，<code>fcntl</code>、<code>open</code> 等调用统一经过 <code>src/sys/libc.s</code>，新增前请查阅 <a href="abi-notes.html">docs/abi-notes.zh-CN.md</a>。</li><li><strong>注释规范</strong>：在函数上方简述签名与行为约定，避免装饰性分隔线和复述指令的注释，重点说明不直观的 ABI 约束或不变量。</li></ul>
 <pre><code class="language-asm">// int capy_fill(int idx /w0/, int dir /w1/)
 // Read from the source fd into the ring until short, EAGAIN or ring full.
 _capy_fill:</code></pre>
-<p>不要这样写：</p>
-<pre><code class="language-asm">// ==================== FILL ====================
-// This function fills the ring buffer.
-// r0 = index
-// r1 = direction
-_capy_fill:</code></pre>
-<h2 id="测试">测试</h2>
-<p>只改行为的话，至少要配一样测试：</p>
-<ul><li>纯函数：在 <code>tests/unit.c</code> 里加一项检查，链接真实目标文件，不要用 C 重写一遍</li><li>二进制行为：在 <code>tests/run.sh</code> 里加一项检查</li><li>代理数据路径：在 <code>capybara selftest</code> 里加一个用例</li></ul>
-<p>推之前先跑 <code>make test</code>。只加行为、不加测试的 pull request 会被要求补上。</p>
-<h2 id="文档">文档</h2>
-<p>markdown 是源文件，<code>docs/</code> 下的 HTML 是生成的。</p>
-<pre><code class="language-sh">make site        # 改完任何 .md 之后
-make site-check  # CI 跑的就是这个</code></pre>
-<p>每个页面都有英文和中文两版（中文在 <code>docs/zh/</code>）。改了面向用户的页面，请两版一起改； 如果你只改了英文，就在 pull request 里说明中文版需要跟进。</p>
-<h2 id="提交信息">提交信息</h2>
-<p>一个提交只做一件事，信息要写清楚改了什么、为什么改：</p>
-<pre><code>net: disarm the read event when the ring is full
-
-A full ring left the read side armed, so kevent returned the same event
-forever and the loop spun. The read event is now dropped when the ring
-cannot take more and re-armed after the flush drains it.</code></pre>
-<p>不要写 <code>fix bug</code>，也不要用文字把 diff 再描述一遍：diff 已经说清楚改了什么。</p>
-<h2 id="pull-request">Pull request</h2>
-<p>模板会问你跑了哪些命令。请填上实际输出，不要填形容词。评审可能会要求补测试、缩小 改动，或者删掉一条注释。</p>
-<h2 id="会被拒绝的改动">会被拒绝的改动</h2>
-<ul><li>在没有虚拟机监控器后端的情况下做 Linux 或 Windows 构建，见 <a href="platforms.html">docs/platforms.zh-CN.md</a></li><li>让 <code>make</code> 依赖包管理器里的第三方依赖</li><li>手工修改生成的文件</li><li>只是把整棵树重新排版一遍的纯注释 pull request</li><li>让守护进程变大、却给不出实测理由的功能</li></ul>
+<h2 id="测试要求">测试要求</h2>
+<p>行为改动需附带对应测试：</p>
+<ul><li>纯汇编基础函数：在 <code>tests/unit.c</code> 中新增检查，直接链接真实目标文件。</li><li>CLI 与守护进程行为：在 <code>tests/run.sh</code> 中新增检查。</li><li>代理数据路径：视情况补充 <code>capybara selftest</code> 用例。</li><li>MCP 服务器改动：在 <code>tests/mcp.sh</code> 中补充用例。</li></ul>
+<p>提交 pull request 前请运行 <code>make test</code>（涉及 <code>src/mcp/</code> 时同时运行 <code>make mcp-test</code>）。</p>
+<h2 id="文档维护">文档维护</h2>
+<p>修改文档时请编辑 Markdown 源文件，不要手改 <code>docs/</code> 下生成的 HTML，完成后运行：</p>
+<pre><code class="language-sh">make site
+make site-check</code></pre>
+<p>文档同时维护英文与简体中文两套版本。修改页面时尽量同步更新两版；如只改了其中一版，请在 PR 说明中标注。</p>
+<h2 id="提交与-pull-request">提交与 Pull Request</h2>
+<ul><li>单个 commit 聚焦一个逻辑改动，标题采用 <code>模块: 简述</code> 格式，必要时在正文说明原因。</li><li>按 PR 模板填写实际运行过的测试命令与输出。</li></ul>
+<h2 id="通常不会合并的改动">通常不会合并的改动</h2>
+<ul><li>缺少实际虚拟化后端支持的 Linux 或 Windows 构建修改（参见 <a href="platforms.html">docs/platforms.zh-CN.md</a>）。</li><li>引入外部包管理器依赖的构建改动。</li><li>手工修改 <code>docs/</code> 下生成的 HTML 文件。</li><li>仅调整排版或注释格式的 PR。</li></ul>
 <h2 id="english">English</h2>
 <p><a href="../contributing.html">CONTRIBUTING.md</a></p>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="../abi-notes.html"><span>上一页</span><strong>ABI 备注</strong></a><a class="pager-link next" href="code-of-conduct.html"><span>下一页</span><strong>行为准则</strong></a></nav>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="abi-notes.html"><span>上一页</span><strong>ARM64 ABI 笔记</strong></a><a class="pager-link next" href="support.html"><span>下一页</span><strong>支持</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#动手之前">动手之前</a></li><li class="toc-l2"><a href="#先让它跑起来">先让它跑起来</a></li><li class="toc-l2"><a href="#代码在哪">代码在哪</a></li><li class="toc-l2"><a href="#汇编约定">汇编约定</a></li><li class="toc-l2"><a href="#测试">测试</a></li><li class="toc-l2"><a href="#文档">文档</a></li><li class="toc-l2"><a href="#提交信息">提交信息</a></li><li class="toc-l2"><a href="#pull-request">Pull request</a></li><li class="toc-l2"><a href="#会被拒绝的改动">会被拒绝的改动</a></li><li class="toc-l2"><a href="#english">English</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#动手之前">动手之前</a></li><li class="toc-l2"><a href="#本地开发构建">本地开发构建</a></li><li class="toc-l2"><a href="#目录结构">目录结构</a></li><li class="toc-l2"><a href="#汇编约定">汇编约定</a></li><li class="toc-l2"><a href="#测试要求">测试要求</a></li><li class="toc-l2"><a href="#文档维护">文档维护</a></li><li class="toc-l2"><a href="#提交与-pull-request">提交与 Pull Request</a></li><li class="toc-l2"><a href="#通常不会合并的改动">通常不会合并的改动</a></li><li class="toc-l2"><a href="#english">English</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

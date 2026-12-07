@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Architecture — capybara</title>
-<meta name="description" content="Architecture · the Docker daemon, but in assembly">
+<meta name="description" content="Architecture · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="architecture.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html" class="active" aria-current="page">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,74 +101,79 @@
       <article class="prose">
 
 <h1 id="architecture">Architecture</h1>
-<p>Capybara is one host process plus one guest process. Everything below is about how those two are wired.</p>
-<h2 id="process-model">Process model</h2>
-<pre><code>capybara start
+<p>capybara consists of one host daemon process (<code>capybara</code>) on macOS and one guest PID 1 process (<code>guest/init.s</code>) inside the Linux arm64 VM.</p>
+<h2 id="source-layout">Source Layout</h2>
+<pre><code class="language-text">src/cli/        verb dispatch, argv parsing, control socket client, doctor, image fetcher
+src/daemon/     fork/exec daemonization, pid file, signals, event loop, control protocol
+src/vmm/        Objective-C runtime glue, VZVirtualMachineConfiguration, static blocks
+src/net/        kqueue wrappers, ring buffers, connection table, data proxy, selftest/bench
+src/sys/        memory/string routines, logging, paths, variadic libc wrappers, i18n
+src/common/     struct offsets, constants, platform backend interface
+src/mcp/        standalone capybara-mcp JSON-RPC stdio server
+guest/init.s    Linux arm64 PID 1 (module loading, mounts, chroot, vsock relay)</code></pre>
+<h2 id="process-model">Process Model</h2>
+<pre><code class="language-text">capybara start
    |
    +-- fork() ------------------------------+
    |                                        |
    v (parent)                               v (child)
- poll the control socket in             setsid(), stdin /dev/null,
- 1 ms steps (1 s ceiling), print        stdout+stderr -&gt; capybara.log,
- the pid, select the docker             exec itself as __daemon, write
- context, exit 0                       the pid file, run the loop</code></pre>
-<p><code>start</code> returns when the <strong>control socket</strong> answers, which is roughly 100 ms, not when the guest is ready. Everything after that — the boot, the engine, the disk — belongs to the daemon, and the docker clients that arrive in the meantime wait for it (see "Connection state machine" below).</p>
-<p><code>capybara start</code> forks and then <strong>execs itself as <code>__daemon</code></strong>. The exec is not decoration: a forked child inherits a mach task and a Foundation runtime that Virtualization.framework refuses to start in, and it fails with a bare <code>VZErrorDomain Code=1</code>. Only a process that never forked can own a VM.</p>
-<p>The configuration travels to the exec'd process as argv (<code>--kernel</code>, <code>--initrd</code>, <code>--cpus</code>, <code>--memory</code>, <code>--no-vm</code>), so the daemon re-parses it through the same code path the user's command used.</p>
-<p>Inside the daemon there is exactly one thread of ours. The kqueue loop owns it. Virtualization.framework gets its own serial dispatch queue (<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>) and runs completion blocks on libdispatch's worker threads. No pthreads are created by Capybara.</p>
-<p>The CLI side of <code>start</code> is also worth one line: it caches the docker context selection in <code>~/.capybara/context-ok</code> and only reruns <code>docker context use</code> when <code>~/.docker/config.json</code> is newer, so a warm start does not pay for two docker CLI launches.</p>
-<p>The consequence worth stating plainly: <strong>the connection table is only mutated on the kqueue thread.</strong> The VM completion block never touches it beyond storing a file descriptor and a state word, then ringing the doorbell.</p>
-<pre><code>VZ dispatch queue            kqueue thread
+ poll control.sock in 1 ms steps        setsid(), stdin -&gt; /dev/null,
+ (1 s timeout), print pid, select       stdout/stderr -&gt; capybara.log,
+ docker context, exit 0                 exec self as __daemon, write
+                                        pid file, enter event loop</code></pre>
+<p><code>capybara start</code> returns as soon as the control socket answers (~100 ms). Guest boot, disk provisioning, and <code>dockerd</code> startup continue asynchronously in the daemon.</p>
+<p>The forked child calls <code>exec</code> on itself with the internal verb <code>__daemon</code> rather than launching the VM directly after <code>fork()</code>. <code>Virtualization.framework</code> rejects VM startup in a forked process that has inherited a Mach task and Foundation runtime state (failing with <code>VZErrorDomain Code=1</code>). Passing <code>--kernel</code>, <code>--initrd</code>, <code>--cpus</code>, <code>--memory</code>, and <code>--no-vm</code> in <code>argv</code> allows the exec'd daemon to reuse the standard CLI argument parser.</p>
+<p>On the CLI side, <code>start</code> caches Docker context selection in <code>~/.capybara/context-ok</code> and only invokes <code>docker context use</code> again if <code>~/.docker/config.json</code> has a newer mtime.</p>
+<h2 id="threading-and-synchronization">Threading and Synchronization</h2>
+<p>capybara runs a single application thread dedicated to the <code>kqueue</code> event loop and creates no pthreads. <code>Virtualization.framework</code> receives a dedicated serial dispatch queue (<code>dispatch_queue_create("dev.capybara.vm", NULL)</code>), and its completion blocks execute on libdispatch worker threads.</p>
+<p>The connection table is mutated exclusively on the <code>kqueue</code> thread. When a <code>connectToPort:</code> completion block finishes on the VM queue, it stores the resulting file descriptor and state word for its slot and triggers an <code>EVFILT_USER</code> event (<code>NOTE_TRIGGER</code>) on ident <code>1</code> (registered once via <code>capy_kq_arm_user</code>).</p>
+<pre><code class="language-text">VZ dispatch queue            kqueue thread
 -----------------            -------------
-connect completes  -------&gt;  EVFILT_USER on ident 1
-store fd, state    wake      scan slots, promote CONNECTING -&gt; ACTIVE,
-                             arm EVFILT_READ on the guest fd</code></pre>
-<p>The doorbell is a kqueue user event, registered once by <code>capy_kq_arm_user</code>. <code>kevent</code> with <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> is safe from any thread and is the only cross-thread call in the data path.</p>
-<h2 id="startup-order">Startup order</h2>
-<p>The order matters, and it is not the obvious one:</p>
-<ol><li><code>signals_install</code> — SIGPIPE ignored, SIGTERM and SIGHUP set <code>_capy_stop</code>.</li><li><code>listen_unix(control.sock)</code> — the control plane must answer before anything slow happens, because the CLI is waiting on it.</li><li><code>listen_unix(docker.sock)</code> — the proxy also accepts before the guest exists.</li><li><code>kqueue</code> + <code>proxy_init</code> — registers both listeners and the user event.</li><li><code>vz_start</code> — builds the configuration and starts the guest; returns immediately, the outcome arrives on the VM queue.</li></ol>
-<p>A Docker client that connects during boot is accepted, its first request is buffered into ring a, and it is served the moment the guest channel appears. Nothing is refused because the VM is not ready yet.</p>
-<p>One detail decides whether that works: the proxy does <strong>not</strong> dial the vsock port until the guest says its engine is up. The relay starts listening on 2375 in the first second of the boot, long before dockerd exists; a connect there succeeds and is closed at once, which arrives in the docker client as EOF. So the slot stays <code>CONNECTING</code> and a retry is queued every 300 ms until <code>&lt;dir&gt;/engine-ready</code> exists — the guest touches it only after <code>docker version</code> has answered. A guest that never gets there is closed after 90 s rather than held forever.</p>
-<p>The CLI removes the previous boot's <code>engine-ready</code> marker before the daemon is spawned, so no client can be served against a stale one.</p>
-<h2 id="connection-state-machine">Connection state machine</h2>
-<p>Slot struct, 48 bytes, 16 slots:</p>
-<div class="table-wrap"><table><thead><tr><th>Offset</th><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>accepted host socket, -1 when unused</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>guest channel, -1 until connected</td></tr><tr><td>8</td><td><code>state</code></td><td>FREE / CONNECTING / ACTIVE / DEAD</td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF and backpressure bits</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>client to guest, for <code>status</code></td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>guest to client</td></tr><tr><td>32</td><td><code>gen</code></td><td>generation, bumped on reuse</td></tr><tr><td>40</td><td><code>retries</code></td><td>vsock dials while the engine boots, 300 max</td></tr></tbody></table></div>
-<pre><code>        accept                  vsock connect ok
+connect completes  -------&gt;  EVFILT_USER (ident 1)
+store fd &amp; state    wake     scan slots, promote CONNECTING -&gt; ACTIVE,
+                             arm EVFILT_READ on guest fd</code></pre>
+<p>Because <code>kevent</code> with <code>EVFILT_USER</code> / <code>NOTE_TRIGGER</code> is thread-safe, no locks are needed in the proxy data path.</p>
+<h2 id="startup-sequence">Startup Sequence</h2>
+<p>Before spawning the daemon, the CLI removes any previous <code>~/.capybara/engine-ready</code> file so incoming Docker clients cannot mistake a stale marker for a running engine.</p>
+<p>Inside <code>__daemon</code>, initialization proceeds in this order:</p>
+<ol><li><code>signals_install</code>: ignore <code>SIGPIPE</code>; handle <code>SIGTERM</code> and <code>SIGHUP</code> by setting <code>_capy_stop</code>.</li><li><code>listen_unix(control.sock)</code>: bind the control socket first so the parent CLI's readiness poll completes quickly.</li><li><code>listen_unix(docker.sock)</code>: bind the Docker data socket before starting the guest.</li><li><code>kqueue</code> + <code>proxy_init</code>: register both listening sockets and the <code>EVFILT_USER</code> wakeup event.</li><li><code>vz_start</code>: build <code>VZVirtualMachineConfiguration</code> and start the VM asynchronously; completion arrives on the VM dispatch queue.</li></ol>
+<p>Because <code>docker.sock</code> accepts connections before the guest finishes booting, early <code>docker</code> requests are buffered in ring A while the slot remains in <code>CONNECTING</code>. The proxy does not dial <code>vsock:2375</code> until <code>~/.capybara/engine-ready</code> exists (touched by the guest after <code>docker version</code> succeeds). Until then, the slot retries every 300 ms for up to 300 attempts (90 s), avoiding premature EOFs from dialing the guest relay before <code>dockerd</code> is listening.</p>
+<h2 id="connection-state-machine">Connection State Machine</h2>
+<p>The connection table holds 16 fixed slots of 48 bytes each:</p>
+<div class="table-wrap"><table><thead><tr><th>Offset</th><th>Field</th><th>Description</th></tr></thead><tbody><tr><td>0</td><td><code>client_fd</code></td><td>Accepted host socket descriptor (<code>-1</code> when unused)</td></tr><tr><td>4</td><td><code>vsock_fd</code></td><td>Guest vsock descriptor (<code>-1</code> until connected)</td></tr><tr><td>8</td><td><code>state</code></td><td><code>FREE</code>, <code>CONNECTING</code>, <code>ACTIVE</code>, or <code>DEAD</code></td></tr><tr><td>12</td><td><code>flags</code></td><td>EOF, backpressure, and in-flight dial flags</td></tr><tr><td>16</td><td><code>bytes_a</code></td><td>Client-to-guest byte count</td></tr><tr><td>24</td><td><code>bytes_b</code></td><td>Guest-to-client byte count</td></tr><tr><td>32</td><td><code>gen</code></td><td>16-bit generation counter, incremented on slot reuse</td></tr><tr><td>40</td><td><code>retries</code></td><td>Engine-wait retry counter (max 300)</td></tr></tbody></table></div>
+<pre><code class="language-text">        accept                  vsock connect ok
 FREE ----------&gt; CONNECTING -------------------&gt; ACTIVE
                      |  \                          |
-        engine not   |   \ connect failed          | both EOF, both rings empty
-        ready: retry |    \ after engine-ready     v
-        (300 ms)     |     v                     FREE
+   engine not ready: |   \ connect failed          | both EOF and both rings empty
+   retry (300 ms)    |    \ after engine-ready     v
+                     |     v                     FREE
                      |    DEAD
-                     +---&gt; back to CONNECTING, up to 300 times (90 s)</code></pre>
-<p><code>CONNECTING</code> is not a waiting room with no work: client reads are already armed and fill ring a. That is what lets a request sent during boot survive. A failed dial only ends the slot when the engine is ready — while the guest is booting it is the expected answer and the slot is retried.</p>
-<h2 id="data-path">Data path</h2>
-<p>Two rings per connection, 32 KiB each, cut from one static 1 MiB <code>.bss</code> pool at startup. A ring is <code>{buf, cap, mask, head, tail}</code> with monotonic 32-bit indices and a power-of-two mask; readable is <code>tail - head</code>, and wraparound is free.</p>
-<p>The pump never copies into a temporary:</p>
-<pre><code>read(fd, ring_tail_span)      -&gt; one syscall into the ring
-write(dst, ring_head_span)    -&gt; one syscall out of the ring
-advance_tail / advance_head</code></pre>
-<p><code>read</code> and <code>write</code> are applied directly at the ring's contiguous span, so a chunk costs two syscalls and no <code>memcpy</code> in the common case.</p>
-<p><strong>Read events are level triggered.</strong> When a ring fills, the read side is disarmed rather than left armed. This is the difference between a stalled transfer and a busy loop: a level-triggered read event that cannot make progress is re-reported by every <code>kevent</code> call.</p>
-<p><strong>Write events are edge triggered</strong> (<code>EV_ADD | EV_CLEAR</code>) and are only armed after a write actually returned <code>EAGAIN</code>, then dropped as soon as the ring drains.</p>
-<h2 id="event-tagging">Event tagging</h2>
-<p>Every kevent carries <code>udata</code>:</p>
-<pre><code> 63      32 31      16 15        0
+                     +---&gt; retry up to 300 times (90 s)</code></pre>
+<p>During <code>CONNECTING</code>, host client reads are already armed and buffered into ring A. A failed vsock dial transitions the slot to <code>DEAD</code> only after <code>engine-ready</code> is present; prior to that, it schedules another retry.</p>
+<h2 id="data-path-and-ring-buffers">Data Path and Ring Buffers</h2>
+<p>Each connection slot has two 32 KiB ring buffers (ring A: client to guest, ring B: guest to client) carved at startup from a static 1 MiB <code>.bss</code> pool (<code>2 * 16 * 32 KiB</code>). Each ring stores <code>{buf, cap, mask, head, tail}</code> using monotonic 32-bit indices and a power-of-two mask, so readable bytes equal <code>tail - head</code>.</p>
+<p>The proxy reads and writes directly against the ring's contiguous spans without intermediate temporary buffers:</p>
+<pre><code class="language-text">read(src, ring_tail_span)     -&gt; advance tail
+write(dst, ring_head_span)    -&gt; advance head</code></pre>
+<ul><li><strong>Read events (level-triggered)</strong>: When a ring becomes full, <code>EVFILT_READ</code> is disarmed on the source descriptor until space opens up, preventing busy-loop wakeups.</li><li><strong>Write events (edge-triggered)</strong>: <code>EVFILT_WRITE</code> is registered with <code>EV_ADD | EV_CLEAR</code> only after a <code>write()</code> returns <code>EAGAIN</code>, and removed once the ring drains.</li></ul>
+<h2 id="event-tagging">Event Tagging</h2>
+<p>Each <code>kevent</code> encodes routing metadata in its 64-bit <code>udata</code> field:</p>
+<pre><code class="language-text"> 63      32 31      16 15        0
 +----------+-----------+-----------+
 |   kind   |    gen    |   slot    |
 +----------+-----------+-----------+</code></pre>
-<p>Kinds are <code>CONTROL</code>, <code>DOCKER</code>, <code>USER</code>, <code>C_RX</code>, <code>V_RX</code>, <code>C_TX</code>, <code>V_TX</code>. A slot number alone is not enough: an event queued while a connection was alive can be delivered after that slot has been recycled, so the generation is compared on dispatch and stale events are dropped. This is the ABA problem that every connection-pooling proxy has to answer, answered with 16 bits.</p>
-<h2 id="memory">Memory</h2>
-<p>Nothing is allocated after startup. The binary's resident set is the Mach-O image plus:</p>
-<ul><li>1 MiB of ring pool</li><li>1 KiB of connection table</li><li>4 KiB event batch, 4 KiB control-reply and scratch buffers</li></ul>
-<p><code>malloc</code> is never called; the only heap in the process belongs to Foundation and libobjc, which allocate when the VM configuration is built and never again.</p>
-<h2 id="shutdown">Shutdown</h2>
-<p><code>STOP</code> on the control socket, SIGTERM or SIGHUP all set <code>_capy_stop</code>. The loop finishes the current event batch, then:</p>
-<ol><li>unlink both sockets — a <code>status</code> that connects during the guest-exit wait must get "not running" immediately, not a socket nobody is serving;</li><li><code>vz_stop</code> — if the machine is still <code>starting</code>, wait for it to settle first (VZ raises "Invalid virtual machine state transition" otherwise), treat <code>failed</code> as already stopped, then ask it to stop and wait up to two seconds in 5 ms steps;</li><li>remove the pid file — it is the signal a following <code>start</code> waits on.</li></ol>
-<p>Sockets and pid file are removed by the daemon rather than the CLI, so a <code>kill -9</code> followed by a restart is the only case that leaves stale files, and <code>listen_unix</code> unlinks before binding to handle exactly that.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="compatibility.html"><span>Previous</span><strong>Compatibility</strong></a><a class="pager-link next" href="protocol.html"><span>Next</span><strong>Protocol</strong></a></nav>
+<p><code>kind</code> is one of <code>CONTROL</code>, <code>DOCKER</code>, <code>USER</code>, <code>C_RX</code>, <code>V_RX</code>, <code>C_TX</code>, or <code>V_TX</code>. On dispatch, the 16-bit <code>gen</code> field is compared against the slot's current generation; mismatched events queued before a slot was recycled are discarded.</p>
+<h2 id="static-memory-layout">Static Memory Layout</h2>
+<p>After startup, capybara performs no <code>malloc</code> calls. The daemon's own static buffers in <code>.bss</code> are:</p>
+<ul><li>1 MiB ring buffer pool</li><li>1 KiB connection table</li><li>4 KiB <code>kevent</code> batch buffer, 4 KiB control-reply buffer, and scratch space</li></ul>
+<p>Foundation and <code>libobjc</code> allocate heap objects once while constructing the VM configuration.</p>
+<h2 id="shutdown-sequence">Shutdown Sequence</h2>
+<p>A <code>STOP</code> control command, <code>SIGTERM</code>, or <code>SIGHUP</code> sets <code>_capy_stop</code>. After completing the current <code>kevent</code> batch, the daemon:</p>
+<ol><li>Unlinks <code>control.sock</code> and <code>docker.sock</code> so concurrent <code>capybara status</code> checks immediately report not running.</li><li>Calls <code>vz_stop</code>: if the VM is still <code>starting</code>, waits for it to settle (avoiding <code>VZErrorDomain</code> invalid state transition errors); treats <code>failed</code> as already stopped; otherwise requests shutdown and polls in 5 ms steps for up to 2 s.</li><li>Removes <code>capybara.pid</code>.</li></ol>
+<p>Because the daemon owns cleanup of sockets and the PID file, stale files only remain after <code>SIGKILL</code>. <code>listen_unix</code> unlinks any stale socket path before calling <code>bind()</code>.</p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="comparison.html"><span>Previous</span><strong>Comparison with Colima</strong></a><a class="pager-link next" href="protocol.html"><span>Next</span><strong>Protocol</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#process-model">Process model</a></li><li class="toc-l2"><a href="#startup-order">Startup order</a></li><li class="toc-l2"><a href="#connection-state-machine">Connection state machine</a></li><li class="toc-l2"><a href="#data-path">Data path</a></li><li class="toc-l2"><a href="#event-tagging">Event tagging</a></li><li class="toc-l2"><a href="#memory">Memory</a></li><li class="toc-l2"><a href="#shutdown">Shutdown</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#source-layout">Source Layout</a></li><li class="toc-l2"><a href="#process-model">Process Model</a></li><li class="toc-l2"><a href="#threading-and-synchronization">Threading and Synchronization</a></li><li class="toc-l2"><a href="#startup-sequence">Startup Sequence</a></li><li class="toc-l2"><a href="#connection-state-machine">Connection State Machine</a></li><li class="toc-l2"><a href="#data-path-and-ring-buffers">Data Path and Ring Buffers</a></li><li class="toc-l2"><a href="#event-tagging">Event Tagging</a></li><li class="toc-l2"><a href="#static-memory-layout">Static Memory Layout</a></li><li class="toc-l2"><a href="#shutdown-sequence">Shutdown Sequence</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

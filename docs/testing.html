@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>Testing — capybara</title>
-<meta name="description" content="Testing · the Docker daemon, but in assembly">
+<meta name="description" content="Testing · macOS container runtime host in AArch64 assembly">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="alternate" hreflang="en" href="testing.html">
@@ -58,31 +58,36 @@
   <aside class="sidebar" id="sidebar">
     <nav aria-label="Documentation">
         <div class="nav-group">
-        <span class="nav-title">Start</span>
+        <span class="nav-title">Getting Started</span>
         <a href="index.html">Overview</a>
-        <a href="why.html">Why</a>
-        <a href="install.html">Install</a>
-        <a href="platforms.html">Platforms</a>
-        <a href="compose.html">Dockerfile &amp; compose</a>
-        <a href="comparison.html">Compared to Colima</a>
-        <a href="compatibility.html">Compatibility</a>
+        <a href="install.html">Installation</a>
+        <a href="usage.html">Usage &amp; CLI</a>
+        <a href="compose.html">Docker &amp; Compose</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
         </div>
         <div class="nav-group">
-        <span class="nav-title">Reference</span>
+        <span class="nav-title">Background</span>
+        <a href="why.html">Motivation</a>
+        <a href="platforms.html">Platforms &amp; Remote</a>
+        <a href="compatibility.html">Compatibility</a>
+        <a href="comparison.html">Comparison with Colima</a>
+        </div>
+        <div class="nav-group">
+        <span class="nav-title">Technical Reference</span>
         <a href="architecture.html">Architecture</a>
         <a href="protocol.html">Protocol</a>
-        <a href="mcp.html">MCP server</a>
-        <a href="building.html">Building</a>
-        <a href="benchmarks.html">Measurements</a>
+        <a href="mcp.html">MCP Server</a>
+        <a href="building.html">Building &amp; Releasing</a>
         <a href="testing.html" class="active" aria-current="page">Testing</a>
-        <a href="abi-notes.html">ABI notes</a>
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="abi-notes.html">ARM64 ABI Notes</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Project</span>
         <a href="contributing.html">Contributing</a>
-        <a href="code-of-conduct.html">Code of conduct</a>
-        <a href="security.html">Security</a>
         <a href="support.html">Support</a>
+        <a href="security.html">Security Policy</a>
+        <a href="code-of-conduct.html">Code of Conduct</a>
         </div>
     </nav>
     <div class="side-foot">
@@ -96,37 +101,34 @@
       <article class="prose">
 
 <h1 id="testing">Testing</h1>
-<pre><code>make test        # tests/unit.c, then sh tests/run.sh</code></pre>
-<p>84 checks: 36 unit checks and 48 integration checks. Every integration case runs with its own <code>$HOME</code> under <code>/tmp/capy-test.*</code>, so the suite never reads or writes the real <code>~/.capybara</code>, and a failed run leaves its scratch directory behind on purpose.</p>
-<p><img src="images/test-suite.png" alt="test suite: unit then integration"></p>
-<h2 id="what-is-covered">What is covered</h2>
-<div class="table-wrap"><table><thead><tr><th>Group</th><th>Checks</th><th>What</th></tr></thead><tbody><tr><td>Unit (<code>tests/unit.c</code>)</td><td>36</td><td>the primitives, linked against the real objects: <code>memcpy</code> at every length 0–100, <code>strlcpy</code> truncation, <code>utoa</code> against <code>snprintf</code>, ring wraparound and span clamping</td></tr><tr><td>CLI surface</td><td>7</td><td>version, help text, unknown verb, no verb, the usage text naming the socket</td></tr><tr><td>Localization</td><td>5</td><td><code>LANG=en</code> English help, <code>LANG=zh</code> Chinese help, localized errors, device locale when unset</td></tr><tr><td>Paths</td><td>2</td><td><code>$HOME/.capybara</code> created, mode 0700</td></tr><tr><td>Data plane</td><td>4</td><td><code>capybara selftest</code> passes, both directions cross, byte accounting agrees</td></tr><tr><td>Control plane down</td><td>3</td><td>status / ps / stop exit 1 when there is no daemon</td></tr><tr><td>Kernel guard</td><td>2</td><td>a non-kernel file is refused, the error names the path</td></tr><tr><td>Guest readiness</td><td>1</td><td><code>start</code> says why a missing initramfs will panic</td></tr><tr><td>Daemon lifecycle</td><td>22</td><td>start, second start is a no-op, both sockets, pid file, status keys, ps, stat keys, <code>--stat</code>, stop, cleanup, status after stop</td></tr><tr><td>Log</td><td>2</td><td>startup line present, <code>--no-vm</code> recorded</td></tr></tbody></table></div>
-<h2 id="the-data-plane-test">The data plane test</h2>
-<p><code>capybara selftest</code> is the only check that exercises the proxy code paths rather than the CLI around them. It builds two socketpairs, wires one end of each into proxy slot 0 through the same table the real proxy uses, and then drives the real <code>capy_fill</code> / <code>capy_flush</code> code:</p>
-<pre><code>peer(client) -&gt; [slot 0: ring a] -&gt; peer(guest)     "ping!"
-peer(guest)  -&gt; [slot 0: ring b] -&gt; peer(client)    "pong!"</code></pre>
-<p>It also reads the byte counters back, so a transfer that moves bytes without accounting for them fails.</p>
-<p>No kqueue is involved: with six-byte transfers nothing backpressures, so the event bookkeeping never runs. The far ends are set <code>O_NONBLOCK</code> so a broken pump fails the test instead of parking the process in <code>read</code>.</p>
-<h2 id="what-is-not-covered">What is not covered</h2>
-<div class="table-wrap"><table><thead><tr><th>Area</th><th>Why</th><th>How to check by hand</th></tr></thead><tbody><tr><td>guest boot</td><td>needs the released kernel and initramfs</td><td><code>--foreground</code>, watch <code>capybara.log</code></td></tr><tr><td>vsock connect and the engine wait</td><td>needs a running guest</td><td>start the VM, then <code>docker version</code></td></tr><tr><td>a project with compose</td><td>needs the guest engine</td><td>the <a href="video/demo.gif">demo</a> is exactly that</td></tr><tr><td>entitlement</td><td>needs signing</td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>ELF linking</td><td><code>ld.lld</code> is not installed</td><td><code>make guest-obj</code> proves it assembles</td></tr></tbody></table></div>
-<p>The suite is host-only on purpose: it runs anywhere without downloading a guest image, and a failure is a bug in this tree rather than in the environment. The guest half is exercised by the released image and by hand — the demo recording is one of those runs, not a mock-up.</p>
-<p>The one honest gap left is that <code>guest/init.s</code> is assembled but not executed by <code>make test</code>; the image that boots in the demo was built from it by the release process. Treat the guest half as reviewed and demonstrated, not as unit-tested.</p>
-<h2 id="the-mcp-server">The MCP server</h2>
-<p><code>make mcp-test</code> is a third suite, and the only one that does not link the C objects: it starts <code>build/capybara-mcp</code>, feeds it a scripted session on stdin and checks the replies as JSON with <code>python3</code>. One case per message shape — handshake, both lists, a tool that runs the real CLI, a tool that cannot, the two error paths, a string id — plus the silence a notification has to produce.</p>
-<p>It stays out of <code>make test</code> because it needs the second binary and a working <code>python3</code>, neither of which the C suites care about.</p>
-<h2 id="writing-a-check">Writing a check</h2>
-<p>The helpers at the top of <code>tests/run.sh</code> are the whole API:</p>
+<pre><code class="language-sh">make test        # runs tests/unit.c (36 checks), then tests/run.sh (48 checks)
+make mcp-test    # runs tests/mcp.sh against build/capybara-mcp</code></pre>
+<p><code>make test</code> runs 84 automated checks across two layers. Each integration test uses an isolated temporary <code>$HOME</code> under <code>/tmp/capy-test.*</code> so the suite never modifies <code>~/.capybara/</code>. Failed runs leave their temporary directory intact for inspection.</p>
+<p><img src="images/test-suite.png" alt="test suite output: unit and integration checks"></p>
+<h2 id="test-coverage">Test Coverage</h2>
+<div class="table-wrap"><table><thead><tr><th>Suite / Group</th><th>Checks</th><th>Scope</th></tr></thead><tbody><tr><td>Unit (<code>tests/unit.c</code>)</td><td>36</td><td>Linked directly against <code>mem.o</code> and <code>ringbuf.o</code>: <code>memcpy</code> across lengths 0–100, <code>strlcpy</code> truncation and NUL termination, <code>utoa</code> vs. <code>snprintf</code> (including <code>UINT64_MAX</code>), <code>atou</code>, ring wraparound, span clamping, full-ring handling, and reset.</td></tr><tr><td>CLI surface (<code>tests/run.sh</code>)</td><td>7</td><td><code>version</code>, <code>help</code>, unknown/missing verbs, socket path in usage output.</td></tr><tr><td>Localization</td><td>5</td><td><code>LANG=en</code> and <code>LANG=zh</code> help output, localized error strings, default device locale.</td></tr><tr><td>State paths</td><td>2</td><td><code>$HOME/.capybara</code> creation and <code>0700</code> permissions.</td></tr><tr><td>Data plane</td><td>4</td><td><code>capybara selftest</code> pass status, bidirectional delivery, byte counter verification.</td></tr><tr><td>Control plane (stopped)</td><td>3</td><td><code>status</code>, <code>ps</code>, and <code>stop</code> exit with status <code>1</code> when no daemon is running.</td></tr><tr><td>Kernel validation</td><td>2</td><td>Rejects non-kernel files and includes the offending path in stderr.</td></tr><tr><td>Guest initrd notice</td><td>1</td><td>Warns when starting without an initramfs.</td></tr><tr><td>Daemon lifecycle</td><td>22</td><td><code>start</code>, duplicate <code>start</code> no-op, socket and PID file creation, <code>status</code>, <code>ps</code>, <code>stat</code>, <code>--stat</code>, <code>stop</code>, socket/PID cleanup, post-stop <code>status</code>.</td></tr><tr><td>Logging</td><td>2</td><td>Startup entry and <code>--no-vm</code> mode recorded in <code>capybara.log</code>.</td></tr></tbody></table></div>
+<h2 id="proxy-self-test-capybara-selftest">Proxy Self-Test (<code>capybara selftest</code>)</h2>
+<p><code>capybara selftest</code> exercises the proxy data path directly using two socketpairs wired into slot <code>0</code> of the real connection table, driving <code>capy_fill</code> and <code>capy_flush</code> in both directions:</p>
+<pre><code class="language-text">peer(client) -&gt; [slot 0: ring A] -&gt; peer(guest)     "ping!"
+peer(guest)  -&gt; [slot 0: ring B] -&gt; peer(client)    "pong!"</code></pre>
+<p>It also asserts that <code>bytes_a</code> and <code>bytes_b</code> match the transferred payload sizes. Both far ends are set <code>O_NONBLOCK</code> so a stalled transfer fails rather than blocking on <code>read()</code>. Note that <code>selftest</code> does not exercise <code>kqueue</code> backpressure because the 6-byte payloads fit comfortably within the 32 KiB rings.</p>
+<h2 id="mcp-server-tests-make-mcp-test">MCP Server Tests (<code>make mcp-test</code>)</h2>
+<p><code>tests/mcp.sh</code> launches <code>build/capybara-mcp</code> and feeds a scripted JSON-RPC 2.0 session over stdin/stdout, validating each response with Python's <code>json</code> module. It covers <code>initialize</code>, <code>tools/list</code>, <code>prompts/list</code>, <code>resources/list</code>, successful and failing <code>tools/call</code> invocations, JSON-RPC error codes, string request IDs, and verifying that notifications produce no output.</p>
+<h2 id="scope-not-covered-by-automated-suites">Scope Not Covered by Automated Suites</h2>
+<div class="table-wrap"><table><thead><tr><th>Area</th><th>Reason</th><th>Manual verification</th></tr></thead><tbody><tr><td>Guest kernel boot</td><td>Requires downloaded kernel and initramfs</td><td><code>capybara start --foreground</code> and inspect <code>capybara.log</code></td></tr><tr><td>Vsock dial and engine wait</td><td>Requires running guest VM</td><td><code>capybara start</code>, then <code>docker version</code></td></tr><tr><td>Docker Compose workflow</td><td>Requires guest <code>dockerd</code></td><td>Run <code>docker compose up -d</code> (as in <a href="video/demo.gif">demo</a>)</td></tr><tr><td>Code signing entitlement</td><td>Requires <code>make sign</code></td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>Guest ELF linking</td><td>Requires <code>ld.lld</code></td><td><code>make guest-obj</code> verifies assembly syntax</td></tr></tbody></table></div>
+<p><code>make test</code> runs entirely on the host without downloading a guest image or booting a VM. <code>guest/init.s</code> is assembled in CI (<code>make guest-obj</code>) and verified end-to-end when building and running release guest images.</p>
+<h2 id="adding-integration-checks">Adding Integration Checks</h2>
+<p><code>tests/run.sh</code> exposes two helper functions:</p>
 <pre><code class="language-sh">check_status 1 "status without a daemon exits 1" "$BIN" status
 check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
-<p><code>check_status</code> takes the wanted exit code, a description and the command. <code>check_grep</code> takes a pattern, a description and a file, and dumps the first eight lines of that file when it fails — which is usually enough to see what actually happened.</p>
-<p>Anything that starts a daemon must stop it. The suite leaves no processes behind: if it did, the next run's <code>start</code> would be talking to the previous run's daemon, and the failure would look like a product bug rather than a test bug. That is exactly what happened once while writing these checks.</p>
-<h2 id="regenerating-the-images">Regenerating the images</h2>
-<pre><code>make shots</code></pre>
-<p>Captures the binary's real output into <code>docs/captures/*.txt</code>, then renders each one to <code>docs/images/*.png</code> with <code>tools/render_terminal.py</code>. The text files are committed, so a documentation change shows up as a readable diff rather than a binary blob, and the images can always be rebuilt from them. <code>tools/capture.sh</code> pins <code>LANG=en_US.UTF-8</code> so the captures do not flip language with the machine that runs them.</p>
-<p>Every image is generated from a capture, <code>help.png</code> included, so there is no hand-made screenshot to forget: a change to the help text shows up as a <code>docs/captures/help.txt</code> diff before it shows up in the image. The captures pin <code>LANG=en_US.UTF-8</code> and strip the CLI's ANSI sequences, so the committed text is plain and readable.</p>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="benchmarks.html"><span>Previous</span><strong>Measurements</strong></a><a class="pager-link next" href="abi-notes.html"><span>Next</span><strong>ABI notes</strong></a></nav>
+<ul><li><code>check_status &lt;expected_code&gt; &lt;description&gt; &lt;cmd...&gt;</code> checks the exit status.</li><li><code>check_grep &lt;pattern&gt; &lt;description&gt; &lt;file&gt;</code> checks file contents and prints the first eight lines on failure.</li></ul>
+<p>Any test case that starts a daemon must stop it before returning so background processes do not interfere with subsequent runs.</p>
+<h2 id="regenerating-terminal-screenshots">Regenerating Terminal Screenshots</h2>
+<pre><code class="language-sh">make shots</code></pre>
+<p><code>tools/capture.sh</code> runs the binary with <code>LANG=en_US.UTF-8</code>, strips ANSI escape sequences, and writes plain-text transcripts to <code>docs/captures/*.txt</code>. <code>tools/render_terminal.py</code> then renders those transcripts into <code>docs/images/*.png</code>. Both the text captures and PNG images are committed so CLI output changes are visible in plain-text diffs.</p>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="building.html"><span>Previous</span><strong>Building &amp; Releasing</strong></a><a class="pager-link next" href="benchmarks.html"><span>Next</span><strong>Benchmarks</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#what-is-covered">What is covered</a></li><li class="toc-l2"><a href="#the-data-plane-test">The data plane test</a></li><li class="toc-l2"><a href="#what-is-not-covered">What is not covered</a></li><li class="toc-l2"><a href="#the-mcp-server">The MCP server</a></li><li class="toc-l2"><a href="#writing-a-check">Writing a check</a></li><li class="toc-l2"><a href="#regenerating-the-images">Regenerating the images</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#test-coverage">Test Coverage</a></li><li class="toc-l2"><a href="#proxy-self-test-capybara-selftest">Proxy Self-Test (capybara selftest)</a></li><li class="toc-l2"><a href="#mcp-server-tests-make-mcp-test">MCP Server Tests (make mcp-test)</a></li><li class="toc-l2"><a href="#scope-not-covered-by-automated-suites">Scope Not Covered by Automated Suites</a></li><li class="toc-l2"><a href="#adding-integration-checks">Adding Integration Checks</a></li><li class="toc-l2"><a href="#regenerating-terminal-screenshots">Regenerating Terminal Screenshots</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

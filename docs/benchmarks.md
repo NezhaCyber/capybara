@@ -1,82 +1,55 @@
-# Measurements
+# Benchmarks
 
-Everything on this page came from running the binary, not from a design
-document. Reproduce it with:
+All measurements on this page are produced by `make qa` (`tools/qa.sh`).
 
-```
-make qa
-```
+## Sample Run
 
-One run on an Apple M2, macOS 26.7.2, arm64:
+Measured on an Apple M2 running macOS 26.7.2 (arm64):
 
-| | |
+| Metric | Result |
 | --- | --- |
-| binary, signed | 137 KiB |
-| binary, before signing | 118 KiB (the ad-hoc signature adds ~19 KiB) |
-| static memory reserved (`.bss`) | 1,078 KiB |
-| idle resident set, daemon with `--no-vm` | ~8 MiB |
-| daemon ready after `start` | 115 ms |
-| `capybara status` round trip | 10.5 ms, including process spawn |
-| proxy throughput | roughly 600–870 MiB/s |
+| Signed binary (`build/capybara`) | 137 KiB |
+| Unsigned binary | 118 KiB (~19 KiB added by ad-hoc signature) |
+| Static memory (`.bss`) | 1,078 KiB |
+| Idle daemon RSS (`--no-vm`) | ~8 MiB |
+| `capybara start` to control socket ready | 115 ms |
+| `capybara status` round-trip (including process spawn) | 10.5 ms |
+| Proxy ring throughput (`capybara bench`) | ~585–868 MiB/s |
 
-## Tests
+## Throughput Methodology
 
-| | |
-| --- | --- |
-| unit checks | 36, no failures |
-| integration checks | 48, no failures |
-| proxy self-test | 3 checks |
+`capybara bench` writes 16 MiB into a local socketpair, pumps it through `capy_fill` and `capy_flush` over the 32 KiB ring buffer, and reads it back on the opposite end:
 
-`make test` runs both suites. The unit layer links against the real objects, so
-a broken `memcpy` fails there rather than in a daemon that stops answering.
-
-## What the throughput figure is
-
-`capybara bench` writes a chunk to a socketpair, runs the real `capy_fill` and
-`capy_flush` over the ring, and reads it back on the other side. It measures
-this:
-
-```
-write() -> ring a -> write()          syscalls in, syscalls out
+```text
+write() -> ring A -> write()
 ```
 
-It does **not** measure:
+Observed throughput varies between ~585 and ~868 MiB/s due to laptop CPU scheduling noise.
 
-* how fast `dockerd` unpacks a layer
-* how fast VirtioFS moves files
-* how fast the guest kernel boots
-* anything about Docker's protocol, which the proxy does not parse
+This benchmark measures only the host proxy ring path. It does not measure:
 
-The number moves between runs (585–868 MiB/s observed) because it is dominated
-by scheduler noise on a laptop. Treat it as an order of magnitude, not a spec.
+- `dockerd` image layer extraction
+- VirtioFS file I/O throughput
+- Guest kernel or `dockerd` boot time
+- Docker HTTP protocol overhead
 
-## What the memory figures mean
+## Memory Breakdown
 
-* **`.bss` 1 MiB** — the ring pool (2 × 16 × 32 KiB) plus the connection table
-  and event batch. Reserved at load, touched on demand.
-* **RSS ~8 MiB idle** — the daemon with `--no-vm`. The binary links Foundation
-  and Virtualization at load, so the frameworks are mapped even when no guest
-  runs; that is most of the 8 MiB. A running VM adds the guest's memory, which
-  is the number you configured with `--memory`.
-* **137 KiB on disk** — 118 KiB of code and data; the ad-hoc signature adds
-  ~19 KiB of code directory and page hashes.
+- **`.bss` (1,078 KiB)**: Static ring buffer pool (`2 * 16 * 32 KiB = 1 MiB`), 1 KiB connection table, `kevent` batch buffer, and control/scratch buffers. Reserved at load time and faulted in on demand.
+- **Idle RSS (~8 MiB with `--no-vm`)**: Mostly reflects macOS system frameworks (`Foundation`, `Virtualization.framework`, `libobjc`) mapped at process startup. When a VM is active, total memory also includes the guest RAM configured via `--memory`.
+- **Disk size (137 KiB)**: 118 KiB of Mach-O code and data plus ~19 KiB of ad-hoc code directory and page hashes.
 
-## What is not measured
+## Unmeasured Guest Workloads
 
-The host path above is what `make qa` measures. Not benchmarked: guest boot to
-`engine-ready` (observed at roughly 15–20 s on a warm disk, longer on the first
-start while the disk is provisioned), image pulls, container start and compose
-builds. Those depend on the guest image, the network and the disk, so a single
-number would be a story rather than a measurement.
+Guest boot to `engine-ready` (typically ~15–20 s on an already-provisioned disk, longer on first boot while formatting `disk.img`), image pulls, container startup, and Compose builds depend heavily on network bandwidth, disk speed, and workload size, and are not included in `make qa`.
 
-## Reproducing on your machine
+## Reproducing Locally
 
-```
-git clone https://github.com/NezhaCyber/capybara
+```sh
+git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make && make sign
 make qa
 ```
 
-`make qa` starts a daemon with `--no-vm`, measures it, and stops it. It touches
-nothing under your real `$HOME`.
+`make qa` starts a temporary `--no-vm` daemon under an isolated `/tmp/capy-qa.*` directory, runs the measurements, and stops the daemon without touching `$HOME/.capybara`.

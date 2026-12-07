@@ -1,124 +1,89 @@
-# Building
+# Building & Releasing
 
-## Requirements
+## Build Requirements
 
-* macOS on Apple Silicon, 13 or newer (Virtualization.framework and
-  `VZVirtualMachine socketDevices`)
-* Command line tools: `clang`, `as`, `ld`, `codesign`
-* `python3` with Pillow, only for `make shots`
+- Apple Silicon Mac running macOS 13 or newer
+- Xcode Command Line Tools (`clang`, `as`, `ld`, `codesign`)
+- Optional: `ld.lld` (only for linking `guest/init.s` into an ELF binary via `make guest`)
+- Optional: Python 3 (for `make site`, `make site-check`, `make mcp-test`, `tools/mkinitramfs.py`) and Pillow (for `make shots`)
 
-No package manager, no Swift toolchain, no Rust. `make` is the whole build
-system: 24 assembly files and two link steps, one per binary.
+The build uses `make` directly with no external package managers: 23 host assembly files (`src/*/*.s` excluding `src/mcp/`), 3 MCP server assembly files (`src/mcp/*.s`), and 1 guest init file (`guest/init.s`).
 
+## Make Targets
+
+```text
+make            # build build/capybara and build/capybara-mcp
+make host       # build build/capybara only
+make mcp        # build build/capybara-mcp only
+make sign       # ad-hoc sign build/capybara with virtualization entitlement
+make test       # run unit (36) and integration (48) checks
+make mcp-test   # run scripted JSON-RPC tests for capybara-mcp
+make qa         # run tests plus size, memory, startup, and throughput report
+make guest-obj  # assemble guest/init.s to ELF arm64 object (build/guest/init.o)
+make guest      # link static guest ELF init (requires ld.lld on PATH)
+make site       # generate docs/*.html, docs/zh/*.html, and docs/assets/style.css
+make site-check # verify committed HTML matches markdown sources and has no broken links
+make shots      # regenerate docs/captures/*.txt and docs/images/*.png
+make dist       # package build/dist/capybara-<version>-arm64.tar.gz and SHA256SUMS
+make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bin
 ```
-make            # build/capybara and build/capybara-mcp
-make host       # just the CLI and the daemon
-make mcp        # just the MCP server
-make sign       # ad-hoc sign with the virtualization entitlement
-make test       # the suite
-make mcp-test   # a scripted MCP session, checked as JSON
-make shots      # regenerate docs/images from the binary's own output
-make site       # markdown -> docs/*.html and docs/assets/style.css
-make site-check # fail if the committed HTML is stale
-make guest-obj  # guest/init.s -> ELF arm64 relocatable object
-make guest      # same, linked; needs ld.lld, skipped with a note otherwise
-make install    # /usr/local/bin/{capybara,capybara-mcp}
-```
 
-## What the linker needs
+## Linked Frameworks and Symbols
 
-| Symbol | From | Why |
+| Symbol(s) | Library / Framework | Purpose |
 | --- | --- | --- |
-| `_objc_msgSend`, `_sel_registerName` | `libobjc` | all framework calls |
-| `_NSSetUncaughtExceptionHandler` | Foundation | exception diagnostics |
-| `_dispatch_queue_create` | libSystem (libdispatch) | the VM's serial queue |
-| `__NSConcreteGlobalBlock` | `libsystem_blocks` | isa for the static blocks |
-| `VZ*` classes | Virtualization.framework | the VM itself |
+| `_objc_msgSend`, `_sel_registerName` | `libobjc` | Calling `Virtualization.framework` and Foundation methods |
+| `_NSSetUncaughtExceptionHandler` | `Foundation` | Logging uncaught Objective-C exceptions |
+| `_dispatch_queue_create` | `libSystem` (`libdispatch`) | Serial VM dispatch queue |
+| `__NSConcreteGlobalBlock` | `libsystem_blocks` | `isa` pointer for static global Objective-C blocks |
+| `VZ*` classes | `Virtualization.framework` | VM configuration and lifecycle |
 
-`__NSConcreteGlobalBlock` is imported data, so it is loaded through the GOT
-(`@GOTPAGE` / `@GOTPAGEOFF`), not with `adrp`/`add`. `adrp` cannot reach a
-symbol in another dylib's data segment and the linker says so, unhelpfully, as
-`target does not have address`.
+`__NSConcreteGlobalBlock` is imported data from another dylib and must be loaded via `@GOTPAGE` / `@GOTPAGEOFF` rather than `adrp`/`add` (see [ARM64 ABI Notes](abi-notes.md#imported-data-needs-the-got)).
 
-## Signing and the entitlement
+`capybara-mcp` links only `CoreFoundation` (required by `src/sys/i18n.s` for system locale detection) and does not link `Virtualization.framework`.
 
-Virtualization.framework refuses to hand out a VM to any process without
+## Signing and Virtualization Entitlement
 
-```
-com.apple.security.virtualization
-```
+`Virtualization.framework` requires the `com.apple.security.virtualization` entitlement on every process that starts a VM, whether sandboxed or not. `make sign` applies `capybara.entitlements` with an ad-hoc signature:
 
-sandboxed or not. `capybara.entitlements` carries it and `make sign` applies it
-ad hoc:
-
-```
+```sh
 codesign --force --sign - --entitlements capybara.entitlements build/capybara
 ```
 
-Without it the configuration still builds and still passes
-`validateWithError:`; the call comes back with
+Without signing, VM configuration passes `validateWithError:` but VM startup fails with:
 
-```
+```text
 The process doesn't have the "com.apple.security.virtualization" entitlement.
 ```
 
-which is a surprisingly late place for that check to live, and the reason it is
-documented here rather than left to be discovered.
+Re-run `make sign` after every rebuild, as linking removes the previous signature. The unsigned binary is 118 KiB; the ad-hoc code signature adds ~19 KiB (137 KiB total).
 
-Re-signing is required after every rebuild: linking rewrites the binary and
-drops the signature.
+## Kernel Image
 
-The linked binary is 118 KiB; the ad-hoc signature adds 19 KiB of code directory
-and per-page hashes, for 137 KiB on disk.
+`capybara start` looks for an arm64 Linux kernel at `~/.capybara/vmlinuz` (or the `--kernel` path). On first run without `--kernel`, it downloads the release kernel and initramfs automatically.
 
-## Kernel image
+Before forking the daemon, `capybara start` inspects the first 64 bytes of the kernel file:
 
-`start` wants an arm64 Linux kernel at `$HOME/.capybara/vmlinuz` or wherever
-`--kernel` points. It is fetched from the release on the first run, so a normal
-install does not have to care; the check below runs before forking on whatever
-file ended up there. The first 64 bytes are checked before forking:
-
-| Magic | Accept |
+| Magic bytes | Format |
 | --- | --- |
-| `1f 8b` | gzip compressed kernel |
-| `MZ` | EFI stub kernel |
-| `41 52 4d 64` at offset 0x38 | arm64 `Image` header |
+| `1f 8b` | Gzip-compressed kernel |
+| `MZ` | EFI-stub kernel |
+| `41 52 4d 64` at offset `0x38` | Raw arm64 `Image` header |
 
-Anything else is refused with the path and what was expected. This check exists
-because `VZLinuxBootLoader` raises an Objective-C exception for a file it cannot
-parse rather than returning an error, and an uncaught raise kills the daemon
-with nothing in the log.
+Files failing this check are rejected before `VZLinuxBootLoader` is called (which would otherwise raise an Objective-C exception). Note that EFI-stub PE kernels (`MZ`) pass the magic check but are rejected by `VZLinuxBootLoader` with `VZErrorDomain Code=1`; use a raw arm64 `Image`.
 
-`--initrd` is fetched the same way. It is optional for the kernel, but a guest
-without one has no `/init` to run: `start` says so before forking, and the guest
-boots a kernel and panics.
+## Guest Initramfs Build
 
-## Guest build
+`guest/init.s` targets `aarch64-unknown-linux-gnu`:
 
-`guest/init.s` targets `aarch64-unknown-linux-gnu` and assembles with the same
-clang:
-
-```
-make guest-obj     # build/guest/init.o, ELF 64-bit LSB relocatable ARM aarch64
+```sh
+make guest-obj   # outputs build/guest/init.o (ELF 64-bit LSB relocatable, aarch64)
+make guest       # links static -nostdlib -e _start build/guest/init (requires ld.lld)
 ```
 
-Linking it needs an ELF linker. Apple ships `ld64`, which cannot, so `make
-guest` looks for `ld.lld` on `PATH` and skips with a note if it is not there.
-With lld installed it produces a static `-nostdlib -e _start` binary.
+`tools/mkinitramfs.py` builds a gzipped `newc` cpio archive directly on macOS without requiring a container:
 
-Packaging is `tools/mkinitramfs.py`: it writes the newc archive itself and gzips
-it, so the guest image is built on the same machine as the host binary with no
-container involved. The layout the init expects:
-
-```
-/init            the linked guest binary
-/mods            kernel modules it loads: vsock, virtio-net, failover
-/proc /sys /dev  empty directories, mounted at boot
-/mnt/host        virtiofs mountpoint for the host share
-/rootfs          distro rootfs; the init chroots here and runs /etc/capybara-boot.sh
-```
-
-```
+```sh
 tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
     --dirs /proc /sys /dev /mnt/host mods \
     --file build/guest/init:/init \
@@ -126,98 +91,58 @@ tools/mkinitramfs.py -o build/guest/initramfs.cpio.gz \
     --tree <modules>:/mods
 ```
 
-Two details that cost an afternoon each if they are wrong:
+Expected initramfs layout:
 
-* `/mods` has to match the kernel exactly. A raw `Image` from a newer
-  `linux-image-*` package accepts the file and then refuses the load on vermagic,
-  and from the console that looks like a kernel with no vsock at all: the guest
-  keeps `lo` and the relay never listens.
-* the archive needs a `mods` directory entry, not just `mods/foo.ko`. Without the
-  parent name the kernel cannot create the file, and the init prints `EE7` —
-  `E` plus its openat sentinel, 999 & 0xff. Give `--dirs` the name as well.
+```text
+/init            statically linked guest/init.s binary (PID 1)
+/mods            kernel modules matching the exact kernel vermagic (vsock, virtio-net, failover)
+/proc /sys /dev  empty mountpoints
+/mnt/host        VirtioFS mountpoint for capyfs
+/rootfs          Alpine rootfs containing /etc/capybara-boot.sh
+```
 
-## Documentation site
+Two packaging requirements:
 
-`docs/index.html` and the pages beside it are generated from the markdown
-by `tools/build_site.py` and committed, so the site is readable straight out of
-a clone and GitHub Pages can serve it from `/docs` with no action beyond picking
-that folder. `docs/.nojekyll` stops Jekyll from touching the assets.
+- Kernel modules under `/mods` must match the exact `vermagic` of the booted kernel; otherwise `finit_module` rejects `vsock` and `virtio-net` and the guest relay cannot start.
+- Include `mods` in `--dirs` so the parent directory entry exists in the cpio archive before `mods/*.ko` entries.
 
-The generator is deliberately small and dependency-free: it understands the
-markdown this repository uses and nothing else. The page shell (sticky header,
-grouped sidebar, on-this-page rail, theme toggle, copy buttons, language switch)
-is `tools/site.css` plus the inline script in `build_site.py`; there is no
-framework and no bundle. Two details that matter:
+## Documentation Site
 
-* every build verifies that each relative `href` and `src` resolves on disk, so
-  a renamed page fails the build instead of shipping a 404;
-* `make site-check` compares the committed HTML against what would be generated
-  and fails on drift, which is the check worth running in CI.
+The HTML pages under `docs/` and `docs/zh/` are generated from the repository markdown files by `tools/build_site.py` and committed to Git so GitHub Pages can serve `/docs` directly (`docs/.nojekyll` disables Jekyll processing).
 
-Edit the markdown, not the HTML. The HTML is an output.
+Edit the markdown source files only, then regenerate and verify:
 
-## Continuous integration
+```sh
+make site
+make site-check
+```
 
-`.github/workflows/ci.yml` runs three jobs, split by what they actually need.
+`build_site.py` verifies that every relative `href` and `src` resolves on disk, and `make site-check` fails if committed HTML diverges from markdown sources.
 
-| Job | Runner | What it does |
+## Continuous Integration
+
+`.github/workflows/ci.yml` defines three jobs:
+
+| Job | Runner | Purpose |
 | --- | --- | --- |
-| `changes` | `ubuntu-latest` | decides whether anything other than markdown changed, so a docs-only commit does not queue a scarce Mac |
-| `docs` | `ubuntu-latest` | `make site-check`: generated pages are current, every relative link resolves, every workflow file parses |
-| `build` | arm64 macOS | builds, signs, assembles the guest objects, runs the suite, packages |
+| `changes` | `ubuntu-latest` | Detects whether non-documentation files changed so docs-only commits skip macOS runners. |
+| `docs` | `ubuntu-latest` | Runs `make site-check` and validates YAML syntax for `.github/workflows/*.yml`. |
+| `build` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | Builds `capybara` and `capybara-mcp`, signs, assembles `guest/init.s`, runs `make test` and `make mcp-test`, and packages `make dist`. |
 
-The `docs` job needs nothing but python3, so it answers in seconds and catches
-the cheap mistakes — a stale generated page, a link to a page that moved.
-`make site-check` verifies links as well as freshness; `make site` refuses to
-leave a page with a `href` or `src` that does not resolve.
+To use a self-hosted Apple Silicon runner instead of `macos-15`, register the runner in GitHub repository settings and set the repository variable:
 
-### Runner labels
-
-The build job needs Apple Silicon, and the label is indirect:
-
-```
-runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
-```
-
-`macos-14` is deliberately not the default. On organisations without access to
-that image the job is cancelled about a second after it starts, before any step
-runs, with a single annotation:
-
-```
-The configuration 'macos-14-arm64-us-default' is not supported
-```
-
-`ubuntu-latest` in the same workflow run was unaffected, so this is a macOS
-arm64 entitlement, not a repository setting. `macos-15` and `macos-13` queue
-normally instead of being rejected.
-
-To point the job at a self-hosted Mac — which is the cheapest way to get real
-arm64 capacity — register it under *Settings → Actions → Runners* and set:
-
-```
+```sh
 gh variable set CAPYBARA_MACOS_RUNNER --body self-hosted
 ```
 
-### What CI cannot check
+## Cutting a Release
 
-Only an Apple Silicon machine can execute the arm64 binary. A job on `macos-13`
-(x86_64) can still cross-compile and package — `clang -arch arm64` works there —
-but `make test` cannot run, so the suite is only executed where it can mean
-something. Everything else in the pipeline works anywhere.
-
-## Troubleshooting
-
-| Symptom | Cause |
-| --- | --- |
-| `daemon did not come up` | read `$HOME/.capybara/capybara.log` |
-| `not entitled` in the log | binary was rebuilt without `make sign` |
-| `no kernel image at ...` | `--kernel` path wrong, or the file is not a kernel |
-| `daemon is not running` on `status` | no daemon, or it died; check the pid file |
-| `status` says `failed` | VM refused; the reason is the last line of the log |
-| docker waits ~15 s then works | normal: the proxy is waiting for the guest engine |
-| docker waits, then EOF after 90 s | the guest never wrote `engine-ready`; the log has no `engine ready` line |
-| `status` says `stopping` | a previous `stop` is still waiting for the guest to exit; a following `start` waits it out |
-
-The log is append-only and survives restarts, so the interesting failure is
-usually not the last line but the first one after the timestamp of the `start`
-you care about.
+1. Update `L_version` in `src/cli/main.s` to the target version (for example `capybara 0.2.3\n`).
+2. Run `make test`, `make mcp-test`, and `make site-check`.
+3. Tag and push:
+   ```sh
+   git tag -a v0.2.3 -m v0.2.3
+   git push origin v0.2.3
+   ```
+4. The release workflow (`.github/workflows/release.yml`) builds and signs on arm64 macOS, verifies that the Git tag matches `L_version`, runs the test suite, publishes `capybara-<version>-arm64.tar.gz` and `SHA256SUMS` to GitHub Releases, and prints the source-archive SHA-256 in the job summary.
+5. Update `url` and `sha256` in `packaging/homebrew/capybara.rb` and copy it to `NezhaCyber/homebrew-tap` (`Formula/capybara.rb`).
