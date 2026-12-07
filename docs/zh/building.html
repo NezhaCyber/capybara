@@ -105,7 +105,8 @@
 <ul><li>Apple Silicon Mac，macOS 13 或更新版本</li><li>Xcode 命令行工具（<code>clang</code>、<code>as</code>、<code>ld</code>、<code>codesign</code>）</li><li>可选：<code>ld.lld</code>（仅 <code>make guest</code> 链接访客机 ELF 二进制时需要）</li><li>可选：Python 3（用于 <code>make site</code>、<code>make site-check</code>、<code>make mcp-test</code>、<code>tools/mkinitramfs.py</code>）与 Pillow（用于 <code>make shots</code>）</li></ul>
 <p>整个构建系统仅使用 <code>make</code>，不依赖第三方包管理器，包含 23 个宿主机汇编文件（<code>src/*/*.s</code>，不含 <code>src/mcp/</code>）、3 个 MCP 服务器汇编文件（<code>src/mcp/*.s</code>）以及 1 个访客机 init 文件（<code>guest/init.s</code>）。</p>
 <h2 id="make-目标">Make 目标</h2>
-<pre><code class="language-text">make            # 构建 build/capybara 与 build/capybara-mcp
+<pre><code class="language-text">make            # 打印全部目标
+make all        # 构建 build/capybara 与 build/capybara-mcp
 make host       # 仅构建 build/capybara
 make mcp        # 仅构建 build/capybara-mcp
 make sign       # 为 build/capybara 附加虚拟化授权 ad-hoc 签名

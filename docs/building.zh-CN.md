@@ -12,7 +12,8 @@
 ## Make 目标
 
 ```text
-make            # 构建 build/capybara 与 build/capybara-mcp
+make            # 打印全部目标
+make all        # 构建 build/capybara 与 build/capybara-mcp
 make host       # 仅构建 build/capybara
 make mcp        # 仅构建 build/capybara-mcp
 make sign       # 为 build/capybara 附加虚拟化授权 ad-hoc 签名

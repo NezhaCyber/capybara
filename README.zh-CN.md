@@ -122,7 +122,8 @@ capybara doctor
 ```sh
 git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
-make            # 编译 build/capybara 与 build/capybara-mcp
+make            # 打印全部目标，再从中挑一个
+make all        # 编译 build/capybara 与 build/capybara-mcp
 make sign       # 仅 macOS：附加 com.apple.security.virtualization 临时签名
 make test       # 运行 36 项单元测试与 48 项集成测试
 make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 会话测试

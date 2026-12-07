@@ -67,6 +67,6 @@ docker ps
 ## Packaging
 
 - **macOS**: Homebrew (`NezhaCyber/tap`), `packaging/install.sh`, release tarballs.
-- **Linux**: `packaging/install.sh`, release tarballs (`linux-amd64`, `linux-arm64`), source builds (`make`).
-- **Termux**: `packaging/install.sh` (installs into `$PREFIX/bin`), Termux package recipe (`packaging/termux/build.sh`), source builds (`make`).
+- **Linux**: `packaging/install.sh`, release tarballs (`linux-amd64`, `linux-arm64`), source builds (`make host`).
+- **Termux**: `packaging/install.sh` (installs into `$PREFIX/bin`), Termux package recipe (`packaging/termux/build.sh`), source builds (`make host`).
 - **Windows**: PowerShell installer (`packaging/install.ps1`), Scoop manifest (`packaging/windows/capybara.json`), release zips (`windows-amd64`), source builds (`make PLAT=windows`).

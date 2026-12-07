@@ -105,7 +105,8 @@
 <ul><li>Apple Silicon Mac running macOS 13 or newer</li><li>Xcode Command Line Tools (<code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code>)</li><li>Optional: <code>ld.lld</code> (only for linking <code>guest/init.s</code> into an ELF binary via <code>make guest</code>)</li><li>Optional: Python 3 (for <code>make site</code>, <code>make site-check</code>, <code>make mcp-test</code>, <code>tools/mkinitramfs.py</code>) and Pillow (for <code>make shots</code>)</li></ul>
 <p>The build uses <code>make</code> directly with no external package managers: 23 host assembly files (<code>src/*/*.s</code> excluding <code>src/mcp/</code>), 3 MCP server assembly files (<code>src/mcp/*.s</code>), and 1 guest init file (<code>guest/init.s</code>).</p>
 <h2 id="make-targets">Make Targets</h2>
-<pre><code class="language-text">make            # build build/capybara and build/capybara-mcp
+<pre><code class="language-text">make            # print the target list
+make all        # build build/capybara and build/capybara-mcp
 make host       # build build/capybara only
 make mcp        # build build/capybara-mcp only
 make sign       # ad-hoc sign build/capybara with virtualization entitlement

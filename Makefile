@@ -138,7 +138,41 @@ BIN       := $(BUILD)/capybara$(EXE)
 MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
 UNIT      := $(BUILD)/unittest$(EXE)
 
-.PHONY: all host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform
+.PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform
+
+.DEFAULT_GOAL := help
+
+help:
+	@echo "capybara $(VERSION) · make"
+	@echo "──────────────────────────────────────────────────────────"
+	@echo "platform  $(PLAT) · $(UNAME_S) $(UNAME_M)"
+	@echo ""
+	@echo "usage  make <target>"
+	@echo ""
+	@echo "build"
+	@echo "  host         build/capybara for this platform"
+	@echo "  mcp          build/capybara-mcp"
+	@echo "  sign         ad-hoc sign with the virtualization entitlement (macos)"
+	@echo "  guest-obj    assemble guest/init.s to an arm64 object"
+	@echo "  guest        link the guest init (needs ld.lld)"
+	@echo "  dist         release tarball in build/dist"
+	@echo ""
+	@echo "check"
+	@echo "  test         unit and integration suites"
+	@echo "  mcp-test     scripted MCP session, checked as JSON"
+	@echo "  qa           tests plus measurements"
+	@echo ""
+	@echo "docs"
+	@echo "  site         regenerate docs/*.html"
+	@echo "  site-check   fail when the committed HTML is stale"
+	@echo "  shots        regenerate docs/images from the binary"
+	@echo ""
+	@echo "other"
+	@echo "  all          host and mcp, what a release needs"
+	@echo "  platform     print the detected toolchain settings"
+	@echo "  install      install into $(INSTALL_PREFIX)/bin"
+	@echo "  version      print the version the binary reports"
+	@echo "  clean        remove build/"
 
 all: host mcp
 

@@ -122,7 +122,8 @@ See [Usage & CLI](docs/usage.md), [Docker & Compose](docs/compose.md), and [Trou
 ```sh
 git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
-make            # builds build/capybara and build/capybara-mcp
+make            # print every target, then pick one
+make all        # build build/capybara and build/capybara-mcp
 make sign       # macOS only: ad-hoc sign with com.apple.security.virtualization
 make test       # 36 unit checks + 48 integration checks
 make mcp-test   # JSON-RPC session tests for capybara-mcp

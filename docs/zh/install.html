@@ -150,7 +150,7 @@ cd capybara
 make
 make sign
 sudo make install</code></pre>
-<p><code>make</code> 会构建 <code>build/capybara</code> 和 <code>build/capybara-mcp</code>；<code>make sign</code> 会对 <code>build/capybara</code> 执行 ad-hoc 签名并附加 <code>com.apple.security.virtualization</code> 授权。缺少签名时，<code>Virtualization.framework</code> 会拒绝启动虚拟机。每次重新编译都会覆盖原签名，需再次执行 <code>make sign</code>。</p>
+<p><code>make all</code> 会构建 <code>build/capybara</code> 和 <code>build/capybara-mcp</code>（直接 <code>make</code> 打印目标清单）；<code>make sign</code> 会对 <code>build/capybara</code> 执行 ad-hoc 签名并附加 <code>com.apple.security.virtualization</code> 授权。缺少签名时，<code>Virtualization.framework</code> 会拒绝启动虚拟机。每次重新编译都会覆盖原签名，需再次执行 <code>make sign</code>。</p>
 <h2 id="验证安装">验证安装</h2>
 <pre><code class="language-sh">capybara version
 codesign --display --entitlements - "$(command -v capybara)"</code></pre>

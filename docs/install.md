@@ -103,7 +103,7 @@ make sign
 sudo make install
 ```
 
-`make` builds `build/capybara` and `build/capybara-mcp`. `make sign` applies an ad-hoc signature carrying the `com.apple.security.virtualization` entitlement. Without `make sign`, `Virtualization.framework` rejects VM startup. Every rebuild overwrites the binary and drops the signature, so run `make sign` after rebuilding.
+`make all` builds `build/capybara` and `build/capybara-mcp`; plain `make` prints the target list. `make sign` applies an ad-hoc signature carrying the `com.apple.security.virtualization` entitlement. Without `make sign`, `Virtualization.framework` rejects VM startup. Every rebuild overwrites the binary and drops the signature, so run `make sign` after rebuilding.
 
 ## Verify Installation
 

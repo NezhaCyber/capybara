@@ -103,7 +103,7 @@ make sign
 sudo make install
 ```
 
-`make` 会构建 `build/capybara` 和 `build/capybara-mcp`；`make sign` 会对 `build/capybara` 执行 ad-hoc 签名并附加 `com.apple.security.virtualization` 授权。缺少签名时，`Virtualization.framework` 会拒绝启动虚拟机。每次重新编译都会覆盖原签名，需再次执行 `make sign`。
+`make all` 会构建 `build/capybara` 和 `build/capybara-mcp`（直接 `make` 打印目标清单）；`make sign` 会对 `build/capybara` 执行 ad-hoc 签名并附加 `com.apple.security.virtualization` 授权。缺少签名时，`Virtualization.framework` 会拒绝启动虚拟机。每次重新编译都会覆盖原签名，需再次执行 `make sign`。
 
 ## 验证安装
 

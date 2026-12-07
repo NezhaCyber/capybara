@@ -150,7 +150,7 @@ cd capybara
 make
 make sign
 sudo make install</code></pre>
-<p><code>make</code> builds <code>build/capybara</code> and <code>build/capybara-mcp</code>. <code>make sign</code> applies an ad-hoc signature carrying the <code>com.apple.security.virtualization</code> entitlement. Without <code>make sign</code>, <code>Virtualization.framework</code> rejects VM startup. Every rebuild overwrites the binary and drops the signature, so run <code>make sign</code> after rebuilding.</p>
+<p><code>make all</code> builds <code>build/capybara</code> and <code>build/capybara-mcp</code>; plain <code>make</code> prints the target list. <code>make sign</code> applies an ad-hoc signature carrying the <code>com.apple.security.virtualization</code> entitlement. Without <code>make sign</code>, <code>Virtualization.framework</code> rejects VM startup. Every rebuild overwrites the binary and drops the signature, so run <code>make sign</code> after rebuilding.</p>
 <h2 id="verify-installation">Verify Installation</h2>
 <pre><code class="language-sh">capybara version
 codesign --display --entitlements - "$(command -v capybara)"</code></pre>

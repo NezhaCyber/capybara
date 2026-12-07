@@ -67,6 +67,6 @@ docker ps
 ## 打包与分发
 
 - **macOS**：Homebrew（`NezhaCyber/tap`）、`packaging/install.sh`、发布包。
-- **Linux**：`packaging/install.sh`、发布包（`linux-amd64`、`linux-arm64`）、源码编译（`make`）。
-- **Termux**：`packaging/install.sh`（自动安装至 `$PREFIX/bin`）、Termux 构建配方（`packaging/termux/build.sh`）、源码编译（`make`）。
+- **Linux**：`packaging/install.sh`、发布包（`linux-amd64`、`linux-arm64`）、源码编译（`make host`）。
+- **Termux**：`packaging/install.sh`（自动安装至 `$PREFIX/bin`）、Termux 构建配方（`packaging/termux/build.sh`）、源码编译（`make host`）。
 - **Windows**：PowerShell 安装脚本（`packaging/install.ps1`）、Scoop 清单（`packaging/windows/capybara.json`）、发布 zip 包（`windows-amd64`）、源码编译（`make PLAT=windows`）。

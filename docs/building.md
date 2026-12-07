@@ -12,7 +12,8 @@ The build uses `make` directly with no external package managers: 23 host assemb
 ## Make Targets
 
 ```text
-make            # build build/capybara and build/capybara-mcp
+make            # print the target list
+make all        # build build/capybara and build/capybara-mcp
 make host       # build build/capybara only
 make mcp        # build build/capybara-mcp only
 make sign       # ad-hoc sign build/capybara with virtualization entitlement
