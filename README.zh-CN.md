@@ -13,7 +13,7 @@
 
 capybara 运行一台轻量 Linux 虚拟机（或桥接至本地/WSL2 引擎），并将 `dockerd` 通过本地 Unix 套接字（`~/.capybara/docker.sock`）暴露给宿主机。在 Apple Silicon macOS 上，宿主机虚拟机控制器、`kqueue` 字节流代理、命令行工具以及访客机 PID 1 init 使用 AArch64 汇编编写，仅链接 `libSystem`、`libobjc`、`Foundation` 和 `Virtualization.framework`；在 Linux、Termux（Android）与 Windows 上，零外部依赖的便携 C11 宿主机采用完全相同的静态环形缓冲区代理架构（Linux/Termux 使用 `epoll`，Windows 使用 `WSAPoll` 与原生 `AF_UNIX`），支持 QEMU/KVM、QEMU/TCG、QEMU/WHPX、WSL2 以及原生 Docker 套接字后端。
 
-容器的镜像拉取、构建与运行仍由标准的 `dockerd` 和 `containerd` 负责。capybara 只替换宿主机侧的虚拟机管理与套接字转发层：二进制体积约 80–160 KiB，数据路径使用静态环形缓冲区，启动后不进行堆内存分配。
+容器的镜像拉取、构建与运行仍由标准的 `dockerd` 和 `containerd` 负责。capybara 只替换宿主机侧的虚拟机管理与套接字转发层：二进制体积约 80–210 KiB，数据路径使用静态环形缓冲区，启动后不进行堆内存分配。
 
 ```text
 macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
@@ -110,7 +110,7 @@ capybara doctor
 
 ## 主要特性
 
-- **极低宿主机开销**：二进制体积约 80–160 KiB，`--no-vm` 空闲常驻内存约 1–8 MiB，数据路径使用 1 MiB `.bss` 静态环形缓冲区，无按请求分配。
+- **极低宿主机开销**：二进制体积约 80–210 KiB，`--no-vm` 空闲常驻内存约 1–8 MiB，数据路径使用 1 MiB `.bss` 静态环形缓冲区，无按请求分配。
 - **按平台原生集成**：macOS 直接调用 `Virtualization.framework` + `kqueue`；Linux 使用 `epoll` + QEMU/KVM（或 `--backend native`）；Termux 使用 `epoll` + QEMU；Windows 使用 `WSAPoll` + `AF_UNIX` + QEMU/WHPX 或 `--backend wsl`。
 - **内置 MCP 服务器**：全平台提供 `capybara-mcp`（可通过 `capybara mcp` 启动），支持 MCP 客户端通过 stdio JSON-RPC 调用 capybara。详见 [MCP 服务器](docs/mcp.zh-CN.md)。
 - **桌面客户端**：原生 V/`gg` 窗口，支持容器与镜像管理、详情抽屉、删除、主题与中英文界面。详见[桌面客户端](docs/gui.zh-CN.md)。
