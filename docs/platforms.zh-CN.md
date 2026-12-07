@@ -1,87 +1,72 @@
 # 平台支持与远程访问
 
-capybara 宿主机守护进程目前仅支持 Apple Silicon macOS（arm64，macOS 13 及以上版本）。本页说明平台依赖边界、从其他系统通过 SSH 远程操作 Mac 宿主机的方法，以及跨平台后端所需的工作量。
+capybara 现已原生支持 **macOS（Apple Silicon）**、**Linux（`x86_64` / `arm64`）**、**Termux（Android `aarch64` / `x86_64`）** 以及 **Windows 10/11（`x64` / `arm64`）**。各平台提供完全一致的命令行界面、控制协议（`control.sock`）、Docker 数据套接字（`docker.sock`）、1 MiB 静态 `.bss` 环形缓冲区代理以及 `capybara-mcp` JSON-RPC 服务器。
 
 ## 支持矩阵
 
-| 宿主机系统 | 虚拟化接口 | 事件循环 | 进程间通信 | 状态 |
-| --- | --- | --- | --- | --- |
-| macOS（arm64） | `Virtualization.framework` | `kqueue` | `AF_UNIX` | 已支持 |
-| Linux（`x86_64` / `arm64`） | KVM（`/dev/kvm` ioctl） | `epoll` | `AF_UNIX` | 未实现 |
-| Windows 11（`arm64` / `x64`） | WHPX | IOCP / select | 命名管道 | 未实现 |
+| 宿主机系统 | 实现方式 | 虚拟化 / 运行时后端 | 事件循环 | 进程间通信 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| macOS（`arm64`，13+） | AArch64 汇编（`src/`） | `Virtualization.framework`（`AF_VSOCK` + `virtiofs`） | `kqueue` | `AF_UNIX` | 已支持 |
+| Linux（`x86_64` / `arm64`） | 零依赖 C11（`src/portable/`） | QEMU + KVM（`/dev/kvm`，自动回退 TCG，`vhost-vsock` / TCP，`virtio-9p`）或 `--backend native` | `epoll` + `eventfd` | `AF_UNIX` | 已支持 |
+| Termux（Android `aarch64` / `x86_64`） | 零依赖 C11（`src/portable/`） | QEMU（`qemu-system-aarch64-headless`，TCG 或可用时自动启用 KVM，`virtio-9p`） | `epoll` + `eventfd` | `AF_UNIX` | 已支持 |
+| Windows 10 1803+ / 11（`x64` / `arm64`） | 零依赖 C11（`src/portable/`） | QEMU + WHPX（`-accel whpx`，自动回退 TCG）或 `--backend wsl`（WSL2） | `WSAPoll` | 原生 `AF_UNIX` | 已支持 |
 
-## 为什么其他平台需要独立后端
+## 各平台后端说明
 
-宿主机二进制直接基于 `Virtualization.framework` 实现虚拟机监控器。支持 Linux 或 Windows 需要编写对应平台的 VMM 后端，而非重新编译现有代码：
+### macOS（Apple Silicon）
 
-| 子系统 | macOS（`Virtualization.framework`） | Linux（KVM） |
-| --- | --- | --- |
-| 创建虚拟机 | `[[VZVirtualMachine alloc] initWithConfiguration:]` | `ioctl(/dev/kvm, KVM_CREATE_VM)` |
-| 映射访客内存 | 配置对象属性 | `KVM_SET_USER_MEMORY_REGION` |
-| 运行 vCPU | 由框架线程托管 | `mmap` vCPU 并在 `KVM_RUN` 循环中处理退出原因 |
-| virtio-vsock | `VZVirtioSocketDeviceConfiguration` | 用户态 virtio 队列实现或对接 `vhost-vsock` |
-| virtio-fs | `VZVirtioFileSystemDeviceConfiguration` | `virtiofsd` 与 FUSE-over-virtio 守护进程 |
-| 串口控制台 | `VZVirtioConsoleDeviceSerialPortConfiguration` | 用户态 virtio 串口设备 |
+macOS 后端保持纯 AArch64 汇编实现（`src/vmm/`、`src/net/kqueue_loop.s`、`src/daemon/`），通过 `objc_msgSend` 和静态 Objective-C block 直接驱动 `Virtualization.framework`，不依赖 QEMU。
 
-`src/vmm` 与 `src/net` 中的 macOS 后端约 3,800 行汇编代码。Linux KVM 后端或 Windows WHPX 后端都需要同等规模的独立实现。
+### Linux（`x86_64` / `arm64`）
 
-此外，Linux 宿主机本身就可以直接在内核上原生运行 `dockerd`，并不存在 macOS 上的虚拟机封装层。同时，Linux 服务器大多运行无界面（headless）服务，没有大量桌面应用争抢内存；capybara 专为本地 MacBook 上同时开着浏览器、IDE、各类桌面应用和本地大模型（LLM）的开发与测试场景而设计，不面向服务器或生产环境部署。
+- **默认模式（`--backend auto` / `--backend qemu`）**：通过 `qemu-system-x86_64` 或 `qemu-system-aarch64` 启动 Linux 访客机；当 `/dev/kvm` 可读写时自动启用 `-enable-kvm -cpu host`，否则自动回退至 TCG（`-accel tcg -cpu max`）。数据通道优先使用 `vhost-vsock-pci`，否则自动通过本机回环 TCP 端口转发；目录共享使用 `virtio-9p`，无需 root 或额外运行 `virtiofsd`。
+- **原生套接字直连（`--backend native`）**：将 capybara 零分配环形缓冲区代理直接对接到本机或 rootless `dockerd` 套接字（`$CAPYBARA_NATIVE_SOCKET`、`$XDG_RUNTIME_DIR/docker.sock` 或 `/var/run/docker.sock`），无需启动嵌套虚拟机。
 
-## 代码模块可移植性
+### Termux（Android）
 
-| 模块 | 是否可移植 | 跨平台替换方案 |
-| --- | --- | --- |
-| `src/sys/mem.s`、`src/net/ringbuf.s`、`src/cli/argv.s` | 是 | 无需修改 |
-| `src/daemon/ipc.s` | 是 | 无需修改 |
-| `src/net/kqueue_loop.s` | 否 | Linux 换为 `epoll`，Windows 换为 IOCP |
-| `src/daemon/daemon.s` | 否 | Linux 使用 `fork`，Windows 使用 `CreateProcess` |
-| `src/vmm/*` | 否 | 按平台实现独立虚拟化后端 |
+- 自动识别 Android/Termux 环境（`__ANDROID__`、`$TERMUX_VERSION` 或包含 `com.termux` 的 `$PREFIX`）。
+- 状态目录位于 `$HOME/.capybara`，临时目录自动遵守 `$TMPDIR` / `$PREFIX/tmp`，不硬编码 `/tmp` 或 `/usr/bin/curl`。
+- 通过 `qemu-system-aarch64`（`pkg install qemu-system-aarch64-headless`）+ `virtio-9p` 共享目录 + 用户态网络启动访客机，全程无需 root。
+- `capybara doctor` 会检查 Termux 依赖并直接给出 `pkg install` 修复命令。
 
-后端接口边界定义在 [`src/common/platform.inc`](https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc)，列出了宿主机后端需提供的九个入口点。
+### Windows（10 1803+ / 11）
 
-## 从 Linux、WSL 或 Termux 远程访问 Mac
+- 编译为原生 `capybara.exe` 与 `capybara-mcp.exe`，使用 Winsock2 原生 `AF_UNIX` 套接字（可直接配合 `docker --host unix://...`）、`WSAPoll`、`CreateProcessA` 后台守护进程、`GetProcessMemoryInfo` 内存统计以及 `GetUserDefaultUILanguage` 自动中英文切换。
+- **QEMU + WHPX（`--backend qemu`）**：检测到 `WinHvPlatform.dll` 时自动启用 Windows Hypervisor Platform（`-accel whpx,kernel-irqchip=off`），否则回退至 TCG。
+- **WSL2（`--backend wsl`，或在未安装 QEMU 且存在 `wsl.exe` 时自动选择）**：将 `%USERPROFILE%\.capybara\docker.sock` 桥接到 WSL2 内的 `dockerd`。
 
-虽然守护进程必须运行在 Mac 上，但任何具备 SSH 客户端的系统都可以远程控制 capybara 并使用其 Docker 套接字，无需在客户端安装原生二进制。
+## 模块架构对照
 
-### 远程控制命令
+| 模块层级 | macOS（`arm64`） | Linux / Termux | Windows |
+| --- | --- | --- | --- |
+| 内存与环形缓冲区 | `src/sys/mem.s`、`src/net/ringbuf.s` | `src/portable/mem.c`、`src/portable/ringbuf.c` | `src/portable/mem.c`、`src/portable/ringbuf.c` |
+| 事件循环 | `src/net/kqueue_loop.s` | `src/portable/event_epoll.c` | `src/portable/event_win.c` |
+| 守护进程与套接字 | `src/daemon/daemon.s`、`src/daemon/spawn.s` | `src/portable/daemon_posix.c` | `src/portable/daemon_win.c` |
+| 虚拟化 / 运行时 | `src/vmm/vz_vm.s`、`src/vmm/objc.s` | `src/portable/vmm_posix.c` | `src/portable/vmm_win.c` |
+| MCP 服务器 | `src/mcp/*.s` | `src/portable/mcp_main.c`、`mcp_text.c` | `src/portable/mcp_main.c`、`mcp_text.c` |
 
-```sh
-ssh mac.local 'printf "STATUS\n" | nc -U ~/.capybara/control.sock'
-```
+后端边界定义在 [`src/common/platform.inc`](https://github.com/NezhaCyber/capybara/blob/main/src/common/platform.inc) 与 [`src/portable/capy.h`](https://github.com/NezhaCyber/capybara/blob/main/src/portable/capy.h)。
 
-也可以使用仓库自带的封装脚本 `packaging/capybara-remote`：
+## 通过 SSH 远程控制宿主机
+
+仍可通过 SSH 远程控制另一台机器上的 capybara 守护进程：
 
 ```sh
 capybara-remote mac.local status
 capybara-remote mac.local stop
 ```
 
-### 转发 Docker 套接字
-
-OpenSSH 6.7 及以上版本支持直接转发 Unix 域套接字：
+或者使用 OpenSSH 6.7+ 转发 Docker 套接字：
 
 ```sh
-# 在 Linux、WSL 或 Termux 客户端上执行
 ssh -N -L /tmp/capybara-docker.sock:$HOME/.capybara/docker.sock mac.local &
 export DOCKER_HOST=unix:///tmp/capybara-docker.sock
 docker ps
 ```
 
-虚拟机、代理和容器引擎仍在 Mac 上运行，远端 Docker CLI 通过 SSH 隧道与宿主机套接字通信。
+## 打包与分发
 
-## 非 macOS 系统的打包说明
-
-由于当前二进制无法在 Linux、Windows 或 Android/Termux 上执行，项目暂不发布 `apt`、`dnf`、`pacman`、Chocolatey、winget 或 Termux 软件包。
-
-在以下条件之一实现后，再发布对应平台包才具备实际可用性：
-
-1. 将 CLI 拆分为可移植的远程客户端（通过 TCP 或 SSH 连接 Mac 守护进程）；或
-2. 实现对应平台的原生虚拟化后端（Linux KVM 或 Windows WHPX）。
-
-## 路线图
-
-1. **macOS 宿主机（已实现）**：虚拟机生命周期、`dockerd` 访客机、Compose 支持、`kqueue` vsock 代理与 MCP 服务器。
-2. **宿主机侧端口转发**：将容器发布端口映射到 `127.0.0.1`。
-3. **基于 TCP 的远程控制传输**：支持远程 CLI 直接连接。
-4. **远程客户端软件包**：提供 `apt`、Chocolatey 与 Termux 客户端包。
-5. **Linux KVM 后端**与 **Windows WHPX 后端**。
+- **macOS**：Homebrew（`NezhaCyber/tap`）、`packaging/install.sh`、发布包。
+- **Linux**：`packaging/install.sh`、发布包（`linux-amd64`、`linux-arm64`）、源码编译（`make`）。
+- **Termux**：`packaging/install.sh`（自动安装至 `$PREFIX/bin`）、Termux 构建配方（`packaging/termux/build.sh`）、源码编译（`make`）。
+- **Windows**：PowerShell 安装脚本（`packaging/install.ps1`）、Scoop 清单（`packaging/windows/capybara.json`）、发布 zip 包（`windows-amd64`）、源码编译（`make PLAT=windows`）。

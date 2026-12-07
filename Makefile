@@ -1,65 +1,153 @@
-# capybara -- host VMM controller, kqueue proxy and guest init.
+# capybara -- lightweight local container runtime host and MCP server.
 #
-# Two independent toolchains fall out of one Makefile:
-#   host  : clang -arch arm64, linked against Foundation, Virtualization, libobjc
-#   guest : clang -target aarch64-unknown-linux-gnu, linked with ld.lld
+# Supported host platforms (auto-detected, or override with PLAT=...):
+#   macos   : Apple Silicon AArch64 assembly (Virtualization.framework + kqueue)
+#   linux   : Portable zero-alloc C host (epoll + QEMU/KVM or native dockerd)
+#   termux  : Android/Termux portable C host (epoll + QEMU/TCG, $PREFIX paths)
+#   windows : Win32/Winsock2 portable C host (WSAPoll + AF_UNIX + QEMU/WHPX or WSL2)
 #
-# The guest half only builds where an ELF linker exists. Apple ships ld64, not
-# lld, so `make guest` is opt-in and skips with a note otherwise.
+# Guest initramfs half:
+#   guest   : clang -target aarch64-unknown-linux-gnu, linked with ld.lld
 
-# Only the macOS backend exists. Building the host half anywhere else produces a
-# Mach-O image that cannot run, so the build stops here instead. See
-# docs/platforms.md for what a Linux or Windows backend would require.
-UNAME_S   := $(shell uname -s)
+UNAME_S   := $(shell uname -s 2>/dev/null || echo Windows_NT)
+UNAME_M   := $(shell uname -m 2>/dev/null || echo x86_64)
+UNAME_O   := $(shell uname -o 2>/dev/null || echo unknown)
 
-CC        := clang
-ARCH      := arm64
+ifndef PLAT
+  ifeq ($(UNAME_S),Darwin)
+    PLAT := macos
+  else ifneq (,$(findstring MINGW,$(UNAME_S))$(findstring MSYS,$(UNAME_S))$(findstring CYGWIN,$(UNAME_S))$(findstring Windows_NT,$(UNAME_S)))
+    PLAT := windows
+  else ifneq (,$(TERMUX_VERSION)$(findstring com.termux,$(PREFIX))$(findstring Android,$(UNAME_O)))
+    PLAT := termux
+  else
+    PLAT := linux
+  endif
+endif
+
+# Normalize architecture label for release archives
+ifeq ($(UNAME_M),aarch64)
+  ARCH_NORM := arm64
+else ifeq ($(UNAME_M),arm64)
+  ARCH_NORM := arm64
+else ifeq ($(UNAME_M),x86_64)
+  ARCH_NORM := amd64
+else ifeq ($(UNAME_M),AMD64)
+  ARCH_NORM := amd64
+else
+  ARCH_NORM := $(UNAME_M)
+endif
+
 BUILD     := build
+ARCH      ?= arm64
 
-ASFLAGS   := -arch $(ARCH) -Isrc -Isrc/common -c -Wall -Wextra -Wno-unused-parameter
-LDFLAGS   := -arch $(ARCH) -Wl,-dead_strip
-LIBS      := -framework Foundation -framework CoreFoundation -framework Virtualization -lobjc
-
-# src/mcp is a second program, not part of this one: it links no framework and
-# must not drag Virtualization.framework into a process that only talks JSON.
-HOST_SRC  := $(filter-out src/mcp/%,$(sort $(wildcard src/*/*.s)))
-HOST_OBJ  := $(patsubst src/%.s,$(BUILD)/host/%.o,$(HOST_SRC))
-BIN       := $(BUILD)/capybara
-
-MCP_SRC   := $(sort $(wildcard src/mcp/*.s))
-MCP_OBJ   := $(patsubst src/mcp/%.s,$(BUILD)/mcp/%.o,$(MCP_SRC))
-MCP_BIN   := $(BUILD)/capybara-mcp
-MCP_VER   := $(BUILD)/mcp/version.s
-MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o $(BUILD)/host/sys/i18n.o
-MCP_LIBS  := -framework CoreFoundation
+# Single source of truth for the version is the string the macOS binary reports;
+# the release workflow refuses to publish a tag that disagrees with it.
+VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9.]*' | head -1)
+DIST      := build/dist
 
 GUEST_TARGET := aarch64-unknown-linux-gnu
 GUEST_SRC := $(sort $(wildcard guest/*.s))
 GUEST_OBJ := $(patsubst guest/%.s,$(BUILD)/guest/%.o,$(GUEST_SRC))
 GUEST_BIN := $(BUILD)/guest/init
-
 LD_LLD    := $(shell command -v ld.lld 2>/dev/null)
 
-# Single source of truth for the version is the string the binary reports; the
-# release workflow refuses to publish a tag that disagrees with it.
-VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9.]*' | head -1)
-DIST      := build/dist
-DIST_NAME := capybara-$(VERSION)-arm64
+# ---------------------------------------------------------------------------
+# Platform toolchain and source selection
+# ---------------------------------------------------------------------------
 
-.PHONY: all host mcp guest guest-obj initramfs sign test qa mcp-test shots site site-check clean install version dist
+ifeq ($(PLAT),macos)
+  CC        ?= clang
+  EXE       :=
+  ASFLAGS   := -arch $(ARCH) -Isrc -Isrc/common -c -Wall -Wextra -Wno-unused-parameter
+  LDFLAGS   := -arch $(ARCH) -Wl,-dead_strip
+  LIBS      := -framework Foundation -framework CoreFoundation -framework Virtualization -lobjc
+  HOST_SRC  := $(filter-out src/mcp/%,$(sort $(wildcard src/*/*.s)))
+  HOST_OBJ  := $(patsubst src/%.s,$(BUILD)/host/%.o,$(HOST_SRC))
+  MCP_SRC   := $(sort $(wildcard src/mcp/*.s))
+  MCP_OBJ   := $(patsubst src/mcp/%.s,$(BUILD)/mcp/%.o,$(MCP_SRC))
+  MCP_VER   := $(BUILD)/mcp/version.s
+  MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o $(BUILD)/host/sys/i18n.o
+  MCP_LIBS  := -framework CoreFoundation
+  UNIT_OBJS := $(BUILD)/host/sys/mem.o $(BUILD)/host/net/ringbuf.o
+  UNIT_CFLAGS := -arch $(ARCH) -O1 -Wall -Wextra
+  DIST_NAME := capybara-$(VERSION)-arm64
+  INSTALL_PREFIX ?= /usr/local
+else
+  ifeq ($(PLAT),windows)
+    CC       ?= gcc
+    EXE      := .exe
+    PLAT_DEF := -D_WIN32_WINNT=0x0A00
+    PLAT_SRC := src/portable/event_win.c src/portable/daemon_win.c src/portable/vmm_win.c
+    LIBS     := -lws2_32 -lpsapi
+    MCP_LIBS := -lpsapi
+    DIST_NAME := capybara-$(VERSION)-windows-$(ARCH_NORM)
+    INSTALL_PREFIX ?= /usr/local
+  else ifeq ($(PLAT),termux)
+    CC       ?= clang
+    EXE      :=
+    PLAT_DEF := -DCAPY_TERMUX=1 -D_GNU_SOURCE
+    PLAT_SRC := src/portable/event_epoll.c src/portable/daemon_posix.c src/portable/vmm_posix.c
+    LIBS     :=
+    MCP_LIBS :=
+    DIST_NAME := capybara-$(VERSION)-termux-$(ARCH_NORM)
+    INSTALL_PREFIX ?= $(if $(PREFIX),$(PREFIX),/data/data/com.termux/files/usr)
+  else
+    CC       ?= cc
+    EXE      :=
+    PLAT_DEF := -D_GNU_SOURCE
+    PLAT_SRC := src/portable/event_epoll.c src/portable/daemon_posix.c src/portable/vmm_posix.c
+    LIBS     :=
+    MCP_LIBS :=
+    DIST_NAME := capybara-$(VERSION)-linux-$(ARCH_NORM)
+    INSTALL_PREFIX ?= /usr/local
+  endif
+
+  CFLAGS    := -std=c11 -O2 -Wall -Wextra -Wno-unused-parameter -Isrc/portable \
+               -DCAPY_VERSION=\"$(VERSION)\" $(PLAT_DEF)
+  LDFLAGS   ?=
+
+  PORT_COMMON := \
+      src/portable/mem.c \
+      src/portable/ringbuf.c \
+      src/portable/log.c \
+      src/portable/i18n.c \
+      src/portable/paths.c \
+      src/portable/proc.c \
+      src/portable/proxy.c \
+      src/portable/ipc.c \
+      src/portable/run.c \
+      src/portable/client.c \
+      src/portable/selftest.c \
+      src/portable/doctor.c \
+      src/portable/fetch.c \
+      src/portable/main.c
+
+  HOST_SRC  := $(PORT_COMMON) $(PLAT_SRC)
+  HOST_OBJ  := $(patsubst src/portable/%.c,$(BUILD)/host/%.o,$(HOST_SRC))
+
+  MCP_SRC   := src/portable/mcp_main.c src/portable/mcp_text.c \
+               src/portable/mem.c src/portable/log.c src/portable/i18n.c src/portable/proc.c
+  MCP_OBJ   := $(patsubst src/portable/%.c,$(BUILD)/mcp/%.o,$(MCP_SRC))
+
+  UNIT_OBJS := $(BUILD)/host/mem.o $(BUILD)/host/ringbuf.o
+  UNIT_CFLAGS := -O1 -Wall -Wextra
+endif
+
+BIN       := $(BUILD)/capybara$(EXE)
+MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
+UNIT      := $(BUILD)/unittest$(EXE)
+
+.PHONY: all host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform
 
 all: host mcp
 
-ifeq ($(UNAME_S),Darwin)
-host: $(BIN)
-else
-host:
-	@echo "capybara: the host half needs macOS; this machine is $(UNAME_S)." >&2
-	@echo "           Virtualization.framework has no equivalent here." >&2
-	@echo "           docs/platforms.md explains what a port would take." >&2
-	@exit 1
-endif
+platform:
+	@echo "PLAT=$(PLAT) ARCH=$(ARCH_NORM) CC=$(CC) VERSION=$(VERSION)"
 
+host: $(BIN)
+
+ifeq ($(PLAT),macos)
 $(BUILD)/host/%.o: src/%.s
 	@mkdir -p $(dir $@)
 	$(CC) $(ASFLAGS) $< -o $@
@@ -67,13 +155,6 @@ $(BUILD)/host/%.o: src/%.s
 $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
-
-# capybara-mcp: the MCP server. Same assembler, same helpers, no hypervisor
-# framework. It links CoreFoundation only because the shared locale logic in
-# src/sys/i18n.s asks the device for its language.
-#
-# The version it reports comes from the string the CLI prints, so the two
-# binaries cannot disagree about what release this is.
 
 $(BUILD)/mcp/%.o: src/mcp/%.s
 	@mkdir -p $(dir $@)
@@ -87,13 +168,30 @@ $(BUILD)/mcp/version.o: $(MCP_VER)
 	@mkdir -p $(dir $@)
 	$(CC) $(ASFLAGS) $< -o $@
 
-mcp: $(MCP_BIN)
-
 $(MCP_BIN): $(MCP_OBJ) $(BUILD)/mcp/version.o $(MCP_SYS)
 	@mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) -o $@ $^ $(MCP_LIBS)
+else
+$(BUILD)/host/%.o: src/portable/%.c src/portable/capy.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# Objects always assemble; linking the guest is what needs ld.lld.
+$(BIN): $(HOST_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
+
+$(BUILD)/mcp/%.o: src/portable/%.c src/portable/capy.h src/portable/mcp_text.h
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(MCP_BIN): $(MCP_OBJ)
+	@mkdir -p $(dir $@)
+	$(CC) $(LDFLAGS) -o $@ $(MCP_OBJ) $(MCP_LIBS)
+endif
+
+mcp: $(MCP_BIN)
+
+# Guest PID 1 init (Linux arm64 ELF)
 guest-obj: $(GUEST_OBJ)
 
 $(BUILD)/guest/%.o: guest/%.s
@@ -112,43 +210,44 @@ $(GUEST_BIN): $(GUEST_OBJ)
 	@true
 endif
 
+ifeq ($(PLAT),macos)
 sign: $(BIN)
 	codesign --force --sign - --entitlements capybara.entitlements $(BIN)
 	codesign --display --entitlements - $(BIN) 2>&1 | tail -6
+else
+sign: $(BIN)
+	@echo "sign: codesign is only required on macOS (skipped on $(PLAT))"
+endif
 
-# Unit tests link against the real objects, so a broken primitive fails here
-# rather than somewhere downstream with a confusing symptom.
-UNIT := $(BUILD)/unittest
-
-$(UNIT): tests/unit.c $(BUILD)/host/sys/mem.o $(BUILD)/host/net/ringbuf.o
+$(UNIT): tests/unit.c $(UNIT_OBJS)
 	@mkdir -p $(dir $@)
-	$(CC) -arch $(ARCH) -O1 -Wall -Wextra -o $@ $^
+	$(CC) $(UNIT_CFLAGS) -o $@ $^
 
-# QA: everything measured, in one report. Slow-ish (it starts a daemon).
 qa: $(BIN) $(UNIT)
 	@sh tools/qa.sh
 
+ifeq ($(PLAT),windows)
+test: $(BIN) $(MCP_BIN) $(UNIT)
+	@$(UNIT)
+	@python3 tests/win_test.py
+
+mcp-test: $(MCP_BIN) $(BIN)
+	@python3 tests/win_test.py --mcp-only
+else
 test: $(BIN) $(UNIT)
 	@$(UNIT)
 	@sh tests/run.sh
 
-# The MCP server is exercised over its real transport: a scripted session on
-# stdin, checked with python3's json module. Kept out of `test` so the C unit
-# and integration suites keep meaning what they meant.
 mcp-test: $(MCP_BIN) $(BIN)
 	@sh tests/mcp.sh
+endif
 
-# The HTML under docs/ is generated from the markdown and committed, so the site
-# works when served straight out of the repository. `site-check` fails when a
-# page has drifted from its source, which is what CI should run.
 site:
 	@python3 tools/build_site.py
 
 site-check:
 	@python3 tools/build_site.py --check
 
-# Regenerates docs/images from the binary's own output. The captures are plain
-# text under docs/captures, so a diff on them shows what actually changed.
 shots: $(BIN)
 	@sh tools/capture.sh
 	@python3 tools/render_terminal.py docs/captures/help.txt docs/images/help.png
@@ -160,19 +259,30 @@ clean:
 	rm -rf $(BUILD)
 
 install: $(BIN) $(MCP_BIN)
-	install -d $(DESTDIR)/usr/local/bin
-	install -m 0755 $(BIN) $(DESTDIR)/usr/local/bin/capybara
-	install -m 0755 $(MCP_BIN) $(DESTDIR)/usr/local/bin/capybara-mcp
+	install -d $(DESTDIR)$(INSTALL_PREFIX)/bin
+	install -m 0755 $(BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara$(EXE)
+	install -m 0755 $(MCP_BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara-mcp$(EXE)
 
 version:
 	@echo $(VERSION)
 
-# The release tarball: the signed binary, the entitlements it was signed with,
-# and the readme. SHA256SUMS is what install.sh and the formula check against.
+ifeq ($(PLAT),windows)
+dist: $(BIN) $(MCP_BIN)
+	@mkdir -p $(DIST)/$(DIST_NAME)/bin
+	@cp $(BIN) $(DIST)/$(DIST_NAME)/bin/capybara.exe
+	@cp $(MCP_BIN) $(DIST)/$(DIST_NAME)/bin/capybara-mcp.exe
+	@cp README.md LICENSE $(DIST)/$(DIST_NAME)/
+	@python3 -c 'import shutil, hashlib; p = shutil.make_archive("$(DIST)/$(DIST_NAME)", "zip", "$(DIST)", "$(DIST_NAME)"); h = hashlib.sha256(open(p, "rb").read()).hexdigest(); open("$(DIST)/SHA256SUMS", "w").write(f"{h}  $(DIST_NAME).zip\n"); print(f"{h}  $(DIST_NAME).zip")'
+else
 dist: $(BIN) $(MCP_BIN)
 	@mkdir -p $(DIST)/$(DIST_NAME)/bin
 	@cp $(BIN) $(DIST)/$(DIST_NAME)/bin/capybara
 	@cp $(MCP_BIN) $(DIST)/$(DIST_NAME)/bin/capybara-mcp
+ifeq ($(PLAT),macos)
 	@cp capybara.entitlements README.md LICENSE $(DIST)/$(DIST_NAME)/
+else
+	@cp README.md LICENSE $(DIST)/$(DIST_NAME)/
+endif
 	@tar -czf $(DIST)/$(DIST_NAME).tar.gz -C $(DIST) $(DIST_NAME)
-	@cd $(DIST) && shasum -a 256 $(DIST_NAME).tar.gz > SHA256SUMS && cat SHA256SUMS
+	@cd $(DIST) && (shasum -a 256 $(DIST_NAME).tar.gz 2>/dev/null || sha256sum $(DIST_NAME).tar.gz) > SHA256SUMS && cat SHA256SUMS
+endif

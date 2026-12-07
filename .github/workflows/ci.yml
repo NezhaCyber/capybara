@@ -10,27 +10,7 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# Two classes of work, because they have different requirements.
-#
-# The docs job needs nothing but python3, so it runs on Linux in seconds and
-# catches the failures that are easy to introduce and cheap to catch: a stale
-# generated page, a broken link, a workflow file that no longer parses.
-#
-# The build job needs an Apple Silicon macOS runner, because Virtualization
-# framework exists nowhere else and the binary cannot be executed on anything
-# else either. The label is configurable so a repository that cannot schedule
-# the hosted arm64 image can point it at a self-hosted Mac without editing this
-# file:
-#
-#   Settings -> Secrets and variables -> Actions -> Variables
-#   CAPYBARA_MACOS_RUNNER = self-hosted        (or any label you run)
-#
-# Leave it unset to use a hosted image.
-
 jobs:
-  # macOS runners are scarce and slow to start. A commit that only touches
-  # markdown does not need one, so the build job is gated on this check. The
-  # docs job always runs -- a docs change is exactly when site-check matters.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -84,13 +64,9 @@ jobs:
           sys.exit(bad)
           PY
 
-  build:
+  build-macos:
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    # macos-14 resolves to the arm64 image, which some organisations cannot
-    # schedule: the job is cancelled within a second with
-    # "configuration 'macos-14-arm64-us-default' is not supported".
-    # macos-15 and later queue normally, so that is the default here.
     runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     steps:
@@ -114,8 +90,6 @@ jobs:
       - name: test
         run: make test
 
-      # The MCP server is a second binary with its own transport, so it gets
-      # its own build and its own session-level checks.
       - name: mcp server
         run: make mcp && make mcp-test
 
@@ -124,6 +98,95 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: capybara-arm64
+          name: capybara-macos-arm64
           path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-linux:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: host
+        run: |
+          uname -a
+          cc --version | head -1
+
+      - name: build
+        run: make PLAT=linux all
+
+      - name: test
+        run: make PLAT=linux test && make PLAT=linux mcp-test
+
+      - name: package
+        run: make PLAT=linux dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-linux-${{ matrix.arch }}
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-termux:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build and test termux target (host smoke)
+        run: |
+          make PLAT=termux CC=cc all
+          make PLAT=termux CC=cc test
+          make PLAT=termux CC=cc mcp-test
+          make PLAT=termux CC=cc dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-termux-amd64
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-windows:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: host
+        shell: bash
+        run: |
+          uname -a
+          gcc --version | head -1
+
+      - name: build
+        shell: bash
+        run: make PLAT=windows CC=gcc all
+
+      - name: test
+        shell: bash
+        run: make PLAT=windows CC=gcc test
+
+      - name: package
+        shell: bash
+        run: make PLAT=windows CC=gcc dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-windows-amd64
+          path: build/dist/*.zip
           if-no-files-found: error

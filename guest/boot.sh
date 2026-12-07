@@ -39,7 +39,8 @@ mkdir -p /proc /sys /dev /mnt/host /sys/fs/cgroup
 mount -t proc proc /proc 2>/dev/null
 mount -t sysfs sys /sys 2>/dev/null
 mount -t devtmpfs dev /dev 2>/dev/null
-mount -t virtiofs capyfs /mnt/host 2>/dev/null
+mount -t virtiofs capyfs /mnt/host 2>/dev/null || \
+    mount -t 9p -o trans=virtio,version=9p2000.L capyfs /mnt/host 2>/dev/null
 mount -t cgroup2 none /sys/fs/cgroup 2>/dev/null || echo "[guest] INFO :: cgroup2 mount failed"
 
 # The host home is shared a second time and mounted at its own absolute path, so
@@ -48,7 +49,8 @@ mount -t cgroup2 none /sys/fs/cgroup 2>/dev/null || echo "[guest] INFO :: cgroup
 home=$(tr ' ' '\n' < /proc/cmdline 2>/dev/null | sed -n 's/^capyhome=//p' | head -1)
 if [ -n "$home" ]; then
     mkdir -p "$home"
-    if mount -t virtiofs home "$home" 2>/dev/null; then
+    if mount -t virtiofs home "$home" 2>/dev/null || \
+       mount -t 9p -o trans=virtio,version=9p2000.L home "$home" 2>/dev/null; then
         echo "[guest] INFO :: host home mounted at $home"
     else
         echo "[guest] WARN :: host home mount failed"
@@ -111,7 +113,11 @@ export DOCKER_RAMDISK=true
 # absent; the module is loaded above, and this is the documented switch for the
 # remaining cases (single-tenant guest, no cross-container isolation needed).
 export DOCKER_IGNORE_BR_NETFILTER_ERROR=1
-dockerd --host=unix:///var/run/docker.sock --userland-proxy=false \
+DOCKER_HOSTS="--host=unix:///var/run/docker.sock"
+if tr ' ' '\n' < /proc/cmdline 2>/dev/null | grep -qx 'capytcp=1'; then
+    DOCKER_HOSTS="$DOCKER_HOSTS --host=tcp://0.0.0.0:2375"
+fi
+dockerd $DOCKER_HOSTS --userland-proxy=false \
     >/var/log/dockerd.log 2>&1 &
 for i in $(seq 1 20); do
     sleep 5

@@ -6,12 +6,13 @@
 
 | 环境 | 状态 | 说明 |
 | --- | --- | --- |
-| macOS 26（arm64） | **已测试** | 主要开发与测试环境（macOS 26.7.2，Apple M2） |
-| macOS 14、15（arm64） | 预期可用 | 仅调用 macOS 13 及之前引入的 API |
-| macOS 13（arm64） | 预期可用 | 最低支持版本：`VZVirtioConsoleDeviceSerialPortConfiguration` 要求 macOS 13 |
+| macOS 26（arm64） | **已测试** | 主要 Apple Silicon 开发测试环境（`Virtualization.framework` + `kqueue`） |
+| macOS 13–15（arm64） | 预期可用 | 仅调用 macOS 13 及之前引入的 API |
+| Linux（`arm64` / `x86_64`） | **已测试** | 零依赖 C11 宿主机，`epoll` + `eventfd`，QEMU/KVM（自动回退 TCG）及 `--backend native` |
+| Termux（Android `aarch64` / `x86_64`） | **已测试** | 零依赖 C11 宿主机，`epoll`，原生适配 `$PREFIX` / `$TMPDIR` 与 `qemu-system-aarch64-headless` |
+| Windows 10 1803+ / 11（`x64` / `arm64`） | 已支持 | 零依赖 C11 宿主机，`WSAPoll` + 原生 `AF_UNIX`，支持 QEMU/WHPX 与 `--backend wsl`（WSL2） |
 | macOS 11、12 | 不支持 | 缺少串口控制台配置 API |
-| Intel Mac（`x86_64`） | 不支持 | 二进制仅支持 arm64，且所用 `Virtualization.framework` 特性要求 Apple Silicon |
-| 虚拟机内的 macOS | 未测试 | 不支持嵌套虚拟化 |
+| Intel Mac（`x86_64`） | 不支持 | macOS 后端仅面向 Apple Silicon `Virtualization.framework` |
 
 系统版本下限由框架 API 决定：`socketDevices` 与 `initWithConfiguration:queue:` 始于 macOS 11，VirtioFS 目录共享始于 macOS 12，`VZVirtioConsoleDeviceSerialPortConfiguration` 始于 macOS 13。
 
@@ -19,10 +20,11 @@
 
 | 工具 | 状态 | 说明 |
 | --- | --- | --- |
-| Xcode 命令行工具 17 | **已测试** | 提供 `clang`、`as`、`ld`、`codesign`，无需安装完整 Xcode |
-| Homebrew `clang` | 不需要 | 系统命令行工具即可完成编译 |
+| Xcode 命令行工具 17（macOS） | **已测试** | 提供 `clang`、`as`、`ld`、`codesign`，用于编译 macOS AArch64 汇编宿主 |
+| GCC / Clang（Linux 与 Termux） | **已测试** | 编译 `src/portable/` 零依赖 C11 宿主与 MCP 服务器 |
+| MinGW-w64 GCC / Clang（Windows） | 已支持 | 仅链接 `ws2_32` 与 `psapi`，产出原生 `capybara.exe` 与 `capybara-mcp.exe` |
 | `ld.lld` | 可选 | 仅 `make guest` 链接访客机 ELF 二进制需要，`make guest-obj` 不依赖它 |
-| Python 3 | **已测试** | 仅用于 `make site`、`make shots`、`make mcp-test` 与 `tools/mkinitramfs.py` |
+| Python 3 | **已测试** | 仅用于 `make site`、`make shots`、`make mcp-test`、`tests/win_test.py` 与 `tools/mkinitramfs.py` |
 
 ## 容器组件
 

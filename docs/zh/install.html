@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
 <title>安装 — capybara</title>
-<meta name="description" content="安装 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<meta name="description" content="安装 · 面向 macOS、Linux、Termux 与 Windows 的轻量本地容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../install.html">
@@ -101,10 +101,10 @@
       <article class="prose">
 
 <h1 id="安装">安装</h1>
-<p>capybara 仅支持运行 macOS 13 及以上版本的 Apple Silicon Mac。可以通过 Homebrew、发布包安装脚本或源码编译进行安装。</p>
+<p>capybara 支持 <strong>Apple Silicon macOS（13+）</strong>、<strong>Linux（<code>x86_64</code> / <code>arm64</code>）</strong>、<strong>Termux（Android <code>aarch64</code> / <code>x86_64</code>）</strong> 与 <strong>Windows 10 1803+ / 11（<code>x64</code> / <code>arm64</code>）</strong>。可通过安装脚本、Homebrew（macOS）、Scoop（Windows）、Termux 构建配方或源码编译进行安装。</p>
 <p>以上方式均只安装宿主机程序，不包含 Linux 访客机镜像。首次执行 <code>capybara start</code> 时，程序会自动从对应版本的 GitHub Release 下载 <code>vmlinuz</code> 和 <code>initramfs.cpio.gz</code>（合计约 110 MiB）到 <code>~/.capybara/</code>。如需使用自定义内核或 initramfs，可通过 <code>--kernel</code> 与 <code>--initrd</code> 指定（参见<a href="building.html#内核镜像校验">构建与发布</a>）。</p>
 <h2 id="环境要求">环境要求</h2>
-<div class="table-wrap"><table><thead><tr><th>项目</th><th>要求</th></tr></thead><tbody><tr><td>宿主机</td><td>Apple Silicon（<code>arm64</code>），macOS 13 或更新版本</td></tr><tr><td>Docker CLI</td><td><code>docker</code>、Compose v2 插件（<code>docker compose version</code>）与 Buildx（<code>docker buildx version</code>）</td></tr><tr><td>Homebrew 或源码编译</td><td>Xcode 命令行工具（<code>xcode-select --install</code>）</td></tr><tr><td>发布包安装</td><td><code>curl</code>、<code>tar</code>、<code>shasum</code></td></tr><tr><td>首次启动</td><td>可访问网络，用于下载约 110 MiB 访客机镜像</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>项目</th><th>要求</th></tr></thead><tbody><tr><td>macOS 宿主机</td><td>Apple Silicon（<code>arm64</code>），macOS 13+；源码编译需要 Xcode 命令行工具</td></tr><tr><td>Linux 宿主机</td><td><code>x86_64</code> 或 <code>arm64</code>；<code>qemu-system-*</code>（可选 <code>/dev/kvm</code>）或本机 <code>dockerd</code>（<code>--backend native</code>）；源码编译需要 <code>gcc</code>/<code>clang</code></td></tr><tr><td>Termux 宿主机</td><td>Android <code>aarch64</code> 或 <code>x86_64</code>；<code>pkg install qemu-system-aarch64-headless curl</code>；源码编译需要 <code>clang</code> 与 <code>make</code></td></tr><tr><td>Windows 宿主机</td><td>Windows 10 1803+ / 11（<code>x64</code> 或 <code>arm64</code>）；QEMU（可选 WHPX）或 WSL2（<code>--backend wsl</code>）；源码编译需要 MinGW-w64 <code>gcc</code> 或 <code>clang</code></td></tr><tr><td>Docker CLI</td><td><code>docker</code>、Compose v2 插件（<code>docker compose version</code>）与 Buildx（<code>docker buildx version</code>）</td></tr><tr><td>首次启动</td><td>可访问网络以下载约 110 MiB 访客机镜像（使用 <code>--backend native</code> 或 <code>--backend wsl</code> 时不需要）</td></tr></tbody></table></div>
 <p>不支持 Intel Mac（<code>x86_64</code>）：宿主机二进制为 arm64 架构，且所使用的 <code>Virtualization.framework</code> 特性需要 Apple Silicon。可执行 <code>uname -m</code> 确认，输出应为 <code>arm64</code>。</p>
 <h2 id="homebrew">Homebrew</h2>
 <p>formula 位于 <code>NezhaCyber/homebrew-tap</code>，不在 <code>homebrew-core</code> 中。安装前需要先添加并信任该 tap：</p>
@@ -117,9 +117,18 @@ brew install NezhaCyber/tap/capybara</code></pre>
 <p>未添加 tap 直接执行 <code>brew install capybara</code> 会提示 <code>No available formula with the name "capybara"</code>；未执行 <code>brew trust</code> 时，Homebrew 会拒绝加载来自未受信任第三方 tap 的 formula。</p>
 <p>Homebrew formula 会在本机从源码编译 <code>capybara</code> 和 <code>capybara-mcp</code>，并在本地为 <code>capybara</code> 附加虚拟化授权签名。由于二进制是在本机编译生成的，不会触发 macOS 的 Gatekeeper 隔离检查。</p>
 <h2 id="发布包安装">发布包安装</h2>
-<h3 id="使用安装脚本">使用安装脚本</h3>
+<h3 id="macos-linux-termux-安装脚本installsh">macOS / Linux / Termux 安装脚本（<code>install.sh</code>）</h3>
 <pre><code class="language-sh">curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh</code></pre>
-<p>脚本会查询最新 Release、下载压缩包与 <code>SHA256SUMS</code>、校验 SHA-256，随后将 <code>capybara</code> 和 <code>capybara-mcp</code> 安装到 <code>/usr/local/bin</code>（可通过 <code>CAPYBARA_PREFIX</code> 修改），并清除 <code>com.apple.quarantine</code> 扩展属性。</p>
+<p>脚本会自动识别 macOS（<code>arm64</code>）、Linux（<code>amd64</code>/<code>arm64</code>）和 Termux（<code>arm64</code>/<code>amd64</code>），校验 <code>SHA256SUMS</code>，将 <code>capybara</code> 和 <code>capybara-mcp</code> 安装到 <code>/usr/local/bin</code>（Termux 默认安装到 <code>$PREFIX/bin</code>，可通过 <code>CAPYBARA_PREFIX</code> 覆盖），并在 macOS 上自动清除 <code>com.apple.quarantine</code>。</p>
+<h3 id="windows-安装脚本installps1-scoop">Windows 安装脚本（<code>install.ps1</code> / Scoop）</h3>
+<pre><code class="language-powershell">irm https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.ps1 | iex</code></pre>
+<p><code>install.ps1</code> 会校验 <code>SHA256SUMS</code>，将 <code>capybara.exe</code> 与 <code>capybara-mcp.exe</code> 安装到 <code>%LOCALAPPDATA%\capybara\bin</code> 并加入当前用户的 <code>PATH</code>。仓库同时提供 Scoop 清单 <code>packaging/windows/capybara.json</code>。</p>
+<h3 id="termuxandroid">Termux（Android）</h3>
+<pre><code class="language-sh">pkg install clang make curl qemu-system-aarch64-headless
+git clone https://github.com/NezhaCyber/capybara.git
+cd capybara
+make &amp;&amp; make install</code></pre>
+<p>同时提供兼容 <code>termux-packages</code> 的构建配方 <code>packaging/termux/build.sh</code>。</p>
 <p><code>install.sh</code> 支持的环境变量：</p>
 <div class="table-wrap"><table><thead><tr><th>变量</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td><code>CAPYBARA_VERSION</code></td><td>最新版本</td><td>安装指定版本（例如 <code>0.2.3</code>）</td></tr><tr><td><code>CAPYBARA_PREFIX</code></td><td><code>/usr/local</code></td><td>安装前缀（二进制放入 <code>$PREFIX/bin</code>）</td></tr><tr><td><code>CAPYBARA_REPO</code></td><td><code>NezhaCyber/capybara</code></td><td>GitHub 仓库（<code>owner/name</code>）</td></tr><tr><td><code>CAPYBARA_BASE</code></td><td>GitHub Release 地址</td><td>自定义下载基址（需同时指定 <code>CAPYBARA_VERSION</code>）</td></tr></tbody></table></div>
 <h3 id="手动安装">手动安装</h3>
@@ -151,8 +160,8 @@ codesign --display --entitlements - "$(command -v capybara)"</code></pre>
 <p>预编译的发布包使用 ad-hoc 签名（<code>codesign -s -</code>）附加 <code>capybara.entitlements</code>，未经 Apple Developer ID 公证。通过浏览器或 <code>curl</code> 下载的二进制会被 macOS 标记 <code>com.apple.quarantine</code>，从而被 Gatekeeper 拦截。清除隔离属性：</p>
 <pre><code class="language-sh">sudo xattr -d com.apple.quarantine /usr/local/bin/capybara</code></pre>
 <p><code>install.sh</code> 已自动执行这一步；通过 Homebrew 本地编译安装时不会产生隔离属性。</p>
-<h2 id="不支持的包管理器">不支持的包管理器</h2>
-<div class="table-wrap"><table><thead><tr><th>包管理器</th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td><code>apt</code>、<code>dnf</code>、<code>pacman</code></td><td>不支持</td><td>Linux 宿主机没有 <code>Virtualization.framework</code>，详见<a href="platforms.html">平台支持与远程访问</a></td></tr><tr><td>Chocolatey、winget、scoop</td><td>不支持</td><td>Windows 宿主机没有 <code>Virtualization.framework</code>，详见<a href="platforms.html">平台支持与远程访问</a></td></tr><tr><td>Termux（Android）</td><td>不支持</td><td>Android/Termux 无法运行 macOS 虚拟化监控器，可通过 SSH 远程访问 Mac 宿主机</td></tr><tr><td>MacPorts、Nix</td><td>暂未提供</td><td>理论上可与 Homebrew 一样从源码构建，目前尚无维护中的包</td></tr></tbody></table></div>
+<h2 id="各平台分发方式">各平台分发方式</h2>
+<div class="table-wrap"><table><thead><tr><th>平台 / 包管理器</th><th>状态</th><th>说明</th></tr></thead><tbody><tr><td>macOS Homebrew</td><td>已支持</td><td><code>brew tap NezhaCyber/tap &amp;&amp; brew trust NezhaCyber/tap &amp;&amp; brew install capybara</code></td></tr><tr><td>Linux（<code>install.sh</code> / 源码）</td><td>已支持</td><td>提供 <code>linux-amd64</code> 与 <code>linux-arm64</code> 发布包，或 <code>make &amp;&amp; sudo make install</code></td></tr><tr><td>Termux（<code>install.sh</code> / 构建配方）</td><td>已支持</td><td>自动安装到 <code>$PREFIX/bin</code>，配方位于 <code>packaging/termux/build.sh</code></td></tr><tr><td>Windows（<code>install.ps1</code> / Scoop）</td><td>已支持</td><td>PowerShell 安装脚本与 Scoop 清单 <code>packaging/windows/capybara.json</code></td></tr><tr><td>MacPorts、Nix</td><td>暂未提供</td><td>可从源码构建，目前尚无维护中的包</td></tr></tbody></table></div>
 <h2 id="升级">升级</h2>
 <p>Homebrew 用户：</p>
 <pre><code class="language-sh">brew upgrade capybara</code></pre>
@@ -167,7 +176,7 @@ rm -rf ~/.capybara             # pid 文件、套接字、日志、内核、init
 docker context rm capybara</code></pre>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="index.html"><span>上一页</span><strong>概览</strong></a><a class="pager-link next" href="usage.html"><span>下一页</span><strong>使用与命令行</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#环境要求">环境要求</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#发布包安装">发布包安装</a></li><li class="toc-l3"><a href="#使用安装脚本">使用安装脚本</a></li><li class="toc-l3"><a href="#手动安装">手动安装</a></li><li class="toc-l2"><a href="#源码编译">源码编译</a></li><li class="toc-l2"><a href="#验证安装">验证安装</a></li><li class="toc-l2"><a href="#gatekeeper-与签名">Gatekeeper 与签名</a></li><li class="toc-l2"><a href="#不支持的包管理器">不支持的包管理器</a></li><li class="toc-l2"><a href="#升级">升级</a></li><li class="toc-l2"><a href="#卸载">卸载</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#环境要求">环境要求</a></li><li class="toc-l2"><a href="#homebrew">Homebrew</a></li><li class="toc-l2"><a href="#发布包安装">发布包安装</a></li><li class="toc-l3"><a href="#macos-linux-termux-安装脚本installsh">macOS / Linux / Termux 安装脚本（install.sh）</a></li><li class="toc-l3"><a href="#windows-安装脚本installps1-scoop">Windows 安装脚本（install.ps1 / Scoop）</a></li><li class="toc-l3"><a href="#termuxandroid">Termux（Android）</a></li><li class="toc-l3"><a href="#手动安装">手动安装</a></li><li class="toc-l2"><a href="#源码编译">源码编译</a></li><li class="toc-l2"><a href="#验证安装">验证安装</a></li><li class="toc-l2"><a href="#gatekeeper-与签名">Gatekeeper 与签名</a></li><li class="toc-l2"><a href="#各平台分发方式">各平台分发方式</a></li><li class="toc-l2"><a href="#升级">升级</a></li><li class="toc-l2"><a href="#卸载">卸载</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

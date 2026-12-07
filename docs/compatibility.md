@@ -6,12 +6,13 @@ This matrix records which host versions, toolchains, container tools, and guest 
 
 | Environment | Status | Notes |
 | --- | --- | --- |
-| macOS 26 (arm64) | **Tested** | Primary development machine (macOS 26.7.2, Apple M2). |
-| macOS 14, 15 (arm64) | Expected | Uses only APIs introduced in macOS 13 or earlier. |
-| macOS 13 (arm64) | Expected | Minimum version; `VZVirtioConsoleDeviceSerialPortConfiguration` requires macOS 13. |
+| macOS 26 (arm64) | **Tested** | Primary Apple Silicon development machine (`Virtualization.framework` + `kqueue`). |
+| macOS 13–15 (arm64) | Expected | Uses only APIs introduced in macOS 13 or earlier. |
+| Linux (`arm64` / `x86_64`) | **Tested** | Portable C11 host with `epoll` + `eventfd`, QEMU/KVM (or TCG fallback), and `--backend native`. |
+| Termux (Android `aarch64` / `x86_64`) | **Tested** | Portable C11 host with `epoll`, `$PREFIX` / `$TMPDIR` paths, and `qemu-system-aarch64-headless`. |
+| Windows 10 1803+ / 11 (`x64` / `arm64`) | Supported | Portable C11 host with `WSAPoll`, native `AF_UNIX`, QEMU/WHPX, and `--backend wsl` (WSL2). |
 | macOS 11, 12 | Unsupported | Missing serial console configuration APIs. |
-| Intel Mac (`x86_64`) | Unsupported | Binary is arm64 and `Virtualization.framework` Linux guest features require Apple Silicon. |
-| macOS inside a VM | Untested | Nested virtualization is not available. |
+| Intel Mac (`x86_64`) | Unsupported | macOS backend targets arm64 `Virtualization.framework`. |
 
 Minimum API requirements: `socketDevices` and `initWithConfiguration:queue:` (macOS 11), VirtioFS directory sharing (macOS 12), and `VZVirtioConsoleDeviceSerialPortConfiguration` (macOS 13).
 
@@ -19,10 +20,11 @@ Minimum API requirements: `socketDevices` and `initWithConfiguration:queue:` (ma
 
 | Tool | Status | Notes |
 | --- | --- | --- |
-| Xcode Command Line Tools 17 | **Tested** | Provides `clang`, `as`, `ld`, and `codesign`; full Xcode is not required. |
-| Homebrew `clang` | Not needed | System Command Line Tools are sufficient. |
+| Xcode Command Line Tools 17 (macOS) | **Tested** | Provides `clang`, `as`, `ld`, and `codesign` for the macOS AArch64 assembly build. |
+| GCC / Clang (Linux & Termux) | **Tested** | C11 compiler for `src/portable/`; no external libraries required. |
+| MinGW-w64 GCC / Clang (Windows) | Supported | Links `ws2_32` and `psapi` for native `capybara.exe` and `capybara-mcp.exe`. |
 | `ld.lld` | Optional | Required only for `make guest`; `make guest-obj` works without it. |
-| Python 3 | **Tested** | Used only for `make site`, `make shots`, `make mcp-test`, and `tools/mkinitramfs.py`. |
+| Python 3 | **Tested** | Used only for `make site`, `make shots`, `make mcp-test`, `tests/win_test.py`, and `tools/mkinitramfs.py`. |
 
 ## Container Stack
 

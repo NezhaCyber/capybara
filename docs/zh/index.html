@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
-<title>capybara — 基于 AArch64 汇编的 macOS 容器运行时宿主</title>
-<meta name="description" content="概览 · 基于 AArch64 汇编的 macOS 容器运行时宿主">
+<title>capybara — 面向 macOS、Linux、Termux 与 Windows 的轻量本地容器运行时宿主</title>
+<meta name="description" content="概览 · 面向 macOS、Linux、Termux 与 Windows 的轻量本地容器运行时宿主">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAzMiAzMic+PHJlY3Qgd2lkdGg9JzMyJyBoZWlnaHQ9JzMyJyByeD0nNycgZmlsbD0nIzA5MDkwYicvPjx0ZXh0IHg9JzE2JyB5PScyMS41JyBmb250LWZhbWlseT0ndWktbW9ub3NwYWNlLG1vbm9zcGFjZScgZm9udC1zaXplPScxMycgZm9udC13ZWlnaHQ9JzYwMCcgZmlsbD0nI2ZhZmFmYScgdGV4dC1hbmNob3I9J21pZGRsZSc+Y2I8L3RleHQ+PC9zdmc+">
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="alternate" hreflang="en" href="../index.html">
@@ -101,13 +101,13 @@
       <article class="prose">
 
 <h1 id="capybara-文档">capybara 文档</h1>
-<p>capybara 是使用 AArch64 汇编编写的 macOS（Apple Silicon）容器运行时宿主。它通过 <code>Virtualization.framework</code> 管理一台 Linux arm64 访客虚拟机，并经由 <code>AF_VSOCK</code> 将 <code>~/.capybara/docker.sock</code> 上的 Docker CLI 请求转发到虚拟机内部的 <code>dockerd</code>。</p>
+<p>capybara 是面向 macOS、Linux、Termux（Android）与 Windows 的轻量本地容器运行时宿主。在 Apple Silicon macOS 上采用 AArch64 汇编直接调用 <code>Virtualization.framework</code> 与 <code>kqueue</code>；在 Linux、Termux 与 Windows 上采用零依赖 C11 实现完全一致的静态环形缓冲区代理（<code>epoll</code> / <code>WSAPoll</code>），通过 <code>~/.capybara/docker.sock</code> 对接 QEMU/KVM、QEMU/TCG、QEMU/WHPX、WSL2 或原生 Docker 套接字后端。</p>
 <blockquote><p><strong>仅用于本地开发与测试——请勿用于生产环境。</strong> capybara <strong>不是</strong> Docker、Podman 或 Colima 的替代品。它专为软件工程师、QA 测试工程师和 AI 工程师打造，用于在同时运行浏览器、IDE、各类桌面应用和本地大模型（LLM）的 MacBook 上，以极低宿主机内存运行高负载容器，避免电脑卡顿或死机。其虚拟化运行时按刻意设计的无状态原则工作，停止即清理运行状态。完整定位与原因见<a href="why.html">设计动机</a>。</p></blockquote>
 <p><img src="../images/help.png" alt="capybara help 输出"></p>
 <h2 id="开始使用">开始使用</h2>
 <ul><li><a href="install.html">安装</a>：系统要求、Homebrew、发布包、源码编译、签名说明与卸载方式。</li><li><a href="usage.html">使用与命令行</a>：子命令参考、启动选项、虚拟机资源配置、Docker 上下文、日志、多语言规则与 SSH 远程访问。</li><li><a href="compose.html">Docker 与 Compose</a>：首次运行初始化、引擎就绪等待、端口访问、目录共享与已知限制。</li><li><a href="troubleshooting.html">故障排查</a>：<code>capybara doctor</code>、Buildx 插件配置、构建内存不足、连接超时与日志定位。</li></ul>
 <h2 id="背景与对比">背景与对比</h2>
-<ul><li><a href="why.html">设计动机</a>：仅限本地开发的定位、为何严禁用于生产、无状态设计与宿主机/访客机开销分析。</li><li><a href="platforms.html">平台支持与远程访问</a>：仅支持 macOS 宿主机的技术原因、SSH 远程操作与开发路线。</li><li><a href="compatibility.html">兼容性</a>：已测试的 macOS 版本、工具链、Docker 组件与访客内核格式。</li><li><a href="comparison.html">与 Colima 对比</a>：定位差异、功能对照与宿主机资源占用对比。</li></ul>
+<ul><li><a href="why.html">设计动机</a>：仅限本地开发的定位、为何严禁用于生产、无状态设计与宿主机/访客机开销分析。</li><li><a href="platforms.html">平台支持与远程访问</a>：macOS、Linux、Termux 与 Windows 宿主机后端说明、模块边界及 SSH 远程操作。</li><li><a href="compatibility.html">兼容性</a>：已测试的 macOS、Linux、Termux、Windows 版本、工具链、Docker 组件与访客内核格式。</li><li><a href="comparison.html">与 Colima 对比</a>：定位差异、功能对照与宿主机资源占用对比。</li></ul>
 <h2 id="技术参考">技术参考</h2>
 <ul><li><a href="architecture.html">架构</a>：进程模型、线程与调度队列、启动顺序、连接状态机、环形缓冲区与事件标记。</li><li><a href="protocol.html">协议</a>：控制套接字文本协议、数据套接字转发、访客机启动参数与退出码。</li><li><a href="mcp.html">MCP 服务器</a>：<code>capybara-mcp</code> 配置方法、工具、提示模板、资源、多语言行为与 JSON-RPC 协议。</li><li><a href="building.html">构建与发布</a>：构建目标、链接符号、临时签名与授权、访客 initramfs 打包、CI 与发版步骤。</li><li><a href="testing.html">测试</a>：单元测试、集成测试、代理自检、MCP 测试与终端截图重新生成。</li><li><a href="benchmarks.html">性能数据</a>：<code>make qa</code> 实测结果、内存组成与吞吐测试范围。</li><li><a href="abi-notes.html">ARM64 ABI 笔记</a>：Darwin AArch64 调用约定、GOT 寻址、静态 Objective-C block 与 Linux 访客机系统调用细节。</li></ul>
 <h2 id="项目">项目</h2>

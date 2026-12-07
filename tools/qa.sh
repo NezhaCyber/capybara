@@ -17,17 +17,22 @@ row() { printf '  %-26s %s\n' "$1" "$2"; }
 
 echo
 echo "capybara QA"
-echo "  $(uname -m) · $(sw_vers -productVersion) · $(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
+os_desc=$(sw_vers -productVersion 2>/dev/null || uname -sr)
+cpu_desc=$(sysctl -n machdep.cpu.brand_string 2>/dev/null || awk -F': ' '/model name/{print $2; exit}' /proc/cpuinfo 2>/dev/null || uname -m)
+echo "  $(uname -m) · $os_desc · $cpu_desc"
 echo "  built $(date -r "$BIN" '+%Y-%m-%d %H:%M')"
 
 echo
 echo "build"
-size=$(stat -f%z "$BIN")
-row "binary (signed)" "$((size / 1024)) KiB"
+size=$(stat -c%s "$BIN" 2>/dev/null || stat -f%z "$BIN")
+row "binary size" "$((size / 1024)) KiB"
 bss_hex=$(otool -l "$BIN" 2>/dev/null | awk '/sectname __bss/{n=1} n && /size 0x/{print $2; exit}')
 if [ -n "${bss_hex:-}" ]; then
     bss=$(printf '%d' "$bss_hex")
     row "static memory (__bss)" "$((bss / 1024)) KiB"
+elif command -v size >/dev/null 2>&1; then
+    bss=$(size "$BIN" 2>/dev/null | awk 'NR==2{print $3}')
+    [ -n "${bss:-}" ] && row "static memory (.bss)" "$((bss / 1024)) KiB"
 fi
 
 echo
@@ -38,7 +43,7 @@ row "proxy self-test" "$("./$BIN" selftest 2>&1 | grep -c '^ok') checks"
 
 echo
 echo "runtime"
-export HOME=$(mktemp -d /tmp/capy-qa.XXXXXX)
+export HOME=$(mktemp -d "${TMPDIR:-/tmp}/capy-qa.XXXXXX")
 trap 'rm -rf "$HOME"' EXIT INT TERM
 mkdir -p "$HOME/.capybara"
 printf '\037\213\010\000' >"$HOME/.capybara/vmlinuz"

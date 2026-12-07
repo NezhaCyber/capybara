@@ -1,8 +1,8 @@
 # capybara
 
-A macOS container runtime host for Apple Silicon, written in AArch64 assembly.
+A lightweight local container runtime host for macOS, Linux, Termux (Android), and Windows.
 
-[![Platform](https://img.shields.io/badge/platform-macOS%20arm64-black)](docs/platforms.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Termux%20%7C%20Windows-black)](docs/platforms.md)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Documentation](docs/index.md)
@@ -11,9 +11,9 @@ A macOS container runtime host for Apple Silicon, written in AArch64 assembly.
 
 > **Local development only — do not use in production.** capybara is **not** a replacement for Docker, Podman, or Colima. It is a stateless-by-design local container runtime host built specifically for running heavy containers on a MacBook with minimal host memory, without hanging your machine.
 
-capybara runs a lightweight Linux arm64 VM via `Virtualization.framework` and exposes the guest's `dockerd` over a local Unix socket (`~/.capybara/docker.sock`). The host controller, `kqueue` socket proxy, CLI, and guest PID 1 init are written in AArch64 assembly, linking only against `libSystem`, `libobjc`, `Foundation`, and `Virtualization.framework`.
+capybara runs a lightweight Linux VM (or bridges to a local/WSL2 engine) and exposes `dockerd` over a local Unix socket (`~/.capybara/docker.sock`). On Apple Silicon macOS, the host controller, `kqueue` socket proxy, CLI, and guest PID 1 init are written in AArch64 assembly, linking only against `libSystem`, `libobjc`, `Foundation`, and `Virtualization.framework`. On Linux, Termux (Android), and Windows, a zero-dependency portable C11 host mirrors the exact same static ring-buffer proxy (`epoll` on Linux/Termux, `WSAPoll` + native `AF_UNIX` on Windows) with QEMU/KVM, QEMU/TCG, QEMU/WHPX, WSL2, and native Docker socket backends.
 
-Inside the VM, standard `dockerd` and `containerd` handle image pulls, builds, and container execution. capybara replaces only the host-side VM manager and socket proxy with a ~137 KiB binary that uses static ring buffers and performs no heap allocations on the data path.
+Inside the VM, standard `dockerd` and `containerd` handle image pulls, builds, and container execution. capybara replaces only the host-side VM manager and socket proxy with a ~80–137 KiB binary that uses static ring buffers and performs no heap allocations on the data path.
 
 ```text
 macOS host (arm64)                              Linux guest (arm64)
@@ -45,7 +45,12 @@ macOS host (arm64)                              Linux guest (arm64)
 
 ## Requirements
 
-- **Host**: Apple Silicon Mac running macOS 13 or newer. (Linux and Windows hosts are not supported; see [Platforms](docs/platforms.md) for SSH remote usage.)
+- **Host**:
+  - **macOS**: Apple Silicon (`arm64`), macOS 13+ (`Virtualization.framework` + `kqueue`)
+  - **Linux**: `x86_64` or `arm64` (`epoll` + QEMU/KVM or `--backend native`)
+  - **Termux (Android)**: `aarch64` or `x86_64` (`epoll` + `qemu-system-aarch64-headless`)
+  - **Windows**: Windows 10 1803+ / Windows 11 (`x64` or `arm64`, `WSAPoll` + `AF_UNIX` + QEMU/WHPX or `--backend wsl`)
+  See [Platforms](docs/platforms.md) for backend details and SSH remote usage.
 - **Docker CLI**: `docker` with the Compose v2 plugin (`docker compose version`) and Buildx (`docker buildx version`) for builds.
 - **Disk & network**: The first `capybara start` downloads the ~110 MiB guest image and creates a 32 GiB sparse disk image at `~/.capybara/disk.img`.
 
@@ -59,13 +64,19 @@ brew trust NezhaCyber/tap
 brew install capybara
 ```
 
-### Release binary
+### Release binary (macOS, Linux, Termux)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
 ```
 
-The script verifies the release SHA-256 checksum and clears `com.apple.quarantine` on the ad-hoc signed binary. See [Installation](docs/install.md) for manual installation, building from source, and Gatekeeper details.
+### Windows (PowerShell / Scoop)
+
+```powershell
+irm https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.ps1 | iex
+```
+
+The installers verify the release SHA-256 checksum (and clear `com.apple.quarantine` on macOS). See [Installation](docs/install.md) for Termux, Linux, Windows Scoop, manual installation, and building from source.
 
 ## Quick Start
 
@@ -99,20 +110,20 @@ See [Usage & CLI](docs/usage.md), [Docker & Compose](docs/compose.md), and [Trou
 
 ## Key Features
 
-- **Minimal host footprint**: Signed binary is 137 KiB; idle daemon RSS is ~8 MiB (`--no-vm`); static `.bss` ring buffers with zero per-request allocations.
-- **Direct Virtualization.framework integration**: Uses `objc_msgSend` and static global Objective-C blocks without QEMU or Lima.
-- **MCP server**: Includes `capybara-mcp` (`capybara mcp`) for driving capybara from MCP clients over stdio JSON-RPC. See [MCP Server](docs/mcp.md).
-- **Bilingual CLI**: Automatically matches `LC_ALL` / `LC_MESSAGES` / `LANG` or macOS locale (English and Simplified Chinese), while keeping machine-parsed keys in English.
+- **Minimal host footprint**: ~80–137 KiB binary; idle daemon RSS is ~1–8 MiB (`--no-vm`); static 1 MiB `.bss` ring buffers with zero per-request allocations.
+- **Native per-platform backends**: Direct `Virtualization.framework` + `kqueue` on macOS, `epoll` + QEMU/KVM (or `--backend native`) on Linux, `epoll` + QEMU on Termux, and `WSAPoll` + `AF_UNIX` + QEMU/WHPX or `--backend wsl` on Windows.
+- **MCP server**: Includes `capybara-mcp` (`capybara mcp`) for driving capybara from MCP clients over stdio JSON-RPC on all supported platforms. See [MCP Server](docs/mcp.md).
+- **Bilingual CLI**: Automatically matches `LC_ALL` / `LC_MESSAGES` / `LANG` or OS locale (English and Simplified Chinese), while keeping machine-parsed keys in English.
 
 ## Building and Testing
 
-Building requires Xcode Command Line Tools on Apple Silicon:
+`Makefile` auto-detects macOS, Linux, Termux, and Windows (or override via `PLAT=macos|linux|termux|windows`):
 
 ```sh
 git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make            # builds build/capybara and build/capybara-mcp
-make sign       # ad-hoc sign with com.apple.security.virtualization
+make sign       # macOS only: ad-hoc sign with com.apple.security.virtualization
 make test       # 36 unit checks + 48 integration checks
 make mcp-test   # JSON-RPC session tests for capybara-mcp
 ```

@@ -1,14 +1,10 @@
 name: release
 
-# Tag a commit and the artifact appears:
+# Tag a commit and release archives for macOS, Linux, Termux, and Windows appear:
 #
 #   make version            # confirm what the binary reports
-#   git tag -a v0.1.0 -m v0.1.0
-#   git push origin v0.1.0
-#
-# The workflow refuses to publish when the tag and the version compiled into the
-# binary disagree, because a release named v0.2.0 that reports 0.1.0 is worse
-# than no release at all.
+#   git tag -a v0.3.0 -m v0.3.0
+#   git push origin v0.3.0
 
 on:
   push:
@@ -18,59 +14,135 @@ permissions:
   contents: write
 
 jobs:
-  release:
-    # Same label indirection as ci.yml: macos-14 resolves to an arm64 image some
-    # organisations cannot schedule, so the default is macos-15 and a
-    # self-hosted runner can be selected with the CAPYBARA_MACOS_RUNNER variable.
+  build-macos:
     runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: build
-        run: make host
-
-      - name: sign with the virtualization entitlement
-        run: make sign
+      - name: build and sign
+        run: make host && make sign && make mcp
 
       - name: tag matches the compiled version
         run: |
           tag="${GITHUB_REF_NAME#v}"
           built="$(./build/capybara version | awk '{print $2}')"
-          echo "tag=v$tag binary=$built"
           if [ "$tag" != "$built" ]; then
             echo "::error::tag v$tag does not match the built version $built"
-            echo "bump L_version in src/cli/main.s, or retag"
             exit 1
           fi
 
-      - name: test
-        run: make test
+      - name: test and package
+        run: make test && make mcp-test && make dist
 
-      - name: package
-        run: make dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-arm64
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
 
-      - name: publish
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build, test, and package
+        run: |
+          make PLAT=linux all
+          make PLAT=linux test
+          make PLAT=linux mcp-test
+          make PLAT=linux dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-${{ matrix.arch }}
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-termux:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build, test, and package
+        run: |
+          make PLAT=termux CC=cc all
+          make PLAT=termux CC=cc test
+          make PLAT=termux CC=cc mcp-test
+          make PLAT=termux CC=cc dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-termux-arm64
+          path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build, test, and package
+        shell: bash
+        run: |
+          make PLAT=windows CC=gcc all
+          make PLAT=windows CC=gcc test
+          make PLAT=windows CC=gcc dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-amd64
+          path: build/dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [build-macos, build-linux, build-termux, build-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: generate combined SHA256SUMS
+        run: |
+          cd release-assets
+          sha256sum *.tar.gz *.zip > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" \
-              build/dist/*.tar.gz build/dist/SHA256SUMS --clobber
+              release-assets/*.tar.gz release-assets/*.zip release-assets/SHA256SUMS --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
               --title "$GITHUB_REF_NAME" \
               --generate-notes \
-              build/dist/*.tar.gz build/dist/SHA256SUMS
+              release-assets/*.tar.gz release-assets/*.zip release-assets/SHA256SUMS
           fi
 
-      # The Homebrew formula builds from the source archive, so it needs that
-      # archive's hash. Printing it here saves computing it by hand every time.
       - name: formula values
         if: always()
         run: |
           url="https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz"
-          sha=$(curl -fsSL "$url" | shasum -a 256 | awk '{print $1}')
+          sha=$(curl -fsSL "$url" | sha256sum | awk '{print $1}')
           {
             echo "### Homebrew formula"
             echo '```ruby'
@@ -80,6 +152,6 @@ jobs:
             echo
             echo "### Release assets"
             echo '```'
-            cat build/dist/SHA256SUMS 2>/dev/null || true
+            cat release-assets/SHA256SUMS 2>/dev/null || true
             echo '```'
           } >>"$GITHUB_STEP_SUMMARY"

@@ -1,6 +1,6 @@
 # Installation
 
-capybara runs on Apple Silicon Macs with macOS 13 or newer. You can install it via Homebrew, the release tarball installer, or from source.
+capybara runs on **Apple Silicon macOS (13+)**, **Linux (`x86_64` / `arm64`)**, **Termux (Android `aarch64` / `x86_64`)**, and **Windows 10 1803+ / 11 (`x64` / `arm64`)**. You can install it via the automated installer scripts, Homebrew (macOS), Scoop (Windows), Termux package recipe, or from source.
 
 None of these methods pre-install the Linux guest image. On the first `capybara start`, capybara downloads `vmlinuz` and `initramfs.cpio.gz` (~110 MiB total) from the matching GitHub release into `~/.capybara/`. To boot custom images instead, pass `--kernel` and `--initrd` (see [Building & Releasing](building.md#kernel-image)).
 
@@ -8,11 +8,12 @@ None of these methods pre-install the Linux guest image. On the first `capybara 
 
 | Component | Requirement |
 | --- | --- |
-| Host | Apple Silicon (`arm64`), macOS 13 or newer |
+| macOS host | Apple Silicon (`arm64`), macOS 13+; Xcode Command Line Tools for source builds |
+| Linux host | `x86_64` or `arm64`; `qemu-system-*` (optional `/dev/kvm`) or local `dockerd` (`--backend native`); `gcc`/`clang` for source builds |
+| Termux host | Android `aarch64` or `x86_64`; `pkg install qemu-system-aarch64-headless curl`; `clang` + `make` for source builds |
+| Windows host | Windows 10 1803+ / 11 (`x64` or `arm64`); QEMU (with optional WHPX) or WSL2 (`--backend wsl`); MinGW-w64 `gcc` or `clang` for source builds |
 | Docker CLI | `docker` with Compose v2 (`docker compose version`) and Buildx (`docker buildx version`) |
-| Homebrew or source builds | Xcode Command Line Tools (`xcode-select --install`) |
-| Release tarball | `curl`, `tar`, and `shasum` |
-| First start | Internet access to download the ~110 MiB guest image |
+| First start | Internet access to download the ~110 MiB guest image (unless using `--backend native` or `--backend wsl`) |
 
 Intel Macs (`x86_64`) are not supported because the host binary targets arm64 and `Virtualization.framework` Linux guest features used here require Apple Silicon. Verify your architecture with `uname -m` (expected output: `arm64`).
 
@@ -37,15 +38,34 @@ Running `brew install capybara` without tapping fails with `No available formula
 
 The Homebrew formula compiles both `capybara` and `capybara-mcp` locally and signs `capybara` with the virtualization entitlement. Because the binary is built locally rather than downloaded, macOS does not attach a Gatekeeper quarantine attribute.
 
-## Release Tarball
+## Release Installers
 
-### Automated install script
+### macOS, Linux, and Termux (`install.sh`)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
 ```
 
-The script resolves the latest GitHub release, downloads the tarball and `SHA256SUMS`, verifies the SHA-256 checksum, installs `capybara` and `capybara-mcp` into `/usr/local/bin` (configurable via `CAPYBARA_PREFIX`), and removes the `com.apple.quarantine` extended attribute.
+The script auto-detects macOS (`arm64`), Linux (`amd64`/`arm64`), and Termux (`arm64`/`amd64`), verifies `SHA256SUMS`, installs `capybara` and `capybara-mcp` into `/usr/local/bin` (or `$PREFIX/bin` on Termux, overridable with `CAPYBARA_PREFIX`), and clears `com.apple.quarantine` on macOS.
+
+### Windows (`install.ps1` / Scoop)
+
+```powershell
+irm https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.ps1 | iex
+```
+
+`install.ps1` verifies `SHA256SUMS`, installs `capybara.exe` and `capybara-mcp.exe` into `%LOCALAPPDATA%\capybara\bin`, and adds it to your user `PATH`. A Scoop manifest is also provided at `packaging/windows/capybara.json`.
+
+### Termux (Android)
+
+```sh
+pkg install clang make curl qemu-system-aarch64-headless
+git clone https://github.com/NezhaCyber/capybara.git
+cd capybara
+make && make install
+```
+
+A `termux-packages`-compatible build script is also included at `packaging/termux/build.sh`.
 
 Supported environment variables for `install.sh`:
 
@@ -106,14 +126,15 @@ sudo xattr -d com.apple.quarantine /usr/local/bin/capybara
 
 `install.sh` performs this step automatically. Homebrew installations build locally and are not quarantined.
 
-## Unsupported Package Managers
+## Package Manager Matrix
 
-| Package manager | Status | Notes |
+| Platform / Manager | Status | Notes |
 | --- | --- | --- |
-| `apt`, `dnf`, `pacman` | Not supported | Linux hosts lack `Virtualization.framework`. See [Platforms](platforms.md). |
-| Chocolatey, winget, scoop | Not supported | Windows hosts lack `Virtualization.framework`. See [Platforms](platforms.md). |
-| Termux (Android) | Not supported | Android/Termux cannot run the macOS VMM; use SSH to reach a Mac host. |
-| MacPorts, Nix | Not yet available | Could build from source like Homebrew, but no package exists yet. |
+| macOS Homebrew | Supported | `brew tap NezhaCyber/tap && brew trust NezhaCyber/tap && brew install capybara` |
+| Linux (`install.sh` / source) | Supported | Prebuilt `linux-amd64` and `linux-arm64` tarballs, or `make && sudo make install` |
+| Termux (`install.sh` / `pkg` recipe) | Supported | Installs into `$PREFIX/bin`; recipe at `packaging/termux/build.sh` |
+| Windows (`install.ps1` / Scoop) | Supported | PowerShell installer and Scoop manifest at `packaging/windows/capybara.json` |
+| MacPorts, Nix | Not yet available | Could build from source, no package maintained yet. |
 
 ## Upgrading
 

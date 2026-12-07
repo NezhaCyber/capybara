@@ -1,6 +1,6 @@
 # capybara 文档
 
-capybara 是使用 AArch64 汇编编写的 macOS（Apple Silicon）容器运行时宿主。它通过 `Virtualization.framework` 管理一台 Linux arm64 访客虚拟机，并经由 `AF_VSOCK` 将 `~/.capybara/docker.sock` 上的 Docker CLI 请求转发到虚拟机内部的 `dockerd`。
+capybara 是面向 macOS、Linux、Termux（Android）与 Windows 的轻量本地容器运行时宿主。在 Apple Silicon macOS 上采用 AArch64 汇编直接调用 `Virtualization.framework` 与 `kqueue`；在 Linux、Termux 与 Windows 上采用零依赖 C11 实现完全一致的静态环形缓冲区代理（`epoll` / `WSAPoll`），通过 `~/.capybara/docker.sock` 对接 QEMU/KVM、QEMU/TCG、QEMU/WHPX、WSL2 或原生 Docker 套接字后端。
 
 > **仅用于本地开发与测试——请勿用于生产环境。** capybara **不是** Docker、Podman 或 Colima 的替代品。它专为软件工程师、QA 测试工程师和 AI 工程师打造，用于在同时运行浏览器、IDE、各类桌面应用和本地大模型（LLM）的 MacBook 上，以极低宿主机内存运行高负载容器，避免电脑卡顿或死机。其虚拟化运行时按刻意设计的无状态原则工作，停止即清理运行状态。完整定位与原因见[设计动机](why.zh-CN.md)。
 
@@ -16,8 +16,8 @@ capybara 是使用 AArch64 汇编编写的 macOS（Apple Silicon）容器运行�
 ## 背景与对比
 
 - [设计动机](why.zh-CN.md)：仅限本地开发的定位、为何严禁用于生产、无状态设计与宿主机/访客机开销分析。
-- [平台支持与远程访问](platforms.zh-CN.md)：仅支持 macOS 宿主机的技术原因、SSH 远程操作与开发路线。
-- [兼容性](compatibility.zh-CN.md)：已测试的 macOS 版本、工具链、Docker 组件与访客内核格式。
+- [平台支持与远程访问](platforms.zh-CN.md)：macOS、Linux、Termux 与 Windows 宿主机后端说明、模块边界及 SSH 远程操作。
+- [兼容性](compatibility.zh-CN.md)：已测试的 macOS、Linux、Termux、Windows 版本、工具链、Docker 组件与访客内核格式。
 - [与 Colima 对比](comparison.zh-CN.md)：定位差异、功能对照与宿主机资源占用对比。
 
 ## 技术参考

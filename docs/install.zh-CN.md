@@ -1,6 +1,6 @@
 # 安装
 
-capybara 仅支持运行 macOS 13 及以上版本的 Apple Silicon Mac。可以通过 Homebrew、发布包安装脚本或源码编译进行安装。
+capybara 支持 **Apple Silicon macOS（13+）**、**Linux（`x86_64` / `arm64`）**、**Termux（Android `aarch64` / `x86_64`）** 与 **Windows 10 1803+ / 11（`x64` / `arm64`）**。可通过安装脚本、Homebrew（macOS）、Scoop（Windows）、Termux 构建配方或源码编译进行安装。
 
 以上方式均只安装宿主机程序，不包含 Linux 访客机镜像。首次执行 `capybara start` 时，程序会自动从对应版本的 GitHub Release 下载 `vmlinuz` 和 `initramfs.cpio.gz`（合计约 110 MiB）到 `~/.capybara/`。如需使用自定义内核或 initramfs，可通过 `--kernel` 与 `--initrd` 指定（参见[构建与发布](building.zh-CN.md#内核镜像校验)）。
 
@@ -8,11 +8,12 @@ capybara 仅支持运行 macOS 13 及以上版本的 Apple Silicon Mac。可以�
 
 | 项目 | 要求 |
 | --- | --- |
-| 宿主机 | Apple Silicon（`arm64`），macOS 13 或更新版本 |
+| macOS 宿主机 | Apple Silicon（`arm64`），macOS 13+；源码编译需要 Xcode 命令行工具 |
+| Linux 宿主机 | `x86_64` 或 `arm64`；`qemu-system-*`（可选 `/dev/kvm`）或本机 `dockerd`（`--backend native`）；源码编译需要 `gcc`/`clang` |
+| Termux 宿主机 | Android `aarch64` 或 `x86_64`；`pkg install qemu-system-aarch64-headless curl`；源码编译需要 `clang` 与 `make` |
+| Windows 宿主机 | Windows 10 1803+ / 11（`x64` 或 `arm64`）；QEMU（可选 WHPX）或 WSL2（`--backend wsl`）；源码编译需要 MinGW-w64 `gcc` 或 `clang` |
 | Docker CLI | `docker`、Compose v2 插件（`docker compose version`）与 Buildx（`docker buildx version`） |
-| Homebrew 或源码编译 | Xcode 命令行工具（`xcode-select --install`） |
-| 发布包安装 | `curl`、`tar`、`shasum` |
-| 首次启动 | 可访问网络，用于下载约 110 MiB 访客机镜像 |
+| 首次启动 | 可访问网络以下载约 110 MiB 访客机镜像（使用 `--backend native` 或 `--backend wsl` 时不需要） |
 
 不支持 Intel Mac（`x86_64`）：宿主机二进制为 arm64 架构，且所使用的 `Virtualization.framework` 特性需要 Apple Silicon。可执行 `uname -m` 确认，输出应为 `arm64`。
 
@@ -39,13 +40,32 @@ Homebrew formula 会在本机从源码编译 `capybara` 和 `capybara-mcp`，并
 
 ## 发布包安装
 
-### 使用安装脚本
+### macOS / Linux / Termux 安装脚本（`install.sh`）
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
 ```
 
-脚本会查询最新 Release、下载压缩包与 `SHA256SUMS`、校验 SHA-256，随后将 `capybara` 和 `capybara-mcp` 安装到 `/usr/local/bin`（可通过 `CAPYBARA_PREFIX` 修改），并清除 `com.apple.quarantine` 扩展属性。
+脚本会自动识别 macOS（`arm64`）、Linux（`amd64`/`arm64`）和 Termux（`arm64`/`amd64`），校验 `SHA256SUMS`，将 `capybara` 和 `capybara-mcp` 安装到 `/usr/local/bin`（Termux 默认安装到 `$PREFIX/bin`，可通过 `CAPYBARA_PREFIX` 覆盖），并在 macOS 上自动清除 `com.apple.quarantine`。
+
+### Windows 安装脚本（`install.ps1` / Scoop）
+
+```powershell
+irm https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.ps1 | iex
+```
+
+`install.ps1` 会校验 `SHA256SUMS`，将 `capybara.exe` 与 `capybara-mcp.exe` 安装到 `%LOCALAPPDATA%\capybara\bin` 并加入当前用户的 `PATH`。仓库同时提供 Scoop 清单 `packaging/windows/capybara.json`。
+
+### Termux（Android）
+
+```sh
+pkg install clang make curl qemu-system-aarch64-headless
+git clone https://github.com/NezhaCyber/capybara.git
+cd capybara
+make && make install
+```
+
+同时提供兼容 `termux-packages` 的构建配方 `packaging/termux/build.sh`。
 
 `install.sh` 支持的环境变量：
 
@@ -106,14 +126,15 @@ sudo xattr -d com.apple.quarantine /usr/local/bin/capybara
 
 `install.sh` 已自动执行这一步；通过 Homebrew 本地编译安装时不会产生隔离属性。
 
-## 不支持的包管理器
+## 各平台分发方式
 
-| 包管理器 | 状态 | 说明 |
+| 平台 / 包管理器 | 状态 | 说明 |
 | --- | --- | --- |
-| `apt`、`dnf`、`pacman` | 不支持 | Linux 宿主机没有 `Virtualization.framework`，详见[平台支持与远程访问](platforms.zh-CN.md) |
-| Chocolatey、winget、scoop | 不支持 | Windows 宿主机没有 `Virtualization.framework`，详见[平台支持与远程访问](platforms.zh-CN.md) |
-| Termux（Android） | 不支持 | Android/Termux 无法运行 macOS 虚拟化监控器，可通过 SSH 远程访问 Mac 宿主机 |
-| MacPorts、Nix | 暂未提供 | 理论上可与 Homebrew 一样从源码构建，目前尚无维护中的包 |
+| macOS Homebrew | 已支持 | `brew tap NezhaCyber/tap && brew trust NezhaCyber/tap && brew install capybara` |
+| Linux（`install.sh` / 源码） | 已支持 | 提供 `linux-amd64` 与 `linux-arm64` 发布包，或 `make && sudo make install` |
+| Termux（`install.sh` / 构建配方） | 已支持 | 自动安装到 `$PREFIX/bin`，配方位于 `packaging/termux/build.sh` |
+| Windows（`install.ps1` / Scoop） | 已支持 | PowerShell 安装脚本与 Scoop 清单 `packaging/windows/capybara.json` |
+| MacPorts、Nix | 暂未提供 | 可从源码构建，目前尚无维护中的包 |
 
 ## 升级
 

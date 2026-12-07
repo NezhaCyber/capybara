@@ -1,0 +1,36 @@
+{
+    "version": "0.2.3",
+    "description": "Lightweight local container runtime host and MCP server",
+    "homepage": "https://github.com/NezhaCyber/capybara",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/NezhaCyber/capybara/releases/download/v0.2.3/capybara-0.2.3-windows-amd64.zip",
+            "extract_dir": "capybara-0.2.3-windows-amd64"
+        },
+        "arm64": {
+            "url": "https://github.com/NezhaCyber/capybara/releases/download/v0.2.3/capybara-0.2.3-windows-arm64.zip",
+            "extract_dir": "capybara-0.2.3-windows-arm64"
+        }
+    },
+    "bin": [
+        "bin\\capybara.exe",
+        "bin\\capybara-mcp.exe"
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/NezhaCyber/capybara/releases/download/v$version/capybara-$version-windows-amd64.zip",
+                "extract_dir": "capybara-$version-windows-amd64"
+            },
+            "arm64": {
+                "url": "https://github.com/NezhaCyber/capybara/releases/download/v$version/capybara-$version-windows-arm64.zip",
+                "extract_dir": "capybara-$version-windows-arm64"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

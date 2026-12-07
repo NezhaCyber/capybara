@@ -1,6 +1,6 @@
 # capybara Documentation
 
-capybara is a macOS container runtime host for Apple Silicon written in AArch64 assembly. It manages a Linux arm64 guest VM via `Virtualization.framework` and forwards Docker CLI requests from `~/.capybara/docker.sock` to `dockerd` inside the VM over `AF_VSOCK`.
+capybara is a lightweight local container runtime host for macOS, Linux, Termux (Android), and Windows. On Apple Silicon macOS it is written in AArch64 assembly driving `Virtualization.framework` and `kqueue`; on Linux, Termux, and Windows a zero-dependency portable C11 host implements the same static ring-buffer proxy (`epoll` / `WSAPoll`) over `~/.capybara/docker.sock` with QEMU/KVM, QEMU/TCG, QEMU/WHPX, WSL2, and native socket backends.
 
 > **Local development only — do not use in production.** capybara is **not** a replacement for Docker, Podman, or Colima. It is built specifically for software engineers, QA testers, and AI engineers who want to run heavy containers locally on a MacBook—alongside browsers, IDEs, desktop apps, and local LLM models—using minimal host memory without hanging their machine. Its virtualization runtime is intentionally stateless and clears runtime state when stopped. See [Motivation](why.md) for full scope and rationale.
 
@@ -16,8 +16,8 @@ capybara is a macOS container runtime host for Apple Silicon written in AArch64 
 ## Background
 
 - [Motivation](why.md): local-only scope, why not production, stateless design, and host vs. guest overhead.
-- [Platforms & Remote Access](platforms.md): macOS host requirements, Linux/Windows backend costs, SSH workflows, and roadmap.
-- [Compatibility](compatibility.md): tested macOS versions, toolchains, Docker components, and guest kernel formats.
+- [Platforms & Remote Access](platforms.md): macOS, Linux, Termux, and Windows backends, architecture details, and SSH remote workflows.
+- [Compatibility](compatibility.md): tested macOS, Linux, Termux, and Windows environments, toolchains, Docker components, and guest kernel formats.
 - [Comparison with Colima](comparison.md): positioning, feature parity, and host footprint comparison.
 
 ## Technical Reference

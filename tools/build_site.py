@@ -31,8 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 CSS_SRC = ROOT / "tools" / "site.css"
 
-TAGLINE_EN = "macOS container runtime host in AArch64 assembly"
-TAGLINE_ZH = "基于 AArch64 汇编的 macOS 容器运行时宿主"
+TAGLINE_EN = "Lightweight container runtime host for macOS, Linux, Termux, and Windows"
+TAGLINE_ZH = "面向 macOS、Linux、Termux 与 Windows 的轻量本地容器运行时宿主"
 REPO = "https://github.com/NezhaCyber/capybara"
 
 # One entry per page, with the source and output for each language. A missing

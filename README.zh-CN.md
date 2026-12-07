@@ -1,8 +1,8 @@
 # capybara
 
-基于 AArch64 汇编的 macOS（Apple Silicon）容器运行时宿主。
+面向 macOS、Linux、Termux（Android）与 Windows 的轻量本地容器运行时宿主。
 
-[![平台](https://img.shields.io/badge/platform-macOS%20arm64-black)](docs/platforms.zh-CN.md)
+[![平台](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Termux%20%7C%20Windows-black)](docs/platforms.zh-CN.md)
 [![许可证](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [文档](docs/index.zh-CN.md)
@@ -11,9 +11,9 @@
 
 > **仅用于本地开发与测试——请勿用于生产环境。** capybara **不是** Docker、Podman 或 Colima 的替代品。它是一个按无状态原则设计的本地容器运行时宿主，专门用于在 MacBook 上以极低宿主机内存运行高负载容器，避免电脑卡顿或死机。
 
-capybara 通过 `Virtualization.framework` 运行一台轻量 Linux arm64 虚拟机，并将虚拟机内部的 `dockerd` 通过本地 Unix 套接字（`~/.capybara/docker.sock`）暴露给 macOS 宿主机。宿主机端的虚拟机控制器、`kqueue` 字节流代理、命令行工具以及虚拟机内的 PID 1 init 均使用 AArch64 汇编编写，仅链接 `libSystem`、`libobjc`、`Foundation` 和 `Virtualization.framework`。
+capybara 运行一台轻量 Linux 虚拟机（或桥接至本地/WSL2 引擎），并将 `dockerd` 通过本地 Unix 套接字（`~/.capybara/docker.sock`）暴露给宿主机。在 Apple Silicon macOS 上，宿主机虚拟机控制器、`kqueue` 字节流代理、命令行工具以及访客机 PID 1 init 使用 AArch64 汇编编写，仅链接 `libSystem`、`libobjc`、`Foundation` 和 `Virtualization.framework`；在 Linux、Termux（Android）与 Windows 上，零外部依赖的便携 C11 宿主机采用完全相同的静态环形缓冲区代理架构（Linux/Termux 使用 `epoll`，Windows 使用 `WSAPoll` 与原生 `AF_UNIX`），支持 QEMU/KVM、QEMU/TCG、QEMU/WHPX、WSL2 以及原生 Docker 套接字后端。
 
-容器的镜像拉取、构建与运行仍由虚拟机内标准的 `dockerd` 和 `containerd` 负责。capybara 只替换宿主机侧的虚拟机管理与套接字转发层：已签名二进制体积约 137 KiB，数据路径使用静态环形缓冲区，启动后不进行堆内存分配。
+容器的镜像拉取、构建与运行仍由标准的 `dockerd` 和 `containerd` 负责。capybara 只替换宿主机侧的虚拟机管理与套接字转发层：二进制体积约 80–137 KiB，数据路径使用静态环形缓冲区，启动后不进行堆内存分配。
 
 ```text
 macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
@@ -45,7 +45,12 @@ macOS 宿主机 (arm64)                            Linux 访客机 (arm64)
 
 ## 环境要求
 
-- **宿主机**：Apple Silicon Mac，macOS 13 或更新版本。（不支持 Linux 和 Windows 宿主机；通过 SSH 远程连接 Mac 请见[平台支持与远程访问](docs/platforms.zh-CN.md)。）
+- **宿主机**：
+  - **macOS**：Apple Silicon（`arm64`），macOS 13+（`Virtualization.framework` + `kqueue`）
+  - **Linux**：`x86_64` 或 `arm64`（`epoll` + QEMU/KVM 或 `--backend native`）
+  - **Termux（Android）**：`aarch64` 或 `x86_64`（`epoll` + `qemu-system-aarch64-headless`）
+  - **Windows**：Windows 10 1803+ / Windows 11（`x64` 或 `arm64`，`WSAPoll` + `AF_UNIX` + QEMU/WHPX 或 `--backend wsl`）
+  详见[平台支持与远程访问](docs/platforms.zh-CN.md)。
 - **Docker CLI**：需要 `docker` 及 Compose v2 插件（`docker compose version`）；构建镜像需要 Buildx（`docker buildx version`）。
 - **磁盘与网络**：首次执行 `capybara start` 会下载约 110 MiB 的访客机镜像，并在 `~/.capybara/disk.img` 创建 32 GiB 稀疏磁盘镜像。
 
@@ -59,13 +64,19 @@ brew trust NezhaCyber/tap
 brew install capybara
 ```
 
-### 发布包安装脚本
+### 发布包安装脚本（macOS / Linux / Termux）
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.sh | sh
 ```
 
-脚本会校验发布页的 SHA-256，并在安装后清除临时签名二进制上的 `com.apple.quarantine` 属性。手动安装、源码编译以及 Gatekeeper 说明见[安装文档](docs/install.zh-CN.md)。
+### Windows（PowerShell / Scoop）
+
+```powershell
+irm https://raw.githubusercontent.com/NezhaCyber/capybara/main/packaging/install.ps1 | iex
+```
+
+安装脚本会校验发布页的 SHA-256（macOS 下同时自动清除 `com.apple.quarantine` 属性）。Termux、Linux、Windows Scoop、手动安装与源码编译见[安装文档](docs/install.zh-CN.md)。
 
 ## 快速开始
 
@@ -99,20 +110,20 @@ capybara doctor
 
 ## 主要特性
 
-- **极低宿主机开销**：已签名二进制 137 KiB，`--no-vm` 空闲常驻内存约 8 MiB，数据路径使用 `.bss` 静态环形缓冲区，无按请求分配。
-- **直接调用 Virtualization.framework**：通过 `objc_msgSend` 与静态全局 Objective-C block 直接驱动虚拟化层，不依赖 QEMU 或 Lima。
-- **内置 MCP 服务器**：提供 `capybara-mcp`（可通过 `capybara mcp` 启动），支持 MCP 客户端通过 stdio JSON-RPC 调用 capybara。详见 [MCP 服务器](docs/mcp.zh-CN.md)。
-- **中英文命令行界面**：按 `LC_ALL` / `LC_MESSAGES` / `LANG` 或 macOS 系统区域自动切换英文与简体中文，面向脚本解析的字段键名保持英文。
+- **极低宿主机开销**：二进制体积约 80–137 KiB，`--no-vm` 空闲常驻内存约 1–8 MiB，数据路径使用 1 MiB `.bss` 静态环形缓冲区，无按请求分配。
+- **按平台原生集成**：macOS 直接调用 `Virtualization.framework` + `kqueue`；Linux 使用 `epoll` + QEMU/KVM（或 `--backend native`）；Termux 使用 `epoll` + QEMU；Windows 使用 `WSAPoll` + `AF_UNIX` + QEMU/WHPX 或 `--backend wsl`。
+- **内置 MCP 服务器**：全平台提供 `capybara-mcp`（可通过 `capybara mcp` 启动），支持 MCP 客户端通过 stdio JSON-RPC 调用 capybara。详见 [MCP 服务器](docs/mcp.zh-CN.md)。
+- **中英文命令行界面**：按 `LC_ALL` / `LC_MESSAGES` / `LANG` 或系统区域自动切换英文与简体中文，面向脚本解析的字段键名保持英文。
 
 ## 编译与测试
 
-编译需要 Apple Silicon 上的 Xcode 命令行工具：
+`Makefile` 会自动识别 macOS、Linux、Termux 与 Windows（也可以通过 `PLAT=macos|linux|termux|windows` 指定）：
 
 ```sh
 git clone https://github.com/NezhaCyber/capybara.git
 cd capybara
 make            # 编译 build/capybara 与 build/capybara-mcp
-make sign       # 附加 com.apple.security.virtualization 临时签名
+make sign       # 仅 macOS：附加 com.apple.security.virtualization 临时签名
 make test       # 运行 36 项单元测试与 48 项集成测试
 make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 会话测试
 ```

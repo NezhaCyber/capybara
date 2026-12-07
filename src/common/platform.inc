@@ -47,3 +47,4 @@
 .equ PLAT_MACOS,    1
 .equ PLAT_LINUX,    2
 .equ PLAT_WINDOWS,  3
+.equ PLAT_TERMUX,   4
