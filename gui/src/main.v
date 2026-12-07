@@ -1,6 +1,7 @@
 import ipc
 import state
 import time
+import ui
 
 fn main() {
 	cfg := parse_args() or {
@@ -8,6 +9,25 @@ fn main() {
 		exit(2)
 	}
 	mut backend := backend_for(cfg)
+	if cfg.headless {
+		run_report(cfg, mut backend)
+		return
+	}
+	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, cfg.mock)
+}
+
+fn backend_for(cfg Config) ipc.Backend {
+	$if mock ? {
+		return ipc.new_mock()
+	} $else {
+		if cfg.mock {
+			return ipc.new_mock()
+		}
+		return ipc.new_client(cfg.socket_path)
+	}
+}
+
+fn run_report(cfg Config, mut backend ipc.Backend) {
 	backend.connect() or {
 		eprintln('capybara-gui: cannot reach ${cfg.socket_path}: ${err.msg()}')
 		eprintln('capybara-gui: is the daemon running? try `capybara start` or --mock')
@@ -34,17 +54,6 @@ fn main() {
 			return
 		}
 		time.sleep(time.millisecond * cfg.poll_ms)
-	}
-}
-
-fn backend_for(cfg Config) ipc.Backend {
-	$if mock ? {
-		return ipc.new_mock()
-	} $else {
-		if cfg.mock {
-			return ipc.new_mock()
-		}
-		return ipc.new_client(cfg.socket_path)
 	}
 }
 

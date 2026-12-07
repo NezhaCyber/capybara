@@ -188,7 +188,7 @@ help:
 	@echo "gui (V client, needs $(V))"
 	@echo "  gui          build gui/build/capybara-gui"
 	@echo "  gui-mock     build it with -d mock, no socket needed"
-	@echo "  gui-run      build, then print one mock report"
+	@echo "  gui-run      open the window (generated data)"
 	@echo "  gui-test     v test gui/src"
 	@echo "  gui-fmt      v fmt -w gui/src"
 	@echo "  gui-vet      v vet gui/src"
@@ -326,7 +326,7 @@ gui-mock:
 	$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src
 
 gui-run: gui
-	$(GUI_BIN) --mock --once
+	$(GUI_BIN) --mock
 
 gui-test:
 	$(V_CHECK)

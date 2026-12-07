@@ -9,6 +9,7 @@ pub mut:
 	socket_path string = default_socket
 	poll_ms     int    = 1000
 	mock        bool
+	headless    bool
 	once        bool
 }
 
@@ -36,7 +37,11 @@ fn parse_args() !Config {
 		arg := os.args[i]
 		match arg {
 			'--mock' { cfg.mock = true }
-			'--once' { cfg.once = true }
+			'--headless' { cfg.headless = true }
+			'--once' {
+				cfg.headless = true
+				cfg.once = true
+			}
 			'--socket' {
 				i++
 				if i >= os.args.len {
@@ -76,7 +81,9 @@ fn print_help() {
 	println('')
 	println('usage: capybara-gui [options]')
 	println('')
+	println('  (no options)     open the window')
 	println('  --mock           use generated data instead of a socket')
+	println('  --headless       print the report instead of opening a window')
 	println('  --once           print one report and exit')
 	println('  --socket PATH    control socket (default ${default_socket})')
 	println('  --poll MS        refresh interval, ${min_poll_ms} or more (default 1000)')

@@ -24,15 +24,21 @@ Sources live in `gui/src/`; the root Makefile points the compiler at it.
 ## Run
 
 ```
-capybara-gui --mock --once          # generated data, one report
-capybara-gui --once                 # read the daemon once
-capybara-gui --poll 500             # keep printing, twice a second
-capybara-gui --socket /tmp/x.sock   # somewhere else
+make gui-run                          # the window, on generated data
+gui/build/capybara-gui --mock         # same thing directly
+gui/build/capybara-gui                # the window against /tmp/capybara.sock
+gui/build/capybara-gui --headless     # text report instead of a window
+gui/build/capybara-gui --mock --once  # one report and exit
 ```
 
-`--once` and the plain loop are the current headless front end; the window and
-the menu bar tray replace it. Until then this mode is how the IPC layer is
-exercised without a GUI.
+The window: sidebar on the left, the containers table in the middle, the
+inspector under it with Logs / Inspect / Stats / Terminal tabs, and the engine
+line at the bottom. Click a row to select it, `start`/`stop`/`kill` act on the
+selection, arrow keys move it, the wheel scrolls, Escape quits.
+
+The Logs and Terminal tabs are honest placeholders: `stream_logs` has no reply
+in the binary protocol yet, and attach needs a TTY channel the stats socket
+does not carry.
 
 Environment: `CAPYBARA_SOCKET`, `CAPYBARA_POLL_MS`, `CAPYBARA_MOCK=1`.
 
