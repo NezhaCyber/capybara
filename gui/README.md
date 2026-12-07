@@ -6,30 +6,20 @@ off a Unix socket and draws them.
 
 ## Build
 
-Needs the V compiler (0.5.x) and clang. `make` on its own prints the targets:
+Needs the V compiler (0.5.x) and clang. There is no Makefile in this
+directory: the targets live in the repository root, next to the assembly and
+C ones, so `make` has one help screen and one set of names.
 
 ```
-$ make
-capybara-gui · make
-──────────────────────────────────────────────────
-
-usage  make <target>
-
-  build        build/capybara-gui, production, arm64
-  mock         build/capybara-gui-mock with -d mock
-  ...
+make gui        # gui/build/capybara-gui
+make gui-mock   # gui/build/capybara-gui-mock, -d mock
+make gui-run    # build, then one mock report
+make gui-test   # ABI and label tests
+make gui-fmt    # v fmt -w gui/src
+make gui-vet    # v vet gui/src
 ```
 
-```
-make build      # build/capybara-gui
-make mock       # build/capybara-gui-mock, -d mock
-make run        # one mock report, no socket needed
-make test       # ABI and label tests
-make vet        # v vet src
-```
-
-Sources live in `src/`, so the compiler is pointed at that directory: `v -o
-build/capybara-gui src`.
+Sources live in `gui/src/`; the root Makefile points the compiler at it.
 
 ## Run
 

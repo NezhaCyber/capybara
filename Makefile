@@ -41,6 +41,23 @@ endif
 BUILD     := build
 ARCH      ?= arm64
 
+# The V client is optional: it needs its own compiler and only builds where V
+# is installed. Targets below are prefixed gui- so nothing collides with the
+# assembly/C builds.
+V         ?= v
+GUI_DIR   := gui
+GUI_BIN   := $(GUI_DIR)/build/capybara-gui
+
+ifeq ($(PLAT),macos)
+  GUI_CC     := -cc clang
+  GUI_CFLAGS := -cflags "-arch arm64"
+else
+  GUI_CC     :=
+  GUI_CFLAGS :=
+endif
+
+V_CHECK = @command -v $(V) >/dev/null 2>&1 || { echo "gui: no $(V) on PATH (brew install vlang)"; exit 1; }
+
 # Single source of truth for the version is the string the macOS binary reports;
 # the release workflow refuses to publish a tag that disagrees with it.
 VERSION   := $(shell sed -n '/^L_version:/p' src/cli/main.s | grep -o '[0-9][0-9.]*' | head -1)
@@ -138,7 +155,8 @@ BIN       := $(BUILD)/capybara$(EXE)
 MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
 UNIT      := $(BUILD)/unittest$(EXE)
 
-.PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform
+.PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform \
+        gui gui-mock gui-run gui-test gui-fmt gui-vet gui-clean
 
 .DEFAULT_GOAL := help
 
@@ -166,6 +184,14 @@ help:
 	@echo "  site         regenerate docs/*.html"
 	@echo "  site-check   fail when the committed HTML is stale"
 	@echo "  shots        regenerate docs/images from the binary"
+	@echo ""
+	@echo "gui (V client, needs $(V))"
+	@echo "  gui          build gui/build/capybara-gui"
+	@echo "  gui-mock     build it with -d mock, no socket needed"
+	@echo "  gui-run      build, then print one mock report"
+	@echo "  gui-test     v test gui/src"
+	@echo "  gui-fmt      v fmt -w gui/src"
+	@echo "  gui-vet      v vet gui/src"
 	@echo ""
 	@echo "other"
 	@echo "  all          host and mcp, what a release needs"
@@ -289,8 +315,36 @@ shots: $(BIN)
 	@python3 tools/render_terminal.py docs/captures/selftest.txt docs/images/selftest.png
 	@python3 tools/render_terminal.py docs/captures/suite.txt docs/images/test-suite.png
 
+gui:
+	$(V_CHECK)
+	@mkdir -p $(GUI_DIR)/build
+	$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src
+
+gui-mock:
+	$(V_CHECK)
+	@mkdir -p $(GUI_DIR)/build
+	$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src
+
+gui-run: gui
+	$(GUI_BIN) --mock --once
+
+gui-test:
+	$(V_CHECK)
+	$(V) test $(GUI_DIR)/src
+
+gui-fmt:
+	$(V_CHECK)
+	$(V) fmt -w $(GUI_DIR)/src
+
+gui-vet:
+	$(V_CHECK)
+	$(V) vet $(GUI_DIR)/src
+
+gui-clean:
+	rm -rf $(GUI_DIR)/build
+
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(GUI_DIR)/build
 
 install: $(BIN) $(MCP_BIN)
 	install -d $(DESTDIR)$(INSTALL_PREFIX)/bin
