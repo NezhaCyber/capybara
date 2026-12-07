@@ -11,26 +11,26 @@ directory: the targets live in the repository root, next to the assembly and
 C ones, so `make` has one help screen and one set of names.
 
 ```
-make gui        # gui/build/capybara-gui
-make gui-mock   # gui/build/capybara-gui-mock, -d mock
+make gui        # build/capybara-gui
+make gui-mock   # build/capybara-gui-mock, -d mock
 make gui-run    # build, then one mock report
 make gui-test   # ABI and label tests
 make gui-fmt    # v fmt -w gui/src
 make gui-vet    # v vet gui/src
 ```
 
-Sources live in `gui/src/`; the root Makefile points the compiler at it.
+Sources live in `gui/src/`; the root Makefile points the compiler at them, and the binary lands in the same `build/` as the assembly and C ones.
 
 ## Run
 
 ```
 make gui                       # build, then open the window
-make gui-app                   # gui/build/Capybara.app, double-clickable
+make gui-app                   # build/Capybara.app, double-clickable
 make gui-open                  # build the bundle and open it
 
-gui/build/capybara-gui         # the window against /tmp/capybara.sock
-gui/build/capybara-gui --mock  # the window on generated data
-gui/build/capybara-gui --headless --once   # text report, one shot
+build/capybara-gui         # the window against /tmp/capybara.sock
+build/capybara-gui --mock  # the window on generated data
+build/capybara-gui --headless --once   # text report, one shot
 ```
 
 Without a daemon at the socket the window still opens, on generated data, and
@@ -54,8 +54,8 @@ restart), `light` and `dark` pin one. The sidebar pill cycles auto → light →
 dark, `--theme auto|light|dark` starts on one.
 
 ```
-gui/build/capybara-gui --mock --lang zh --theme light
-gui/build/capybara-gui --mock --theme dark
+build/capybara-gui --mock --lang zh --theme light
+build/capybara-gui --mock --theme dark
 ```
 
 The Logs and Terminal tabs are honest placeholders: `stream_logs` has no reply

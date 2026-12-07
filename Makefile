@@ -46,8 +46,8 @@ ARCH      ?= arm64
 # assembly/C builds.
 V         ?= v
 GUI_DIR   := gui
-GUI_BIN   := $(GUI_DIR)/build/capybara-gui
-GUI_APP   := $(GUI_DIR)/build/Capybara.app
+GUI_BIN   := $(BUILD)/capybara-gui
+GUI_APP   := $(BUILD)/Capybara.app
 
 ifeq ($(PLAT),macos)
   GUI_CC     := -cc clang
@@ -188,8 +188,8 @@ help:
 	@echo ""
 	@echo "gui (V client, needs $(V))"
 	@echo "  gui          build and open the window"
-	@echo "  gui-build    build gui/build/capybara-gui only"
-	@echo "  gui-app      build gui/build/Capybara.app, double-clickable"
+	@echo "  gui-build    build build/capybara-gui only"
+	@echo "  gui-app      build build/Capybara.app, double-clickable"
 	@echo "  gui-open     build the app bundle and open it"
 	@echo "  gui-run      same as gui"
 	@echo "  gui-mock     build the -d mock binary"
@@ -324,13 +324,13 @@ gui: gui-build
 
 gui-build:
 	$(V_CHECK)
-	@mkdir -p $(GUI_DIR)/build
+	@mkdir -p $(BUILD)
 	$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src
 	@echo "built $(GUI_BIN)"
 
 gui-mock:
 	$(V_CHECK)
-	@mkdir -p $(GUI_DIR)/build
+	@mkdir -p $(BUILD)
 	$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src
 
 gui-app: gui-build
@@ -358,10 +358,11 @@ gui-vet:
 	$(V) vet $(GUI_DIR)/src
 
 gui-clean:
-	rm -rf $(GUI_DIR)/build
+	rm -f $(GUI_BIN) $(GUI_BIN)-mock
+	rm -rf $(GUI_APP)
 
 clean:
-	rm -rf $(BUILD) $(GUI_DIR)/build
+	rm -rf $(BUILD)
 
 install: $(BIN) $(MCP_BIN)
 	install -d $(DESTDIR)$(INSTALL_PREFIX)/bin
