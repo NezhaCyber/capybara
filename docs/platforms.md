@@ -25,7 +25,7 @@ The host binary is a virtual machine monitor built directly on `Virtualization.f
 
 Across `src/vmm` and `src/net`, the macOS backend is roughly 3,800 lines of assembly. A KVM backend (or a Windows WHPX backend) would require an equivalent platform implementation.
 
-On Linux specifically, native `dockerd` already runs containers directly on the host kernel without a VM layer, so running a VM-based Docker host there has limited practical benefit.
+On Linux specifically, native `dockerd` already runs containers directly on the host kernel without a VM layer, so running a VM-based Docker host there has limited practical benefit. Moreover, Linux servers typically run headless workloads with few competing desktop applications, whereas capybara is built strictly for local MacBook development and testing—where browsers, IDEs, desktop apps, and local LLM models all share memory—and is not intended for production or server deployments.
 
 ## Module Portability
 

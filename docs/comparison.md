@@ -1,11 +1,14 @@
 # Comparison with Colima
 
-[Colima](https://github.com/abiosoft/colima) is a mature, full-featured container runtime manager for macOS and Linux built on Go and Lima. capybara covers a much narrower feature set with a focus on minimizing the host-side daemon and removing intermediate layers.
+> **Not a replacement for Docker, Podman, or Colima — and not for production.** capybara is a narrow, stateless-by-design local runtime host built specifically for software engineers, QA testers, and AI engineers who want to run heavy containers locally on Apple Silicon Macs alongside browsers, IDEs, desktop apps, and local LLM models without hanging their machine.
+
+[Colima](https://github.com/abiosoft/colima) is a mature, full-featured container runtime manager for macOS and Linux built on Go and Lima. capybara does not try to replace Colima, Docker, or Podman; it covers a much narrower local-development scope focused on minimizing host-side memory and removing intermediate layers.
 
 ## Feature Comparison
 
 | Capability | Colima | capybara | Notes |
 | --- | --- | --- | --- |
+| Intended scope | General-purpose container runtime | Local dev / QA / AI testing only | Not for production; stateless runtime clears state on stop |
 | `start` / `stop` / `status` | Yes | Yes | Full daemon, socket, and VM lifecycle |
 | Linux guest VM | Yes | Yes | `Virtualization.framework` with Alpine userspace and `dockerd` |
 | Guest container runtimes | Docker, containerd, Incus | Docker | Released guest bundles `dockerd` 29.10 and `containerd` |
@@ -39,9 +42,10 @@ Inside the guest VM, both run standard `dockerd` and `containerd`, so image pull
 
 ## Summary of Current Gaps
 
-If you rely on any of the following for daily work, Colima is currently the better fit:
+capybara is intentionally limited to local development and testing—never use it in production, and do not treat it as a drop-in replacement for Docker, Podman, or Colima. If you rely on any of the following for daily work, Colima (or Docker Desktop / Podman) is the better fit:
 
-1. Automatic `localhost` port forwarding for `-p` bindings.
-2. Multiple VM profiles, configurable disk sizes, or custom host mount paths outside `$HOME`.
-3. `ssh` access into the VM or built-in Kubernetes support.
-4. x86_64 emulation (Rosetta), Intel Mac support, or Linux host support.
+1. General-purpose or persistent multi-project container management across restarts.
+2. Automatic `localhost` port forwarding for `-p` bindings.
+3. Multiple VM profiles, configurable disk sizes, or custom host mount paths outside `$HOME`.
+4. `ssh` access into the VM or built-in Kubernetes support.
+5. x86_64 emulation (Rosetta), Intel Mac support, or Linux host support.

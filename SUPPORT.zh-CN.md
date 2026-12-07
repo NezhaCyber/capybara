@@ -41,6 +41,7 @@ tail -40 ~/.capybara/capybara.log
 
 ### 不在处理范围内
 
+- 生产环境或服务器部署（capybara 仅用于本地开发与测试，采用无状态设计，并非 Docker、Podman 或 Colima 的替代品）
 - Docker（`dockerd`）、`containerd` 或 `runc` 自身的 bug（应反馈给对应上游）
 - 通过 `--kernel` / `--initrd` 自行提供的自定义内核或 initramfs
 - macOS、`Virtualization.framework` 或第三方工具本身的问题

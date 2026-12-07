@@ -117,7 +117,7 @@ tail -40 ~/.capybara/capybara.log</code></pre>
 <p>本项目由社区维护，不提供商业 SLA，issue 通常在一周内尽力处理。</p>
 <p>仅对最新发布版本提供修复与支持；提交问题前请先在最新版本上确认是否仍可复现。</p>
 <h3 id="不在处理范围内">不在处理范围内</h3>
-<ul><li>Docker（<code>dockerd</code>）、<code>containerd</code> 或 <code>runc</code> 自身的 bug（应反馈给对应上游）</li><li>通过 <code>--kernel</code> / <code>--initrd</code> 自行提供的自定义内核或 initramfs</li><li>macOS、<code>Virtualization.framework</code> 或第三方工具本身的问题</li><li>将 Linux、Windows 或 Termux 用作宿主机（详见<a href="platforms.html">平台支持与远程访问</a>）</li></ul>
+<ul><li>生产环境或服务器部署（capybara 仅用于本地开发与测试，采用无状态设计，并非 Docker、Podman 或 Colima 的替代品）</li><li>Docker（<code>dockerd</code>）、<code>containerd</code> 或 <code>runc</code> 自身的 bug（应反馈给对应上游）</li><li>通过 <code>--kernel</code> / <code>--initrd</code> 自行提供的自定义内核或 initramfs</li><li>macOS、<code>Virtualization.framework</code> 或第三方工具本身的问题</li><li>将 Linux、Windows 或 Termux 用作宿主机（详见<a href="platforms.html">平台支持与远程访问</a>）</li></ul>
 <h2 id="english">English</h2>
 <p><a href="../support.html">SUPPORT.md</a></p>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="contributing.html"><span>上一页</span><strong>贡献指南</strong></a><a class="pager-link next" href="security.html"><span>下一页</span><strong>安全策略</strong></a></nav>

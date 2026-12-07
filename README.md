@@ -9,6 +9,8 @@ A macOS container runtime host for Apple Silicon, written in AArch64 assembly.
 
 ## Overview
 
+> **Local development only — do not use in production.** capybara is **not** a replacement for Docker, Podman, or Colima. It is a stateless-by-design local container runtime host built specifically for running heavy containers on a MacBook with minimal host memory, without hanging your machine.
+
 capybara runs a lightweight Linux arm64 VM via `Virtualization.framework` and exposes the guest's `dockerd` over a local Unix socket (`~/.capybara/docker.sock`). The host controller, `kqueue` socket proxy, CLI, and guest PID 1 init are written in AArch64 assembly, linking only against `libSystem`, `libobjc`, `Foundation`, and `Virtualization.framework`.
 
 Inside the VM, standard `dockerd` and `containerd` handle image pulls, builds, and container execution. capybara replaces only the host-side VM manager and socket proxy with a ~137 KiB binary that uses static ring buffers and performs no heap allocations on the data path.
@@ -27,6 +29,13 @@ macOS host (arm64)                              Linux guest (arm64)
 | VZVirtualMachine (src/vmm)     |== virtiofs =>| /mnt/host                      |
 +--------------------------------+              +--------------------------------+
 ```
+
+## Intended Use & Scope
+
+- **Not a replacement for Docker, Podman, or Colima**: capybara does not replace Docker (it runs standard `dockerd` inside the VM and works with the `docker` CLI), and it does not aim to replace general-purpose runtimes like Podman or Colima.
+- **Built for local machines, never for production**: Do **not** run capybara in production. On a server, workloads run headless with few competing desktop processes. On a local MacBook, browsers, IDEs, multiple desktop apps, and local LLM models all compete for memory at the same time. Heavy container stacks like Docker Desktop tend to consume growing amounts of memory and cause your MacBook to lag or hang over time.
+- **Who it is for**: **Software engineers, QA testers, and AI engineers** who want to run and test heavy containers locally without relying heavily on Docker Desktop or memory-hungry host daemons. By calling macOS `Virtualization.framework` directly at the core level with minimal host memory, capybara keeps local container workloads from freezing your machine.
+- **Stateless by design**: capybara's virtualization and runtime layer is intentionally stateless—it does not track or persist runtime state across restarts. When you stop capybara or restart your machine, runtime and VM state are cleared and running workloads are gone. In local development, you do not want lingering state accumulating in the background and jamming your computer over time; clearing state on stop is deliberate, and it is a primary reason capybara must not be used in production.
 
 ## Demo
 
@@ -121,10 +130,10 @@ Browse the markdown files below or open the generated static site at [docs/index
 - [Troubleshooting](docs/troubleshooting.md): `capybara doctor`, Buildx setup, OOM builds, timeouts, and logs
 
 ### Background
-- [Motivation](docs/why.md): design goals and scope boundaries
+- [Motivation](docs/why.md): local-only scope, stateless design, and host vs. guest overhead
 - [Platforms & Remote Access](docs/platforms.md): macOS-only host rationale, remote control over SSH, and roadmap
 - [Compatibility](docs/compatibility.md): tested macOS versions, Docker versions, and kernel requirements
-- [Comparison with Colima](docs/comparison.md): feature and architecture comparison
+- [Comparison with Colima](docs/comparison.md): positioning, feature comparison, and host footprint
 
 ### Technical Reference
 - [Architecture](docs/architecture.md): process model, kqueue proxy, ring buffers, and connection state machine

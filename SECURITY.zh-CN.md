@@ -56,6 +56,7 @@ capybara 负责运行虚拟机并代理 Docker 套接字，安全漏洞请私下
 
 ## 安全模型
 
+- **仅限本地开发（严禁用于生产环境）**：capybara 是按无状态原则设计的本地开发与测试工具，不是生产级容器平台，也不是 Docker、Podman 或 Colima 的替代品。请勿将其部署在生产环境或多租户服务器上。
 - **本地套接字权限**：`control.sock` 与 `docker.sock` 位于权限为 `0700` 的 `$HOME/.capybara` 目录中，同用户下的任意进程均可访问。
 - **无网络认证**：控制协议不提供认证与加密，仅面向本地 Unix 套接字设计。
 - **代码签名**：预编译发布包采用 ad-hoc 签名并附加 `com.apple.security.virtualization` 授权，未经过 Apple 公证。

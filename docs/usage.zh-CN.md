@@ -11,7 +11,7 @@ usage: capybara <command> [options]
 | 子命令 | 说明 |
 | --- | --- |
 | `start` | 启动守护进程与 Linux 访客虚拟机，并切换到 `capybara` Docker 上下文 |
-| `stop` | 请求访客机关机并停止守护进程 |
+| `stop` | 请求访客机关机、清理运行状态与虚拟机内存并停止守护进程 |
 | `status` | 查看守护进程状态、PID、CPU、内存、活跃连接数及收发字节统计 |
 | `ps` | 列出当前虚拟机信息（`name`、`state`、`cpus`、`mem`） |
 | `stat` / `--stat` | 输出详细统计：状态、PID、运行时长、CPU/内存、当前与峰值 RSS、槽位数、活跃连接、收发字节、内核与 initrd 路径 |
@@ -79,7 +79,9 @@ DOCKER_HOST=unix://$HOME/.capybara/docker.sock docker ps
 
 ## 日志与状态文件
 
-所有运行时文件均存放在 `~/.capybara/` 目录下（目录权限 `0700`）：
+capybara 面向本地开发（非生产环境），按**无状态原则**设计：访客机根文件系统运行在易失内存（`tmpfs`）中，执行 `capybara stop` 或重启机器后会销毁虚拟机、清空运行中的工作负载、移除 `control.sock`、`docker.sock` 和 `capybara.pid` 并释放宿主机内存，避免残留运行状态在后台堆积导致 Mac 卡顿。
+
+运行时套接字、日志、已下载的访客机镜像与本地 Docker 镜像缓存存放在 `~/.capybara/` 目录下（目录权限 `0700`）：
 
 | 路径 | 说明 |
 | --- | --- |

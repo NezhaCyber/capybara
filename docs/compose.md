@@ -69,6 +69,8 @@ Bind mounts outside `$HOME` are not currently exposed to the guest.
 
 ## Limits
 
+- **Local development only (not for production)**: capybara is not a replacement for Docker, Podman, or Colima, and is built strictly for local development, QA testing, and AI engineering workflows on Apple Silicon Macs—never for production deployments.
+- **Stateless by design**: The host daemon and ephemeral `tmpfs` guest OS do not track persistent runtime state across restarts. Stopping capybara or restarting your machine clears running workloads, runtime sockets, and VM memory cleanly so lingering state cannot slow down your Mac (`~/.capybara/disk.img` only caches `/var/lib/docker` images locally if kept on disk).
 - **Single instance**: One daemon, one VM, one `dockerd`, and one 32 GiB disk image shared across all projects.
 - **No host port forwarder**: Published ports must be accessed via the guest IP address.
 - **ARM64 only**: No Rosetta or x86_64 emulation inside the guest.

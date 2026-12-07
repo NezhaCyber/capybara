@@ -2,6 +2,8 @@
 
 capybara is a macOS container runtime host for Apple Silicon written in AArch64 assembly. It manages a Linux arm64 guest VM via `Virtualization.framework` and forwards Docker CLI requests from `~/.capybara/docker.sock` to `dockerd` inside the VM over `AF_VSOCK`.
 
+> **Local development only — do not use in production.** capybara is **not** a replacement for Docker, Podman, or Colima. It is built specifically for software engineers, QA testers, and AI engineers who want to run heavy containers locally on a MacBook—alongside browsers, IDEs, desktop apps, and local LLM models—using minimal host memory without hanging their machine. Its virtualization runtime is intentionally stateless and clears runtime state when stopped. See [Motivation](why.md) for full scope and rationale.
+
 ![capybara help output](images/help.png)
 
 ## Getting Started
@@ -13,10 +15,10 @@ capybara is a macOS container runtime host for Apple Silicon written in AArch64 
 
 ## Background
 
-- [Motivation](why.md): design goals, host vs. guest responsibilities, and scope.
+- [Motivation](why.md): local-only scope, why not production, stateless design, and host vs. guest overhead.
 - [Platforms & Remote Access](platforms.md): macOS host requirements, Linux/Windows backend costs, SSH workflows, and roadmap.
 - [Compatibility](compatibility.md): tested macOS versions, toolchains, Docker components, and guest kernel formats.
-- [Comparison with Colima](comparison.md): feature parity and host footprint comparison.
+- [Comparison with Colima](comparison.md): positioning, feature parity, and host footprint comparison.
 
 ## Technical Reference
 

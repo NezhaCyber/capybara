@@ -101,7 +101,19 @@
       <article class="prose">
 
 <h1 id="设计动机">设计动机</h1>
-<p>在 macOS 上运行 Docker 需要一台 Linux 虚拟机以及宿主机侧的管理组件（虚拟机监控器、套接字转发器与 CLI 包装层）。capybara 的目标是在保留访客机内标准 Linux 容器引擎的前提下，尽可能压缩宿主机这一侧的体积与运行时开销。</p>
+<p>在 macOS 上运行容器需要一台 Linux 虚拟机以及宿主机侧的管理组件（虚拟机监控器、套接字转发器与 CLI 包装层）。capybara 的目标是在保留访客机内标准 Linux 容器引擎的前提下，在底层直接基于 macOS <code>Virtualization.framework</code> 将宿主机侧的体积与内存开销压缩到最低。</p>
+<blockquote><p><strong>请勿将 capybara 用于生产环境。</strong> capybara <strong>不是</strong> Docker、Podman 或 Colima 的替代品。它专为解决 Apple Silicon Mac 上的本地开发与测试问题而构建，其虚拟化运行时按刻意设计的无状态原则工作。</p></blockquote>
+<h2 id="本地机器与无界面服务器的差异">本地机器与无界面服务器的差异</h2>
+<p>capybara 解决的是本地开发机上的问题，而不是生产服务器上的问题：</p>
+<ul><li><strong>在服务器上</strong>，绝大多数进程以无界面（headless）方式运行，不存在浏览器、IDE 和大量桌面应用同时争抢内存的情况。</li><li><strong>在本地 MacBook 上</strong>则完全不同：你往往同时开着大量网页标签页的浏览器、IDE、多个桌面应用、本地大模型（LLM）以及其他开发工具。</li><li>在这种多任务环境下，Docker Desktop 等重型宿主机容器栈长时间运行后会消耗越来越多内存，导致 MacBook 逐渐卡顿甚至死机。</li></ul>
+<p>capybara 从底层切入，直接调用 macOS 原生 <code>Virtualization.framework</code>，以极低的宿主机内存运行容器，让你在本地跑高负载容器时也不会把电脑拖死。</p>
+<h2 id="目标用户与项目边界">目标用户与项目边界</h2>
+<p>capybara 专为<strong>软件工程师、QA 测试工程师和 AI 工程师</strong>打造，服务于希望在本地测试、运行高负载容器，又不想重度依赖 Docker Desktop 或高内存宿主机守护进程的场景。</p>
+<p>它<strong>并不是</strong>以下工具或场景的替代品：</p>
+<ul><li><strong>不是 Docker 的替代品</strong>：访客机内部运行的依然是标准 <code>dockerd</code>，宿主机侧也继续使用标准 <code>docker</code> CLI。</li><li><strong>不是 Podman 或 Colima 的替代品</strong>：Podman 和 Colima 是功能全面的通用容器平台，而 capybara 是一个边界明确、专注极简宿主机开销的本地开发工具。</li><li><strong>不是生产环境方案</strong>：capybara 解决的是本地开发与测试问题，严禁用于生产环境或服务器部署。</li></ul>
+<h2 id="刻意设计的无状态架构为何严禁用于生产">刻意设计的无状态架构（为何严禁用于生产）</h2>
+<p><strong>请勿在生产环境中运行 capybara。</strong> 它的虚拟化层与宿主机运行时在设计上是刻意保持无状态的：</p>
+<ul><li>capybara 不会持续追踪业务运行状态，也不提供生产级服务托管、持久化编排或跨重启恢复能力。</li><li>访客机根文件系统运行在易失内存（<code>tmpfs</code>）中；一旦执行 <code>capybara stop</code> 或重启机器，虚拟机即被销毁，运行时的套接字、PID、内存占用和运行中的工作负载都会被一并清空。</li><li>这是<strong>刻意为之的设计</strong>。在本地开发与测试中，你并不希望残留的运行状态一直在后台堆积、时不时让电脑卡死。停止 capybara 时顺手清空运行状态，可以让 MacBook 始终保持轻量流畅——而这也决定了它绝不适合生产环境。</li></ul>
 <h2 id="宿主机与访客机开销来源">宿主机与访客机开销来源</h2>
 <p>在本地长期运行容器（尤其是与本地大模型或大型构建任务共用笔记本内存时），资源占用会同时来自宿主机和访客机两侧：</p>
 <div class="table-wrap"><table><thead><tr><th>开销来源</th><th>所在位置</th><th>表现</th></tr></thead><tbody><tr><td>镜像层</td><td>访客机磁盘与页缓存</td><td>未复用的构建层不断累积，同时占用访客机页缓存</td></tr><tr><td>构建缓存</td><td>访客机磁盘</td><td>默认无上限，需要定期清理</td></tr><tr><td>容器日志</td><td>访客机磁盘</td><td>默认的 <code>json-file</code> 驱动不会自动轮转</td></tr><tr><td>已停止容器</td><td>访客机元数据</td><td>在手动清理前仍保留 shim 与可写层</td></tr><tr><td>宿主机守护进程堆内存</td><td>宿主机内存</td><td>托管运行时（如 Go）在内存上涨后通常不会立即归还，并伴随 GC 开销</td></tr><tr><td>虚拟机内存配额</td><td>宿主机内存</td><td>按 <code>--memory</code> 分配的虚拟机内存保持占用</td></tr></tbody></table></div>
@@ -112,7 +124,7 @@
 <ul><li><strong>镜像解压与容器运行</strong>：仍由访客机内的 <code>dockerd</code> 和 <code>runc</code> 完成，受限于访客机磁盘性能。</li><li><strong>访客机内核启动</strong>：启动速度来自精简的设备配置与 Alpine initramfs，并非自定义内核。</li><li><strong>VirtioFS 跨界开销</strong>：共享 <code>$HOME</code> 目录在大目录树场景下仍受 VirtioFS 本身性能限制。</li><li><strong>性能数据范围</strong>：<a href="benchmarks.html">性能数据</a>记录的是宿主机二进制体积、空闲 RSS、守护进程启动时间与代理吞吐，不包含 <code>docker pull</code>、层解压或镜像构建的耗时。</li></ul>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="troubleshooting.html"><span>上一页</span><strong>故障排查</strong></a><a class="pager-link next" href="platforms.html"><span>下一页</span><strong>平台支持与远程访问</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#宿主机与访客机开销来源">宿主机与访客机开销来源</a></li><li class="toc-l2"><a href="#capybara-改变了什么">capybara 改变了什么</a></li><li class="toc-l2"><a href="#capybara-没有改变什么">capybara 没有改变什么</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#本地机器与无界面服务器的差异">本地机器与无界面服务器的差异</a></li><li class="toc-l2"><a href="#目标用户与项目边界">目标用户与项目边界</a></li><li class="toc-l2"><a href="#刻意设计的无状态架构为何严禁用于生产">刻意设计的无状态架构（为何严禁用于生产）</a></li><li class="toc-l2"><a href="#宿主机与访客机开销来源">宿主机与访客机开销来源</a></li><li class="toc-l2"><a href="#capybara-改变了什么">capybara 改变了什么</a></li><li class="toc-l2"><a href="#capybara-没有改变什么">capybara 没有改变什么</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

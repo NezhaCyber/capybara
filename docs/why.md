@@ -1,6 +1,36 @@
 # Motivation
 
-Running Docker on macOS requires a Linux VM plus a host-side control stack (VM manager, socket forwarder, and CLI wrapper). capybara focuses specifically on minimizing that host-side layer while keeping a standard Linux container engine inside the guest.
+Running containers on macOS requires a Linux VM plus a host-side control stack (VM manager, socket forwarder, and CLI wrapper). capybara focuses specifically on minimizing that host-side layer at the core level via macOS `Virtualization.framework` while keeping a standard Linux container engine inside the guest.
+
+> **Do not use capybara in production.** capybara is **not** a replacement for Docker, Podman, or Colima. It is built strictly to solve local development and testing issues on Apple Silicon Macs, and its virtualization runtime is stateless by design.
+
+## Local Machines vs. Headless Servers
+
+capybara exists to solve a local-machine problem, not a production server problem:
+
+- **On a server**, almost everything runs headless. There are no web browsers, IDEs, or dozens of desktop applications competing for memory alongside containers.
+- **On a local MacBook**, the environment is very different: you have browsers with many tabs, IDEs, multiple desktop applications, local LLM models, and other tools all running at the same time.
+- Under that load, heavyweight container desktop stacks (such as Docker Desktop and memory-hungry host daemon layers) tend to accumulate memory over time and cause your MacBook to slow down, jam, or hang.
+
+capybara steps in at the core level by driving macOS `Virtualization.framework` directly with minimal host memory, so you can run heavy-loaded containers locally without hanging your computer.
+
+## Who capybara Is Built For
+
+capybara is built for **software engineers, QA testers, and AI engineers** who want to build, test, and run heavy containers locally without heavily relying on Docker Desktop or high-overhead host daemons.
+
+It is **not** intended to replace:
+
+- **Docker**: capybara runs standard `dockerd` inside the guest VM and works with the standard `docker` CLI.
+- **Podman or Colima**: those are full-featured, general-purpose container platforms. capybara is a narrow, lightweight local runtime host focused solely on keeping host overhead minimal during local development and testing.
+- **Production infrastructure**: capybara is never meant for production workloads or server deployments.
+
+## Stateless by Design (Why Not Production)
+
+**Do not run capybara in production.** Its virtualization layer and host runtime are intentionally stateless:
+
+- capybara does not track persistent operational state, supervise long-lived production services, or maintain recovery state across restarts.
+- The guest OS root filesystem runs in ephemeral RAM (`tmpfs`), and stopping capybara (`capybara stop`) or restarting your machine tears down the VM, removes runtime sockets and PID state, and clears running workloads and host memory completely.
+- That behavior is **intended design**. In local development and QA testing, you do not want lingering runtime state hanging around in the background and periodically jamming or freezing your MacBook. Clearing that state off when you stop capybara keeps your machine clean and responsive—and makes it fundamentally unsuitable for production use.
 
 ## Host vs. Guest Overhead
 

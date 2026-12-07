@@ -41,6 +41,7 @@ Only the latest release is actively supported; please verify that an issue repro
 
 ### Outside Support Scope
 
+- Production or server deployments (capybara is strictly a stateless local development and testing tool—not a replacement for Docker, Podman, or Colima)
 - Bugs inside Docker (`dockerd`), `containerd`, or `runc` (report upstream unless triggered specifically by capybara)
 - Custom Linux kernels or initramfs archives supplied via `--kernel` / `--initrd`
 - macOS, `Virtualization.framework`, or third-party tooling issues

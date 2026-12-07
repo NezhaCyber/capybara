@@ -11,7 +11,7 @@ usage: capybara <command> [options]
 | Command | Description |
 | --- | --- |
 | `start` | Start the daemon, boot the Linux guest VM, and select the `capybara` Docker context. |
-| `stop` | Ask the guest VM to power off and stop the daemon. |
+| `stop` | Ask the guest VM to power off, clear runtime state and VM memory, and stop the daemon. |
 | `status` | Report daemon state, PID, CPU count, memory size, active connections, and rx/tx byte counters. |
 | `ps` | List the managed VM (`name`, `state`, `cpus`, `mem`). |
 | `stat` / `--stat` | Detailed daemon metrics: state, PID, uptime, CPU/memory, current and peak RSS, slot count, active connections, rx/tx bytes, kernel and initrd paths. |
@@ -79,7 +79,9 @@ DOCKER_HOST=unix://$HOME/.capybara/docker.sock docker ps
 
 ## Logs and State Files
 
-All runtime state lives under `~/.capybara/` (created with mode `0700`):
+capybara is **stateless by design** for local development (not production): the guest OS runs in ephemeral RAM (`tmpfs`), and `capybara stop` or a host reboot tears down the VM, clears running workloads, removes `control.sock`, `docker.sock`, and `capybara.pid`, and releases host VM memory so lingering runtime state cannot accumulate and hang your Mac.
+
+Runtime sockets, logs, downloaded guest images, and the local Docker image cache live under `~/.capybara/` (created with mode `0700`):
 
 | Path | Description |
 | --- | --- |

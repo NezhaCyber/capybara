@@ -25,7 +25,7 @@ capybara 宿主机守护进程目前仅支持 Apple Silicon macOS（arm64，macO
 
 `src/vmm` 与 `src/net` 中的 macOS 后端约 3,800 行汇编代码。Linux KVM 后端或 Windows WHPX 后端都需要同等规模的独立实现。
 
-此外，Linux 宿主机本身就可以直接在内核上原生运行 `dockerd`，并不存在 macOS 上的虚拟机封装层。
+此外，Linux 宿主机本身就可以直接在内核上原生运行 `dockerd`，并不存在 macOS 上的虚拟机封装层。同时，Linux 服务器大多运行无界面（headless）服务，没有大量桌面应用争抢内存；capybara 专为本地 MacBook 上同时开着浏览器、IDE、各类桌面应用和本地大模型（LLM）的开发与测试场景而设计，不面向服务器或生产环境部署。
 
 ## 代码模块可移植性
 

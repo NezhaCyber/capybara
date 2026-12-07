@@ -56,6 +56,7 @@ Prior to 1.0, security fixes apply only to the latest release series.
 
 ## Security Model
 
+- **Local development only (not for production)**: capybara is a stateless-by-design local development and testing tool—not a production container platform and not a replacement for Docker, Podman, or Colima. Do not deploy it in production or on multi-tenant servers.
 - **Local socket permissions**: `control.sock` and `docker.sock` reside in `$HOME/.capybara` (mode `0700`). Any process running as your macOS user can access them.
 - **No network authentication**: The control protocol has no authentication or encryption and is intended strictly for local Unix socket use.
 - **Code signing**: Prebuilt binaries are ad-hoc signed with `com.apple.security.virtualization` and are not notarized.
