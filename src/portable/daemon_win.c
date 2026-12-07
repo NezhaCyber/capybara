@@ -319,9 +319,46 @@ int capy_spawn_daemon(void)
     si.hStdOutput = hLog  != INVALID_HANDLE_VALUE ? hLog  : GetStdHandle(STD_OUTPUT_HANDLE);
     si.hStdError  = hLog  != INVALID_HANDLE_VALUE ? hLog  : GetStdHandle(STD_ERROR_HANDLE);
 
+    /* bInheritHandles=TRUE gives the daemon every inheritable handle we hold,
+     * including a caller's captured stdout/stderr pipes. A caller that reads
+     * `capybara start` to EOF (the Windows test suite, a shell pipeline) would
+     * wait for the daemon's lifetime. The daemon is given NUL and the log
+     * above, so hide the caller's std handles for the spawn. */
+    HANDLE parent_std[3] = {
+        GetStdHandle(STD_INPUT_HANDLE),
+        GetStdHandle(STD_OUTPUT_HANDLE),
+        GetStdHandle(STD_ERROR_HANDLE),
+    };
+    DWORD parent_flags[3] = { 0, 0, 0 };
+    BOOL parent_inherited[3] = { FALSE, FALSE, FALSE };
+    for (int i = 0; i < 3; i++) {
+        HANDLE h = parent_std[i];
+        if (h == NULL || h == INVALID_HANDLE_VALUE)
+            continue;
+        if (h == si.hStdInput || h == si.hStdOutput || h == si.hStdError)
+            continue; /* the fallback path still needs it inheritable */
+        BOOL seen = FALSE;
+        for (int j = 0; j < i; j++) {
+            if (parent_std[j] == h)
+                seen = TRUE;
+        }
+        if (seen)
+            continue; /* stdout and stderr are often the same handle */
+        if (!GetHandleInformation(h, &parent_flags[i]))
+            continue;
+        parent_inherited[i] = TRUE;
+        SetHandleInformation(h, HANDLE_FLAG_INHERIT, 0);
+    }
+
     BOOL ok = CreateProcessA(exe, cmd, NULL, NULL, TRUE,
                              DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
                              NULL, NULL, &si, &pi);
+
+    for (int i = 0; i < 3; i++) {
+        if (parent_inherited[i])
+            SetHandleInformation(parent_std[i], HANDLE_FLAG_INHERIT,
+                                 parent_flags[i] & HANDLE_FLAG_INHERIT);
+    }
 
     if (hNull != INVALID_HANDLE_VALUE) CloseHandle(hNull);
     if (hLog  != INVALID_HANDLE_VALUE) CloseHandle(hLog);
