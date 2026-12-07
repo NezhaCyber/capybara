@@ -106,8 +106,31 @@ jobs:
           path: build/dist/*.zip
           if-no-files-found: error
 
+  build-gui:
+    runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install the V compiler
+        run: brew install vlang
+
+      - name: build, test, package
+        run: |
+          make gui-build
+          make gui-app
+          make gui-test
+          mkdir -p build/dist
+          tar -czf build/dist/capybara-gui-macos-arm64.tar.gz -C build Capybara.app capybara-gui
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-gui-macos-arm64
+          path: build/dist/capybara-gui-*.tar.gz
+          if-no-files-found: error
+
   publish:
-    needs: [build-macos, build-linux, build-termux, build-windows]
+    needs: [build-macos, build-linux, build-termux, build-windows, build-gui]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

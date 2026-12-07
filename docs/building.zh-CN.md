@@ -122,13 +122,19 @@ make site-check
 
 ## 持续集成（CI）
 
-`.github/workflows/ci.yml` 包含三个任务：
+`.github/workflows/ci.yml` 给每个目标一个任务：
 
 | 任务 | 运行环境 | 说明 |
 | --- | --- | --- |
-| `changes` | `ubuntu-latest` | 判断是否改动了非文档文件，纯文档提交跳过 macOS 构建任务 |
-| `docs` | `ubuntu-latest` | 运行 `make site-check`，并检查 `.github/workflows/*.yml` 的 YAML 语法 |
-| `build` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | 构建 `capybara` 与 `capybara-mcp`、签名、汇编 `guest/init.s`、运行 `make test` 与 `make mcp-test`、执行 `make dist` 打包 |
+| `changes` | `ubuntu-latest` | 判断是否改动了非文档文件，纯文档提交跳过构建任务 |
+| `docs` | `ubuntu-latest` | 运行 `make site-check`，并检查所有工作流文件（含 `.gitlab-ci.yml`）的 YAML 语法 |
+| `build-macos` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | 构建 `capybara` 与 `capybara-mcp`、签名、汇编 `guest/init.s`、运行 `make test` 与 `make mcp-test`、执行 `make dist` 打包 |
+| `build-gui` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | 安装 V 编译器，构建 `build/capybara-gui` 与 `build/Capybara.app`，运行 `make gui-test`，并上传 `capybara-gui-macos-arm64.tar.gz` |
+| `build-linux` | `ubuntu-latest`、`ubuntu-24.04-arm` | 在两种架构上构建并测试可移植 C 宿主机，并打包 |
+| `build-termux` | `ubuntu-latest` | 用宿主编译器构建并测试 Termux 目标 |
+| `build-windows` | `windows-latest` | 用 `gcc` 构建并测试 Win32 目标，打包 zip |
+
+`.gitlab-ci.yml` 是给 GitLab 镜像用的同一套流水线：Linux 的构建、测试与文档任务跑在共享 runner 上，打包只在打标签时运行；V 客户端是手动的 `gui:macos` 任务，需要打了 `macos` 标签的自托管 runner（允许失败，所以没有该 runner 的镜像流水线仍然是绿的）。
 
 如需将构建切换到自托管的 Apple Silicon runner，在仓库设置中注册 runner 并配置仓库变量：
 

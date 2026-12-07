@@ -122,13 +122,19 @@ make site-check
 
 ## Continuous Integration
 
-`.github/workflows/ci.yml` defines three jobs:
+`.github/workflows/ci.yml` runs one job per target:
 
 | Job | Runner | Purpose |
 | --- | --- | --- |
-| `changes` | `ubuntu-latest` | Detects whether non-documentation files changed so docs-only commits skip macOS runners. |
-| `docs` | `ubuntu-latest` | Runs `make site-check` and validates YAML syntax for `.github/workflows/*.yml`. |
-| `build` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | Builds `capybara` and `capybara-mcp`, signs, assembles `guest/init.s`, runs `make test` and `make mcp-test`, and packages `make dist`. |
+| `changes` | `ubuntu-latest` | Detects whether non-documentation files changed so docs-only commits skip the build jobs. |
+| `docs` | `ubuntu-latest` | Runs `make site-check` and validates the YAML of every workflow file, `.gitlab-ci.yml` included. |
+| `build-macos` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | Builds `capybara` and `capybara-mcp`, signs, assembles `guest/init.s`, runs `make test` and `make mcp-test`, and packages `make dist`. |
+| `build-gui` | `${{ vars.CAPYBARA_MACOS_RUNNER \|\| 'macos-15' }}` | Installs the V compiler, builds `build/capybara-gui` and `build/Capybara.app`, runs `make gui-test`, and uploads `capybara-gui-macos-arm64.tar.gz`. |
+| `build-linux` | `ubuntu-latest`, `ubuntu-24.04-arm` | Builds and tests the portable C host for both architectures and packages it. |
+| `build-termux` | `ubuntu-latest` | Builds and tests the Termux target with the host compiler. |
+| `build-windows` | `windows-latest` | Builds and tests the Win32 target with `gcc`, packages the zip. |
+
+`.gitlab-ci.yml` mirrors the pipeline for a GitLab mirror: the Linux build, test and docs jobs run on shared runners, packaging runs on tags, and the V client is a manual `gui:macos` job that needs a self-hosted runner tagged `macos` (it is allowed to fail, so a mirror without that runner still has a green pipeline).
 
 To use a self-hosted Apple Silicon runner instead of `macos-15`, register the runner in GitHub repository settings and set the repository variable:
 

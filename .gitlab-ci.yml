@@ -1,0 +1,89 @@
+# GitLab mirror of .github/workflows. GitHub remains the primary pipeline;
+# this file exists so a GitLab mirror builds and tests the same tree instead of
+# drifting. The Linux jobs use the portable C host, the macOS jobs the assembly
+# one and the V client.
+
+stages:
+  - build
+  - test
+  - docs
+  - gui
+  - package
+
+default:
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq build-essential make python3 curl >/dev/null
+
+build:linux:
+  stage: build
+  image: ubuntu:24.04
+  script:
+    - make PLAT=linux all
+  artifacts:
+    paths:
+      - build/capybara
+      - build/capybara-mcp
+    expire_in: 1 day
+
+test:linux:
+  stage: test
+  image: ubuntu:24.04
+  script:
+    - make PLAT=linux test
+    - make PLAT=linux mcp-test
+
+docs:
+  stage: docs
+  image: python:3.12-slim
+  before_script:
+    - pip install --quiet pyyaml
+  script:
+    - python3 tools/build_site.py --check
+    - |
+      python3 - <<'PY'
+      import glob, sys, yaml
+      bad = 0
+      files = sorted(glob.glob(".github/workflows/*.yml")) + [".gitlab-ci.yml"]
+      for f in files:
+          try:
+              yaml.safe_load(open(f))
+              print(f"ok   {f}")
+          except Exception as exc:
+              print(f"FAIL {f}: {exc}")
+              bad = 1
+      sys.exit(bad)
+      PY
+
+# Needs a self-hosted runner tagged macos with the V compiler or Homebrew.
+# Manual, and allowed to fail, so a mirror without that runner still has a
+# green pipeline that simply does not cover the client.
+gui:macos:
+  stage: gui
+  tags:
+    - macos
+  when: manual
+  allow_failure: true
+  script:
+    - command -v v >/dev/null 2>&1 || brew install vlang
+    - make gui-build
+    - make gui-app
+    - make gui-test
+  artifacts:
+    paths:
+      - build/capybara-gui
+      - build/Capybara.app
+    expire_in: 1 week
+
+package:linux:
+  stage: package
+  image: ubuntu:24.04
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - make PLAT=linux all
+    - make PLAT=linux dist
+  artifacts:
+    paths:
+      - build/dist/*.tar.gz
+    expire_in: 1 month

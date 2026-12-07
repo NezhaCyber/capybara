@@ -54,7 +54,7 @@ jobs:
           python3 - <<'PY'
           import glob, sys, yaml
           bad = 0
-          for f in sorted(glob.glob(".github/workflows/*.yml")):
+          for f in sorted(glob.glob(".github/workflows/*.yml")) + [".gitlab-ci.yml"]:
               try:
                   yaml.safe_load(open(f))
                   print(f"ok   {f}")
@@ -100,6 +100,34 @@ jobs:
         with:
           name: capybara-macos-arm64
           path: build/dist/*.tar.gz
+          if-no-files-found: error
+
+  build-gui:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ${{ vars.CAPYBARA_MACOS_RUNNER || 'macos-15' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install the V compiler
+        run: brew install vlang
+
+      - name: build the client
+        run: make gui-build && make gui-app
+
+      - name: test the client
+        run: make gui-test
+
+      - name: package
+        run: |
+          mkdir -p build/dist
+          tar -czf build/dist/capybara-gui-macos-arm64.tar.gz -C build Capybara.app capybara-gui
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capybara-gui-macos-arm64
+          path: build/dist/capybara-gui-macos-arm64.tar.gz
           if-no-files-found: error
 
   build-linux:
