@@ -127,7 +127,7 @@ make all        # build build/capybara and build/capybara-mcp
 make sign       # macOS only: ad-hoc sign with com.apple.security.virtualization
 make test       # 36 unit checks + 48 integration checks
 make mcp-test   # JSON-RPC session tests for capybara-mcp
-make gui-run    # open the V desktop client (needs vlang; mock data)
+make gui        # open the V desktop client (needs vlang)
 ```
 
 See [Building & Releasing](docs/building.md) and [Testing](docs/testing.md) for guest builds, CI details, and benchmarks.

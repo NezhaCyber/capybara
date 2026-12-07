@@ -127,7 +127,7 @@ make all        # 编译 build/capybara 与 build/capybara-mcp
 make sign       # 仅 macOS：附加 com.apple.security.virtualization 临时签名
 make test       # 运行 36 项单元测试与 48 项集成测试
 make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 会话测试
-make gui-run    # 打开 V 桌面客户端（需要 vlang；先用生成数据）
+make gui        # 打开 V 桌面客户端（需要 vlang）
 ```
 
 访客机镜像制作、CI 配置与性能测量见[构建与发布](docs/building.zh-CN.md)和[测试](docs/testing.zh-CN.md)。

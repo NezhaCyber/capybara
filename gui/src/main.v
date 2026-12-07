@@ -8,15 +8,31 @@ fn main() {
 		eprintln('capybara-gui: ${err.msg()}')
 		exit(2)
 	}
-	mut backend := backend_for(cfg)
 	if cfg.headless {
+		mut backend := report_backend(cfg)
 		run_report(cfg, mut backend)
 		return
 	}
-	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, cfg.mock)
+	mut backend, mock_used := gui_backend(cfg)
+	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, mock_used, !cfg.mock && mock_used)
 }
 
-fn backend_for(cfg Config) ipc.Backend {
+// The window opens even when the daemon is not there: it falls back to the
+// generator and badges it, which beats a window that refuses to appear.
+fn gui_backend(cfg Config) (ipc.Backend, bool) {
+	$if mock ? {
+		return ipc.new_mock(), true
+	} $else {
+		if cfg.mock {
+			return ipc.new_mock(), true
+		}
+		mut client := ipc.new_client(cfg.socket_path)
+		client.connect() or { return ipc.new_mock(), true }
+		return client, false
+	}
+}
+
+fn report_backend(cfg Config) ipc.Backend {
 	$if mock ? {
 		return ipc.new_mock()
 	} $else {

@@ -47,6 +47,7 @@ ARCH      ?= arm64
 V         ?= v
 GUI_DIR   := gui
 GUI_BIN   := $(GUI_DIR)/build/capybara-gui
+GUI_APP   := $(GUI_DIR)/build/Capybara.app
 
 ifeq ($(PLAT),macos)
   GUI_CC     := -cc clang
@@ -156,7 +157,7 @@ MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
 UNIT      := $(BUILD)/unittest$(EXE)
 
 .PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform \
-        gui gui-mock gui-run gui-test gui-fmt gui-vet gui-clean
+        gui gui-build gui-app gui-open gui-run gui-mock gui-test gui-fmt gui-vet gui-clean
 
 .DEFAULT_GOAL := help
 
@@ -186,9 +187,12 @@ help:
 	@echo "  shots        regenerate docs/images from the binary"
 	@echo ""
 	@echo "gui (V client, needs $(V))"
-	@echo "  gui          build gui/build/capybara-gui"
-	@echo "  gui-mock     build it with -d mock, no socket needed"
-	@echo "  gui-run      open the window (generated data)"
+	@echo "  gui          build and open the window"
+	@echo "  gui-build    build gui/build/capybara-gui only"
+	@echo "  gui-app      build gui/build/Capybara.app, double-clickable"
+	@echo "  gui-open     build the app bundle and open it"
+	@echo "  gui-run      same as gui"
+	@echo "  gui-mock     build the -d mock binary"
 	@echo "  gui-test     v test gui/src"
 	@echo "  gui-fmt      v fmt -w gui/src"
 	@echo "  gui-vet      v vet gui/src"
@@ -315,18 +319,31 @@ shots: $(BIN)
 	@python3 tools/render_terminal.py docs/captures/selftest.txt docs/images/selftest.png
 	@python3 tools/render_terminal.py docs/captures/suite.txt docs/images/test-suite.png
 
-gui:
+gui: gui-build
+	$(GUI_BIN) --mock
+
+gui-build:
 	$(V_CHECK)
 	@mkdir -p $(GUI_DIR)/build
 	$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src
+	@echo "built $(GUI_BIN)"
 
 gui-mock:
 	$(V_CHECK)
 	@mkdir -p $(GUI_DIR)/build
 	$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src
 
+gui-app: gui-build
+	@mkdir -p $(GUI_APP)/Contents/MacOS
+	@cp -f $(GUI_BIN) $(GUI_APP)/Contents/MacOS/capybara-gui
+	@cp -f $(GUI_DIR)/platform/macos/Info.plist $(GUI_APP)/Contents/Info.plist
+	@codesign --force --sign - $(GUI_APP) 2>/dev/null || true
+	@echo "built $(GUI_APP)"
+
+gui-open: gui-app
+	open $(GUI_APP)
+
 gui-run: gui
-	$(GUI_BIN) --mock
 
 gui-test:
 	$(V_CHECK)

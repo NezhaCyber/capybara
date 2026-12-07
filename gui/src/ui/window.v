@@ -42,7 +42,7 @@ pub mut:
 	toast_at  time.Time
 }
 
-pub fn run(mut backend ipc.Backend, socket string, poll_ms int, mock bool) {
+pub fn run(mut backend ipc.Backend, socket string, poll_ms int, mock bool, fallback bool) {
 	mut app := &App{
 		backend:   backend
 		poll_ms:   poll_ms
@@ -62,6 +62,9 @@ pub fn run(mut backend ipc.Backend, socket string, poll_ms int, mock bool) {
 		min_height:   560
 	)
 	backend.connect() or { app.note('cannot reach ${socket}: ${err.msg()}') }
+	if fallback {
+		app.note('no daemon at ${socket}, showing generated data')
+	}
 	app.ctx.run()
 }
 

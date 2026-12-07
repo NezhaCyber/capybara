@@ -24,12 +24,17 @@ Sources live in `gui/src/`; the root Makefile points the compiler at it.
 ## Run
 
 ```
-make gui-run                          # the window, on generated data
-gui/build/capybara-gui --mock         # same thing directly
-gui/build/capybara-gui                # the window against /tmp/capybara.sock
-gui/build/capybara-gui --headless     # text report instead of a window
-gui/build/capybara-gui --mock --once  # one report and exit
+make gui                       # build, then open the window
+make gui-app                   # gui/build/Capybara.app, double-clickable
+make gui-open                  # build the bundle and open it
+
+gui/build/capybara-gui         # the window against /tmp/capybara.sock
+gui/build/capybara-gui --mock  # the window on generated data
+gui/build/capybara-gui --headless --once   # text report, one shot
 ```
+
+Without a daemon at the socket the window still opens, on generated data, and
+the header says `mock`; the toast says what it could not reach.
 
 The window: sidebar on the left, the containers table in the middle, the
 inspector under it with Logs / Inspect / Stats / Terminal tabs, and the engine
