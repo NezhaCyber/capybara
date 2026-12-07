@@ -10,6 +10,8 @@
 	<string>dev.capybara.gui</string>
 	<key>CFBundleExecutable</key>
 	<string>capybara-gui</string>
+	<key>CFBundleIconFile</key>
+	<string>Capybara</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

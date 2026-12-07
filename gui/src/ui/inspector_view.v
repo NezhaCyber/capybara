@@ -1,96 +1,100 @@
 module ui
 
-fn (mut app App) draw_inspector(w int, h int) {
-	x := sidebar_w
-	top := h - footer_h - inspector_h
-	app.fill(x, top, w - x, inspector_h, app.pal.panel)
-	app.hline(x, top, w - x, app.pal.line)
+fn (mut app App) draw_inspector(h int) {
+	x := app.rail_x()
+	top := topbar_h
+	bottom := h - footer_h
+	app.fill(x, top, rail_w, bottom - top, app.pal.surface)
+	app.vline(x, top, bottom - top, app.pal.line)
 
 	c := app.store.selected_info() or {
-		app.label(x + pad + 8, top + 20, app.txt.select_hint, fs_body, app.pal.faint)
-		app.label(x + pad + 8, top + 44, app.txt.select_detail, fs_small, app.pal.faint)
+		app.label(x + pad, top + 24, app.txt.select_hint, fs_13, app.pal.dim)
+		app.label(x + pad, top + 46, app.txt.select_detail, fs_11, app.pal.faint)
 		return
 	}
 
-	app.strong(x + pad + 8, top + 16, c.name_str(), fs_body + 1, app.pal.text)
-	app.label(x + pad + 8, top + 36, c.image_str(), fs_small, app.pal.faint)
-	app.draw_tabs(w, top)
+	app.strong(x + pad, top + 20, c.name_str(), fs_16, app.pal.text)
+	app.label(x + pad, top + 42, c.image_str(), fs_11, app.pal.faint)
 
-	body_x := x + pad + 8
-	body_y := top + 78
+	app.draw_segments(x, top)
+
+	body_x := x + pad
+	body_y := top + 116
 	match app.tab {
 		0 {
-			app.label(body_x, body_y, app.txt.logs_title, fs_body, app.pal.dim)
-			app.label(body_x, body_y + 22, app.txt.logs_detail, fs_small, app.pal.faint)
+			app.label(body_x, body_y, app.txt.logs_title, fs_13, app.pal.dim)
+			app.label(body_x, body_y + 22, app.txt.logs_detail, fs_11, app.pal.faint)
 		}
 		1 {
-			app.field(body_x, body_y, app.txt.f_id, c.short_id())
-			app.field(body_x + 170, body_y, app.txt.f_state, app.txt.state_word(c))
-			app.field(body_x + 340, body_y, app.txt.f_ports, c.port_label())
-			app.field(body_x + 510, body_y, app.txt.f_uptime, c.uptime_label())
+			app.kv(body_x, body_y, app.txt.f_id, c.short_id())
+			app.kv(body_x, body_y + 38, app.txt.f_state, app.txt.state_word(c))
+			app.kv(body_x, body_y + 76, app.txt.f_ports, c.port_label())
+			app.kv(body_x, body_y + 114, app.txt.f_uptime, c.uptime_label())
 		}
 		2 {
-			app.field(body_x, body_y, app.txt.f_cpu, '${c.cpu_percent():.1f}%')
-			app.field(body_x + 170, body_y, app.txt.f_mem, '${c.mem_mib():.0f} MiB')
-			app.field(body_x + 340, body_y, app.txt.f_rx, '${c.net_rx_kb} KiB')
-			app.field(body_x + 510, body_y, app.txt.f_tx, '${c.net_tx_kb} KiB')
-			app.field(body_x, body_y + 34, app.txt.f_host_port, '${c.host_port}')
-			app.field(body_x + 170, body_y + 34, app.txt.f_guest_port, '${c.guest_port}')
+			app.kv(body_x, body_y, app.txt.f_cpu, '${c.cpu_percent():.1f}%')
+			app.kv(body_x, body_y + 38, app.txt.f_mem, '${c.mem_mib():.0f} MiB')
+			app.kv(body_x, body_y + 76, app.txt.f_rx, '${c.net_rx_kb} KiB')
+			app.kv(body_x, body_y + 114, app.txt.f_tx, '${c.net_tx_kb} KiB')
+			app.kv(body_x + 160, body_y, app.txt.f_host_port, '${c.host_port}')
+			app.kv(body_x + 160, body_y + 38, app.txt.f_guest_port, '${c.guest_port}')
 		}
 		else {
-			app.label(body_x, body_y, app.txt.term_title, fs_body, app.pal.dim)
-			app.label(body_x, body_y + 22, app.txt.term_detail, fs_small, app.pal.faint)
+			app.label(body_x, body_y, app.txt.term_title, fs_13, app.pal.dim)
+			app.label(body_x, body_y + 22, app.txt.term_detail, fs_11, app.pal.faint)
 		}
 	}
 }
 
-fn (mut app App) field(x int, y int, key string, value string) {
-	app.label(x, y, key, fs_small, app.pal.faint)
-	app.label(x, y + 15, value, fs_body, app.pal.text)
+fn (mut app App) kv(x int, y int, key string, value string) {
+	app.label(x, y, key, fs_10, app.pal.faint)
+	app.mono(x, y + 15, value, fs_13, app.pal.text)
+	app.hline(x, y + 34, rail_w - 2 * pad, app.pal.line)
 }
 
-fn (mut app App) draw_tabs(w int, top int) {
-	rects := app.tab_rects(w, top)
+fn (mut app App) draw_segments(x int, top int) {
+	rects := app.segment_rects()
+	group_w := rects[3].x + rects[3].w - rects[0].x
+	app.box(rects[0].x - 4, rects[0].y - 4, group_w + 8, rects[0].h + 8, 8, app.pal.raised)
 	for i, t in app.txt.tabs {
 		r := rects[i]
 		if app.tab == i {
-			app.box(r.x, r.y, r.w, r.h, 13, app.pal.accent)
-			app.label(r.x + 12, r.y + 5, t, fs_small, app.pal.text)
+			app.box(r.x, r.y, r.w, r.h, 6, app.pal.surface)
+			app.frame(r.x, r.y, r.w, r.h, 6, app.pal.line)
+			app.strong(r.x + 10, r.y + 6, t, fs_11, app.pal.text)
 		} else {
-			app.box(r.x, r.y, r.w, r.h, 13, app.pal.raised)
-			app.label(r.x + 12, r.y + 5, t, fs_small, app.pal.dim)
+			app.label(r.x + 10, r.y + 6, t, fs_11, app.pal.dim)
 		}
 	}
+	_ = x
+	_ = top
 }
 
-fn (app &App) tab_rects(w int, top int) [4]Rect {
-	mut widths := [0, 0, 0, 0]!
-	for i in 0 .. app.txt.tabs.len {
-		widths[i] = app.ctx.text_width(app.txt.tabs[i]) + 24
-	}
+fn (app &App) segment_rects() [4]Rect {
+	x := app.rail_x() + pad - 4
+	y := topbar_h + 66
+	w := rail_w - 2 * pad + 8
+	h := 28
+	gapw := 2
+	cell := (w - gapw * 3) / 4
 	mut rects := [4]Rect{}
-	mut right := w - pad - 8
-	for i := app.txt.tabs.len - 1; i >= 0; i-- {
-		right -= widths[i]
+	for i in 0 .. 4 {
 		rects[i] = Rect{
-			x: right
-			y: top + 14
-			w: widths[i]
-			h: 26
+			x: x + i * (cell + gapw)
+			y: y
+			w: cell
+			h: h
 		}
-		right -= 6
 	}
+	// the segmented control background sits under the cells
 	return rects
 }
 
 fn (mut app App) click_tab(mx int, my int) bool {
-	w := app.width()
-	h := app.height()
-	top := h - footer_h - inspector_h
-	rects := app.tab_rects(w, top)
+	rects := app.segment_rects()
 	for i in 0 .. 4 {
 		r := rects[i]
-		if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h {
+		if mx >= r.x - 2 && mx <= r.x + r.w + 2 && my >= r.y && my <= r.y + r.h {
 			app.tab = i
 			return true
 		}

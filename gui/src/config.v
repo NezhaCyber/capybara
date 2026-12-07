@@ -38,7 +38,9 @@ fn parse_args() !Config {
 	for i < os.args.len {
 		arg := os.args[i]
 		match arg {
-			'--mock' { cfg.mock = true }
+			'--mock' {
+				cfg.mock = true
+			}
 			'--theme' {
 				i++
 				if i >= os.args.len {
@@ -53,7 +55,9 @@ fn parse_args() !Config {
 				}
 				cfg.lang = os.args[i]
 			}
-			'--headless' { cfg.headless = true }
+			'--headless' {
+				cfg.headless = true
+			}
 			'--once' {
 				cfg.headless = true
 				cfg.once = true
@@ -87,6 +91,7 @@ fn parse_args() !Config {
 				return error('unknown option ${arg}, try --help')
 			}
 		}
+
 		i++
 	}
 	return cfg

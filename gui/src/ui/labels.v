@@ -52,6 +52,11 @@ pub mut:
 	poll_word        string
 	wire_word        string
 	theme_word       string
+	sec_workspace    string
+	sec_resources    string
+	sec_system       string
+	powered          string
+	empty_hint       string
 }
 
 fn text_for(lang Lang) Text {
@@ -99,6 +104,11 @@ fn en_text() Text {
 		poll_word:        'poll'
 		wire_word:        'wire'
 		theme_word:       'theme'
+		sec_workspace:    'WORKSPACE'
+		sec_resources:    'RESOURCES'
+		sec_system:       'SYSTEM'
+		powered:          'built with V · github.com/vlang/v'
+		empty_hint:       'start one with capybara start'
 	}
 }
 
@@ -144,6 +154,11 @@ fn zh_text() Text {
 		poll_word:        '轮询'
 		wire_word:        '协议'
 		theme_word:       '主题'
+		sec_workspace:    '工作区'
+		sec_resources:    '资源'
+		sec_system:       '系统'
+		powered:          '由 V 构建 · github.com/vlang/v'
+		empty_hint:       '先用 capybara start 起一个'
 	}
 }
 

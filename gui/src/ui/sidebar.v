@@ -1,69 +1,90 @@
 module ui
 
-fn sidebar_item_y(i int) int {
-	return header_h + 30 + i * 44
-}
-
 fn (mut app App) draw_sidebar(h int) {
-	app.fill(0, header_h, sidebar_w, h - header_h - footer_h, app.pal.panel)
-	app.ctx.draw_line(f32(sidebar_w) - 1, f32(header_h), f32(sidebar_w) - 1, f32(h - footer_h),
-		app.pal.line)
+	app.fill(0, topbar_h, sidebar_w, h - topbar_h - footer_h, app.pal.surface)
+	app.vline(sidebar_w - 1, topbar_h, h - topbar_h - footer_h, app.pal.line)
 
-	for i, item in app.txt.nav {
-		y := sidebar_item_y(i)
-		if i == app.nav {
-			app.box(8, y - 6, sidebar_w - 16, 38, 8, app.pal.raised)
-			app.fill(8, y - 6, 3, 38, app.pal.accent)
-			app.strong(pad + 8, y + 2, item, fs_body, app.pal.text)
-		} else {
-			app.label(pad + 8, y + 2, item, fs_body, app.pal.dim)
-		}
-	}
+	app.label(pad, nav_section_y(0), app.txt.sec_workspace, fs_10, app.pal.faint)
+	app.nav_item(0, nav_item_y(0))
+	app.label(pad, nav_section_y(1), app.txt.sec_resources, fs_10, app.pal.faint)
+	app.nav_item(1, nav_item_y(1))
+	app.nav_item(2, nav_item_y(2))
+	app.label(pad, nav_section_y(2), app.txt.sec_system, fs_10, app.pal.faint)
+	app.nav_item(3, nav_item_y(3))
 
-	app.label(pad + 8, h - footer_h - 112, app.txt.wire_word + ' 32 + 135 B', fs_small,
-		app.pal.faint)
-
+	// bottom: mode toggles and the build credit
 	theme := app.theme_rect(h)
-	app.box(theme.x, theme.y, theme.w, theme.h, 8, app.pal.raised)
-	app.label(theme.x + 11, theme.y + 6, '${app.txt.theme_word} ${app.txt.theme_name(app.mode)}',
-		fs_small, app.pal.dim)
+	app.chip(theme.x, theme.y, theme.w, theme.h, app.pal.raised)
+	app.label(theme.x + 10, theme.y + 6, '${app.txt.theme_word} ${app.txt.theme_name(app.mode)}',
+		fs_11, app.pal.dim)
 
 	lang := app.lang_rect(h)
-	app.box(lang.x, lang.y, lang.w, lang.h, 8, app.pal.raised)
-	app.label(lang.x + 11, lang.y + 6, app.txt.lang_toggle, fs_small, app.pal.dim)
+	app.chip(lang.x, lang.y, lang.w, lang.h, app.pal.raised)
+	app.label(lang.x + 10, lang.y + 6, app.txt.lang_toggle, fs_11, app.pal.dim)
+
+	app.label(pad, h - footer_h - 34, 'capybara-gui ${app.version}', fs_10, app.pal.faint)
+	app.label(pad, h - footer_h - 18, app.txt.powered, fs_10, app.pal.faint)
+}
+
+fn nav_section_y(group int) int {
+	return match group {
+		0 { topbar_h + 20 }
+		1 { topbar_h + 20 + 18 + 34 + 18 }
+		else { topbar_h + 20 + (18 + 34 * 3 + 18) + 18 }
+	}
+}
+
+fn nav_item_y(i int) int {
+	return match i {
+		0 { topbar_h + 20 + 18 }
+		1 { topbar_h + 20 + 18 + 34 + 18 + 18 }
+		2 { topbar_h + 20 + 18 + 34 + 18 + 18 + 34 }
+		else { topbar_h + 20 + (18 + 34 * 3 + 18) + 18 + 18 }
+	}
+}
+
+fn (mut app App) nav_item(i int, y int) {
+	item := app.txt.nav[i]
+	if i == app.nav {
+		app.box(pad - 6, y - 6, sidebar_w - 2 * (pad - 6), 34, 6, app.pal.raised)
+		app.fill(pad - 6, y - 6, 3, 34, app.pal.brand)
+		app.strong(pad + 6, y + 2, item, fs_13, app.pal.text)
+	} else {
+		app.label(pad + 6, y + 2, item, fs_13, app.pal.dim)
+	}
 }
 
 fn (app &App) theme_rect(h int) Rect {
 	label := '${app.txt.theme_word} ${app.txt.theme_name(app.mode)}'
-	w := app.ctx.text_width(label) + 22
+	w := app.width_of(label) + 20
 	if w > sidebar_w - 2 * pad {
 		return Rect{
 			x: pad
-			y: h - footer_h - 76
+			y: h - footer_h - 96
 			w: sidebar_w - 2 * pad
-			h: 28
+			h: 26
 		}
 	}
 	return Rect{
 		x: pad
-		y: h - footer_h - 76
+		y: h - footer_h - 96
 		w: w
-		h: 28
+		h: 26
 	}
 }
 
 fn (app &App) lang_rect(h int) Rect {
-	w := app.ctx.text_width(app.txt.lang_toggle) + 22
+	w := app.width_of(app.txt.lang_toggle) + 20
 	return Rect{
 		x: pad
-		y: h - footer_h - 42
+		y: h - footer_h - 64
 		w: w
-		h: 28
+		h: 26
 	}
 }
 
 fn (mut app App) click_sidebar(mx int, my int) bool {
-	if mx >= sidebar_w || my <= header_h || my >= app.height() - footer_h {
+	if mx >= sidebar_w || my <= topbar_h || my >= app.height() - footer_h {
 		return false
 	}
 	h := app.height()
@@ -77,20 +98,16 @@ fn (mut app App) click_sidebar(mx int, my int) bool {
 		app.toggle_lang()
 		return true
 	}
-	for i, item in app.txt.nav {
-		if i == app.nav {
-			continue
-		}
-		y := sidebar_item_y(i) - 6
-		if my >= y && my <= y + 38 {
+	for i in 0 .. 4 {
+		top := nav_item_y(i) - 6
+		if my >= top && my <= top + 34 {
+			if i == app.nav {
+				return true
+			}
 			app.nav = i
-			app.note(app.txt.toast_not_wired(item))
+			app.note(app.txt.toast_not_wired(app.txt.nav[i]))
 			return true
 		}
-	}
-	if my >= sidebar_item_y(0) - 6 && my <= sidebar_item_y(0) + 32 {
-		app.nav = 0
-		return true
 	}
 	return true
 }

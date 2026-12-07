@@ -157,7 +157,7 @@ MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
 UNIT      := $(BUILD)/unittest$(EXE)
 
 .PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform \
-        gui gui-build gui-app gui-open gui-run gui-mock gui-test gui-fmt gui-vet gui-clean
+        gui gui-build gui-app gui-open gui-run gui-mock gui-logo gui-test gui-fmt gui-vet gui-clean
 
 .DEFAULT_GOAL := help
 
@@ -193,6 +193,7 @@ help:
 	@echo "  gui-open     build the app bundle and open it"
 	@echo "  gui-run      same as gui"
 	@echo "  gui-mock     build the -d mock binary"
+	@echo "  gui-logo     redraw gui/assets/logo.png (needs Pillow)"
 	@echo "  gui-test     v test gui/src"
 	@echo "  gui-fmt      v fmt -w gui/src"
 	@echo "  gui-vet      v vet gui/src"
@@ -328,6 +329,9 @@ gui-build:
 	$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src
 	@echo "built $(GUI_BIN)"
 
+gui-logo:
+	python3 tools/gen_gui_logo.py
+
 gui-mock:
 	$(V_CHECK)
 	@mkdir -p $(BUILD)
@@ -337,6 +341,8 @@ gui-app: gui-build
 	@mkdir -p $(GUI_APP)/Contents/MacOS
 	@cp -f $(GUI_BIN) $(GUI_APP)/Contents/MacOS/capybara-gui
 	@cp -f $(GUI_DIR)/platform/macos/Info.plist $(GUI_APP)/Contents/Info.plist
+	@mkdir -p $(GUI_APP)/Contents/Resources
+	@sh $(GUI_DIR)/platform/macos/make_icns.sh $(GUI_DIR)/assets/logo.png $(GUI_APP)/Contents/Resources/Capybara.icns
 	@codesign --force --sign - $(GUI_APP) 2>/dev/null || true
 	@echo "built $(GUI_APP)"
 

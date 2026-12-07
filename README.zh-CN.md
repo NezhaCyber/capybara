@@ -130,6 +130,8 @@ make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 会话测试
 make gui        # 打开 V 桌面客户端（需要 vlang）
 ```
 
+`gui/` 里的桌面客户端用 **V** 编写（<https://github.com/vlang/v>），绘制用 `gg`，窗口是原生的。它有自己的图标（`gui/assets/logo.png`）：橙底白色的水豚，由 `tools/gen_gui_logo.py` 生成，打包进 `build/Capybara.app` 的 `.icns`。
+
 访客机镜像制作、CI 配置与性能测量见[构建与发布](docs/building.zh-CN.md)和[测试](docs/testing.zh-CN.md)。
 
 ## 文档

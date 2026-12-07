@@ -3,116 +3,167 @@ module ui
 import ipc
 import time
 
-// Table area: toolbar, header row, then rows. The maths lives here so the
-// click path and the draw path cannot disagree about where a row is.
-fn (app &App) table_body_h(h int) int {
-	return h - header_h - footer_h - inspector_h
+fn (app &App) table_top() int {
+	return topbar_h + page_h
 }
 
-fn (app &App) table_rows_y() int {
-	return header_h + toolbar_h + table_head_h
+fn (app &App) rows_top() int {
+	return app.table_top() + head_h
 }
 
 fn (app &App) visible_rows() int {
-	n := (app.table_body_h(app.height()) - toolbar_h - table_head_h) / row_h
+	h := app.height() - topbar_h - footer_h - page_h - head_h
+	n := h / row_h
 	return if n > 0 { n } else { 1 }
 }
 
-fn col_x(x int) [6]int {
-	mut cols := [6]int{}
-	cols[0] = x + 16
-	cols[1] = x + 200
-	cols[2] = x + 452
-	cols[3] = x + 560
-	cols[4] = x + 640
-	cols[5] = x + 712
-	return cols
-}
+fn (mut app App) draw_containers(h int) {
+	x := app.content_x()
+	cw := app.content_w()
+	app.fill(x, topbar_h, cw, h - topbar_h - footer_h, app.pal.bg)
 
-fn (mut app App) draw_containers(w int, h int) {
-	x := sidebar_w
-	top := header_h
-	app.fill(x, top, w - x, app.table_body_h(h), app.pal.bg)
+	app.strong(x + pad, topbar_h + 24, app.txt.containers_title, fs_22, app.pal.text)
+	app.label(x + pad, topbar_h + 54, app.txt.summary(app.store.count(), app.store.running()),
+		fs_12, app.pal.faint)
+	app.draw_actions(x, cw)
 
-	app.strong(x + pad + 8, top + 16, app.txt.containers_title, fs_title - 2, app.pal.text)
-	app.label(x + pad + 8, top + 38, app.txt.summary(app.store.count(), app.store.running()),
-		fs_small, app.pal.faint)
-	app.draw_actions(w)
+	head_y := app.table_top()
+	app.fill(x, head_y, cw, head_h, app.pal.surface)
+	app.hline(x, head_y, cw, app.pal.line)
+	app.hline(x, head_y + head_h - 1, cw, app.pal.line)
+	cols := app.columns()
+	app.label(cols.name, head_y + 12, app.txt.cols[0], fs_10, app.pal.faint)
+	app.label(cols.image, head_y + 12, app.txt.cols[1], fs_10, app.pal.faint)
+	app.label(cols.status, head_y + 12, app.txt.cols[2], fs_10, app.pal.faint)
+	app.right_label(cols.cpu, head_y + 12, app.txt.cols[3], fs_10, app.pal.faint)
+	app.right_label(cols.mem, head_y + 12, app.txt.cols[4], fs_10, app.pal.faint)
+	app.right_label(cols.ports, head_y + 12, app.txt.cols[5], fs_10, app.pal.faint)
 
-	head_y := top + toolbar_h
-	app.fill(x, head_y, w - x, table_head_h, app.pal.panel)
-	app.hline(x, head_y + table_head_h - 1, w - x, app.pal.line)
-	cols := col_x(x)
-	for i, t in app.txt.cols {
-		app.label(cols[i] + if i == 0 { 18 } else { 0 }, head_y + 10, t, fs_small, app.pal.faint)
-	}
-
-	rows_top := app.table_rows_y()
 	if app.store.count() == 0 {
-		app.label(x + pad + 8, rows_top + 24, app.txt.no_containers, fs_body, app.pal.faint)
+		app.empty_state(x, cw, h)
 		return
 	}
 	for i in 0 .. app.visible_rows() {
 		idx := app.scroll + i
 		c := app.store.at(idx) or { continue }
-		row_y := rows_top + i * row_h
+		row_y := app.rows_top() + i * row_h
 		if idx == app.store.selected {
-			app.box(x + 8, row_y + 4, w - x - 16, row_h - 8, 8, app.pal.sel)
-			app.fill(x + 8, row_y + 4, 3, row_h - 8, app.pal.accent)
+			app.fill(x, row_y, cw, row_h, app.pal.sel)
+			app.fill(x, row_y, 3, row_h, app.pal.brand)
 		} else if idx == app.hover {
-			app.box(x + 8, row_y + 4, w - x - 16, row_h - 8, 8, app.pal.panel)
+			app.fill(x, row_y, cw, row_h, app.pal.raised)
 		}
-		app.draw_row(c, row_y, x)
+		app.hline(x, row_y + row_h - 1, cw, app.pal.line)
+		app.draw_row(c, row_y)
 	}
 }
 
-fn (mut app App) draw_row(c ipc.ContainerInfo, y int, x int) {
-	cols := col_x(x)
-	app.strong(cols[0] + 18, y + 13, app.clip(c.name_str(), 160), fs_body, app.pal.text)
-	app.label(cols[1], y + 14, app.clip(c.image_str(), 230), fs_body, app.pal.dim)
+fn (mut app App) draw_row(c ipc.ContainerInfo, y int) {
+	cols := app.columns()
+	app.strong(cols.name, y + 13, app.clip(c.name_str(), cols.image - cols.name - 12), fs_13,
+		app.pal.text)
+	app.label(cols.image, y + 14, app.clip(c.image_str(), cols.status - cols.image - 12), fs_12,
+		app.pal.dim)
 
-	state_color := match c.state_enum() {
-		.running { app.pal.green }
-		.paused { app.pal.amber }
-		.stopped { app.pal.faint }
+	mut color := app.pal.faint
+	mut soft := app.pal.raised
+	match c.state_enum() {
+		.running {
+			color = app.pal.green
+			soft = app.pal.ok_soft
+		}
+		.paused {
+			color = app.pal.amber
+			soft = app.pal.warn_soft
+		}
+		.stopped {
+			color = app.pal.dim
+			soft = app.pal.raised
+		}
 	}
-	app.dot(cols[2] + 4, y + 22, state_color)
-	app.label(cols[2] + 16, y + 14, app.txt.state_word(c), fs_small, app.pal.dim)
 
-	cpu := if c.is_running() { '${c.cpu_percent():.1f}%' } else { '-' }
-	mem := if c.is_running() { '${c.mem_mib():.0f} MiB' } else { '-' }
-	app.label(cols[3], y + 14, cpu, fs_small, app.pal.text)
-	app.label(cols[4], y + 14, mem, fs_small, app.pal.text)
-	app.label(cols[5], y + 14, c.port_label(), fs_small, app.pal.dim)
+	label_w := app.width_of(app.txt.state_word(c))
+	pill_w := label_w + 30
+	app.box(cols.status, y + 12, pill_w, 20, 10, soft)
+	app.dot(cols.status + 10, y + 22, color)
+	app.label(cols.status + 18, y + 15, app.txt.state_word(c), fs_11, color)
+
+	cpu := if c.is_running() { '${c.cpu_percent():.1f}%' } else { '—' }
+	mem := if c.is_running() { '${c.mem_mib():.0f} MiB' } else { '—' }
+	app.right_mono(cols.cpu, y + 14, cpu, fs_12, app.pal.text)
+	app.right_mono(cols.mem, y + 14, mem, fs_12, app.pal.text)
+	app.right_mono(cols.ports, y + 14, c.port_label(), fs_12, app.pal.dim)
 }
 
-fn (mut app App) draw_actions(w int) {
-	for i, l in app.txt.btn {
-		r := action_rect(w, i)
-		enabled := app.store.count() > 0
-		fg := if enabled { app.pal.text } else { app.pal.faint }
-		app.box(r.x, r.y, r.w, r.h, 8, app.pal.raised)
-		text_w := app.ctx.text_width(l)
-		app.label(r.x + (r.w - text_w) / 2, r.y + 7, l, fs_small, fg)
+struct Columns {
+pub:
+	name   int
+	image  int
+	status int
+	cpu    int
+	mem    int
+	ports  int
+}
+
+fn (app &App) columns() Columns {
+	x := app.content_x()
+	cw := app.content_w()
+	return Columns{
+		name:   x + pad
+		image:  x + 190
+		status: x + 360
+		cpu:    x + cw - 240
+		mem:    x + cw - 160
+		ports:  x + cw - pad
 	}
 }
 
-fn action_rect(w int, index int) Rect {
-	bw := 84
-	bx := w - pad - 8 - (index + 1) * bw - (2 - index) * 8
-	return Rect{
-		x: bx
-		y: header_h + 12
-		w: bw
-		h: 30
+fn (mut app App) draw_actions(x int, cw int) {
+	labels := [app.txt.btn[2], app.txt.btn[1], app.txt.btn[0]] // kill, stop, start
+	mut bx := x + cw - pad
+	for i, label in labels {
+		bw := app.width_of(label) + 34
+		bx -= bw
+		y := topbar_h + 26
+		if i == 2 {
+			app.box(bx, y, bw, 32, 8, app.pal.brand)
+			app.strong(bx + 17, y + 8, label, fs_12, app.pal.white)
+		} else {
+			app.frame(bx, y, bw, 32, 8, app.pal.line)
+			app.label(bx + 17, y + 8, label, fs_12, app.pal.dim)
+		}
+		bx -= gap
 	}
+}
+
+fn (mut app App) action_rects(w int) [3]Rect {
+	x := app.content_x()
+	cw := app.content_w()
+	mut rects := [3]Rect{}
+	labels := [app.txt.btn[2], app.txt.btn[1], app.txt.btn[0]]
+	mut bx := x + cw - pad
+	for i, label in labels {
+		bw := app.width_of(label) + 34
+		bx -= bw
+		rects[i] = Rect{
+			x: bx
+			y: topbar_h + 26
+			w: bw
+			h: 32
+		}
+		bx -= gap
+	}
+	_ = w
+	return rects
 }
 
 fn (mut app App) click_action(mx int, my int) bool {
+	rects := app.action_rects(app.width())
 	for i in 0 .. 3 {
-		r := action_rect(app.width(), i)
+		r := rects[i]
 		if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h {
-			app.run_action(i)
+			// rects run kill, stop, start; the command order runs start, stop, kill
+			app.run_action(2 - i)
 			return true
 		}
 	}
@@ -129,6 +180,7 @@ fn (mut app App) run_action(index int) {
 		1 { ipc.OpCode.stop_app }
 		else { ipc.OpCode.kill_app }
 	}
+
 	verb := app.txt.btn[index]
 	app.backend.command(cmd, c.name_str()) or {
 		app.note(app.txt.toast_failed(verb, c.name_str(), err.msg()))
@@ -138,17 +190,26 @@ fn (mut app App) run_action(index int) {
 	app.last_poll = time.unix(0)
 }
 
+fn (mut app App) empty_state(x int, cw int, h int) {
+	cx := x + cw / 2
+	cy := (app.rows_top() + h - footer_h) / 2
+	app.label(cx - app.width_of(app.txt.no_containers) / 2, cy, app.txt.no_containers, fs_13,
+		app.pal.faint)
+	app.label(cx - app.width_of(app.txt.empty_hint) / 2, cy + 20, app.txt.empty_hint, fs_11,
+		app.pal.faint)
+}
+
 fn (mut app App) containers_row_at(mx int, my int) int {
-	w := app.width()
-	h := app.height()
-	if mx < sidebar_w || mx > w {
+	x := app.content_x()
+	cw := app.content_w()
+	if mx < x || mx > x + cw {
 		return app.hover
 	}
-	rows_top := app.table_rows_y()
-	if my < rows_top || my > header_h + app.table_body_h(h) {
+	top := app.rows_top()
+	if my < top || my > app.height() - footer_h {
 		return app.hover
 	}
-	i := (my - rows_top) / row_h
+	i := (my - top) / row_h
 	if i < 0 || i >= app.visible_rows() {
 		return app.hover
 	}

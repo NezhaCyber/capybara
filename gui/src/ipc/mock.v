@@ -94,6 +94,7 @@ pub fn (mut m MockClient) command(op OpCode, name string) ! {
 			.kill_app { c.state = u8(AppState.stopped) }
 			else { return error('mock: ${op} is not a container command') }
 		}
+
 		m.items[i] = c
 		return
 	}
