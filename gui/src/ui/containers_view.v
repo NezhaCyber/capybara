@@ -19,7 +19,14 @@ fn (app &App) visible_rows() int {
 }
 
 fn col_x(x int) [6]int {
-	return [x + 16, x + 200, x + 452, x + 560, x + 640, x + 712]
+	mut cols := [6]int{}
+	cols[0] = x + 16
+	cols[1] = x + 200
+	cols[2] = x + 452
+	cols[3] = x + 560
+	cols[4] = x + 640
+	cols[5] = x + 712
+	return cols
 }
 
 fn (mut app App) draw_containers(w int, h int) {
