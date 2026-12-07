@@ -9,6 +9,7 @@ mut:
 	tick    u32
 	items   [max_containers]ContainerInfo
 	count   int
+	images  []ImageInfo
 	started time.Time
 }
 
@@ -19,6 +20,26 @@ pub fn new_mock() MockClient {
 	m.add('api-srv', 'alpine:3.20', u8(AppState.running), 8080, 80)
 	m.add('pg', 'postgres:16-alpine', u8(AppState.running), 5432, 5432)
 	m.add('worker', 'alpine:3.20', u8(AppState.stopped), 0, 0)
+	m.images = [
+		ImageInfo{
+			id:      'sha256:3d1eef645a066aca02ab4e3171634688593c1b1f4c0240d55f644d2e5ed41d9c'
+			tags:    ['alpine:3.20']
+			size:    7_800_000
+			created: time.now().unix() - 2 * 86400
+		},
+		ImageInfo{
+			id:      'sha256:3613891b86329addb11b05b5425b69995b9c86abc479097fdf616b32f82011ed'
+			tags:    ['postgres:16-alpine']
+			size:    245_000_000
+			created: time.now().unix() - 5 * 86400
+		},
+		ImageInfo{
+			id:      'sha256:b5f69b218fe9cbac74ed4e1b92efe97318f767eba198abf4ae27ab4a5632ae02'
+			tags:    ['busybox:latest']
+			size:    1_200_000
+			created: time.now().unix() - 9 * 86400
+		},
+	]
 	m.tick = 1
 	return m
 }
@@ -80,6 +101,35 @@ pub fn (mut m MockClient) stats() !StatsPage {
 		page.items[i] = c
 	}
 	return page
+}
+
+pub fn (mut m MockClient) images() ![]ImageInfo {
+	return m.images.clone()
+}
+
+pub fn (mut m MockClient) remove_container(name string) ! {
+	for i in 0 .. m.count {
+		if m.items[i].name_str() != name {
+			continue
+		}
+		for j in i .. m.count - 1 {
+			m.items[j] = m.items[j + 1]
+		}
+		m.count--
+		return
+	}
+	return error('mock: no container named ${name}')
+}
+
+pub fn (mut m MockClient) remove_image(id string) ! {
+	for i in 0 .. m.images.len {
+		if m.images[i].id != id {
+			continue
+		}
+		m.images.delete(i)
+		return
+	}
+	return error('mock: no image ${id}')
 }
 
 pub fn (mut m MockClient) command(op OpCode, name string) ! {

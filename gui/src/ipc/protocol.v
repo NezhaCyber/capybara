@@ -87,10 +87,20 @@ pub struct StatsPage {
 pub mut:
 	count      int
 	engine     EngineState
+	active     int
 	cpu_permil u16
 	mem_kib    u64
 	uptime_sec u64
 	items      [max_containers]ContainerInfo
+}
+
+// ImageInfo is the UI-side shape of one row from the Docker image list.
+pub struct ImageInfo {
+pub mut:
+	id      string
+	tags    []string
+	size    i64
+	created i64
 }
 
 // Both transports implement this: the socket client and the mock generator.
@@ -99,7 +109,10 @@ mut:
 	connect() !
 	close()
 	stats() !StatsPage
+	images() ![]ImageInfo
 	command(op OpCode, name string) !
+	remove_container(name string) !
+	remove_image(id string) !
 }
 
 fn cstr(buf []u8) string {

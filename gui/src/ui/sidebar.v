@@ -1,90 +1,126 @@
 module ui
 
-fn (mut app App) draw_sidebar(h int) {
-	app.fill(0, topbar_h, sidebar_w, h - topbar_h - footer_h, app.pal.surface)
-	app.vline(sidebar_w - 1, topbar_h, h - topbar_h - footer_h, app.pal.line)
+import time
 
-	app.label(pad, nav_section_y(0), app.txt.sec_workspace, fs_10, app.pal.faint)
-	app.nav_item(0, nav_item_y(0))
-	app.label(pad, nav_section_y(1), app.txt.sec_resources, fs_10, app.pal.faint)
-	app.nav_item(1, nav_item_y(1))
-	app.nav_item(2, nav_item_y(2))
-	app.label(pad, nav_section_y(2), app.txt.sec_system, fs_10, app.pal.faint)
-	app.nav_item(3, nav_item_y(3))
-
-	// bottom: mode toggles and the build credit
-	theme := app.theme_rect(h)
-	app.chip(theme.x, theme.y, theme.w, theme.h, app.pal.raised)
-	app.label(theme.x + 10, theme.y + 6, '${app.txt.theme_word} ${app.txt.theme_name(app.mode)}',
-		fs_11, app.pal.dim)
-
-	lang := app.lang_rect(h)
-	app.chip(lang.x, lang.y, lang.w, lang.h, app.pal.raised)
-	app.label(lang.x + 10, lang.y + 6, app.txt.lang_toggle, fs_11, app.pal.dim)
-
-	app.label(pad, h - footer_h - 34, 'capybara-gui ${app.version}', fs_10, app.pal.faint)
-	app.label(pad, h - footer_h - 18, app.txt.powered, fs_10, app.pal.faint)
-}
-
-fn nav_section_y(group int) int {
-	return match group {
-		0 { topbar_h + 20 }
-		1 { topbar_h + 20 + 18 + 34 + 18 }
-		else { topbar_h + 20 + (18 + 34 * 3 + 18) + 18 }
-	}
-}
-
-fn nav_item_y(i int) int {
+fn (app &App) nav_item_top(i int) int {
 	return match i {
-		0 { topbar_h + 20 + 18 }
-		1 { topbar_h + 20 + 18 + 34 + 18 + 18 }
-		2 { topbar_h + 20 + 18 + 34 + 18 + 18 + 34 }
-		else { topbar_h + 20 + (18 + 34 * 3 + 18) + 18 + 18 }
+		0 { 124 }
+		1 { 212 }
+		2 { 254 }
+		else { 342 }
 	}
 }
 
-fn (mut app App) nav_item(i int, y int) {
-	item := app.txt.nav[i]
-	if i == app.nav {
-		app.box(pad - 6, y - 6, sidebar_w - 2 * (pad - 6), 34, 6, app.pal.raised)
-		app.fill(pad - 6, y - 6, 3, 34, app.pal.brand)
-		app.strong(pad + 6, y + 2, item, fs_13, app.pal.text)
-	} else {
-		app.label(pad + 6, y + 2, item, fs_13, app.pal.dim)
+fn (app &App) nav_section_top(group int) int {
+	return match group {
+		0 { 104 }
+		1 { 192 }
+		else { 322 }
 	}
+}
+
+fn (app &App) nav_rect(i int) Rect {
+	return Rect{
+		x: 12
+		y: app.nav_item_top(i)
+		w: sidebar_w - 24
+		h: 40
+	}
+}
+
+fn (mut app App) draw_sidebar(h int) {
+	app.fill(0, 0, sidebar_w, h - footer_h, app.pal.sidebar)
+	app.vline(sidebar_w - 1, 0, h - footer_h, app.pal.border)
+
+	// brand mark and wordmark
+	app.box(20, 20, 30, 30, 7, app.pal.brand)
+	mark_w := app.text_w_bold('C', fs_16)
+	app.mid_strong(20 + (30 - mark_w) / 2, 35, 'C', fs_16, app.pal.white)
+	app.strong(60, 22, 'Capybara', fs_18, app.pal.fg)
+	app.right_mid(sidebar_w - 20, 35, 'v${app.version}', fs_12, app.pal.muted_fg)
+	app.label(60, 48, app.txt.tagline, fs_12, app.pal.muted_fg)
+	app.hline(0, 84, sidebar_w - 1, app.pal.border)
+
+	app.strong(20, app.nav_section_top(0), app.txt.sec_workspace, fs_12, app.pal.muted_fg)
+	app.nav_item(0)
+
+	app.strong(20, app.nav_section_top(1), app.txt.sec_resources, fs_12, app.pal.muted_fg)
+	app.nav_item(1)
+	app.nav_item(2)
+
+	app.strong(20, app.nav_section_top(2), app.txt.sec_system, fs_12, app.pal.muted_fg)
+	app.nav_item(3)
+
+	app.hline(0, h - footer_h - 132, sidebar_w - 1, app.pal.border)
+	row_cy := h - footer_h - 96
+	theme := '${app.txt.theme_word} · ${app.txt.theme_name(app.mode)}'
+	app.mid(20, row_cy, theme, fs_12, app.pal.muted_fg)
+	app.mid_strong(sidebar_w - 20, row_cy, app.txt.lang_toggle, fs_12, app.pal.fg)
+}
+
+fn (mut app App) nav_item(i int) {
+	r := app.nav_rect(i)
+	selected := i == app.nav
+	color := if selected { app.pal.fg } else { app.pal.muted_fg }
+	if selected {
+		app.box(r.x, r.y, r.w, r.h, 8, app.pal.muted)
+		app.mid_strong(r.x + 16, r.y + r.h / 2, app.txt.nav[i], fs_14, color)
+	} else {
+		if i == app.side_hover {
+			app.box(r.x, r.y, r.w, r.h, 8, app.pal.hover)
+		}
+		app.mid(r.x + 16, r.y + r.h / 2, app.txt.nav[i], fs_14, color)
+	}
+	if i == 0 {
+		app.count_badge(r, '${app.store.count()}', selected)
+	} else if i == 1 && app.images.len > 0 {
+		app.count_badge(r, '${app.images.len}', selected)
+	}
+}
+
+fn (mut app App) count_badge(r Rect, n string, active bool) {
+	w := if app.text_w_bold(n, fs_12) + 14 < 24 { 24 } else { app.text_w_bold(n, fs_12) + 14 }
+	bg := app.pal.card
+	x := r.x + r.w - 12 - w
+	y := r.y + 9
+	app.box(x, y, w, 22, 11, bg)
+	app.frame(x, y, w, 22, 11, app.pal.border)
+	app.mid_strong(x + w / 2, y + 11, n, fs_12, app.pal.muted_fg)
+	_ = active
+}
+
+fn (app &App) sidebar_hover_at(mx int, my int) int {
+	for i in 0 .. 4 {
+		r := app.nav_rect(i)
+		if mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h {
+			return i
+		}
+	}
+	return -1
 }
 
 fn (app &App) theme_rect(h int) Rect {
-	label := '${app.txt.theme_word} ${app.txt.theme_name(app.mode)}'
-	w := app.width_of(label) + 20
-	if w > sidebar_w - 2 * pad {
-		return Rect{
-			x: pad
-			y: h - footer_h - 96
-			w: sidebar_w - 2 * pad
-			h: 26
-		}
-	}
+	label := '${app.txt.theme_word} · ${app.txt.theme_name(app.mode)}'
 	return Rect{
-		x: pad
-		y: h - footer_h - 96
-		w: w
-		h: 26
+		x: 12
+		y: h - footer_h - 112
+		w: app.text_w(label, fs_12) + 16
+		h: 32
 	}
 }
 
 fn (app &App) lang_rect(h int) Rect {
-	w := app.width_of(app.txt.lang_toggle) + 20
+	w := app.text_w_bold(app.txt.lang_toggle, fs_12) + 16
 	return Rect{
-		x: pad
-		y: h - footer_h - 64
+		x: sidebar_w - 16 - w
+		y: h - footer_h - 112
 		w: w
-		h: 26
+		h: 32
 	}
 }
 
 fn (mut app App) click_sidebar(mx int, my int) bool {
-	if mx >= sidebar_w || my <= topbar_h || my >= app.height() - footer_h {
+	if mx >= sidebar_w || my >= app.height() - footer_h {
 		return false
 	}
 	h := app.height()
@@ -99,12 +135,21 @@ fn (mut app App) click_sidebar(mx int, my int) bool {
 		return true
 	}
 	for i in 0 .. 4 {
-		top := nav_item_y(i) - 6
-		if my >= top && my <= top + 34 {
-			if i == app.nav {
+		r := app.nav_rect(i)
+		if my >= r.y && my <= r.y + r.h && mx >= r.x && mx <= r.x + r.w {
+			if i == 0 {
+				app.nav = 0
+				app.drawer_open = false
+				app.hover = app.store.selected
 				return true
 			}
-			app.nav = i
+			if i == 1 {
+				app.nav = 1
+				app.drawer_open = false
+				app.images_at = time.unix(0)
+				app.hover = app.image_sel
+				return true
+			}
 			app.note(app.txt.toast_not_wired(app.txt.nav[i]))
 			return true
 		}

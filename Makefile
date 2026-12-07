@@ -321,7 +321,7 @@ shots: $(BIN)
 	@python3 tools/render_terminal.py docs/captures/suite.txt docs/images/test-suite.png
 
 gui: gui-build
-	$(GUI_BIN) --mock
+	$(GUI_BIN)
 
 gui-build:
 	$(V_CHECK)

@@ -1,24 +1,30 @@
 import os
 
 const app_version = '0.1.0'
-const default_socket = '/tmp/capybara.sock'
 const min_poll_ms = 50
 
 struct Config {
 pub mut:
-	socket_path string = default_socket
-	poll_ms     int    = 1000
-	mock        bool
-	headless    bool
-	once        bool
-	theme       string = 'auto'
-	lang        string
+	control_path string
+	docker_path  string
+	poll_ms      int = 1000
+	mock         bool
+	headless     bool
+	once         bool
+	theme        string = 'auto'
+	lang         string
 }
 
 fn config_from_env() Config {
 	mut cfg := Config{}
-	if v := os.getenv_opt('CAPYBARA_SOCKET') {
-		cfg.socket_path = v
+	home := os.getenv('HOME')
+	cfg.control_path = '${home}/.capybara/control.sock'
+	cfg.docker_path = '${home}/.capybara/docker.sock'
+	if v := os.getenv_opt('CAPYBARA_CONTROL') {
+		cfg.control_path = v
+	}
+	if v := os.getenv_opt('CAPYBARA_DOCKER') {
+		cfg.docker_path = v
 	}
 	if v := os.getenv_opt('CAPYBARA_POLL_MS') {
 		ms := v.int()
@@ -62,12 +68,19 @@ fn parse_args() !Config {
 				cfg.headless = true
 				cfg.once = true
 			}
-			'--socket' {
+			'--control' {
 				i++
 				if i >= os.args.len {
-					return error('--socket needs a path')
+					return error('--control needs a path')
 				}
-				cfg.socket_path = os.args[i]
+				cfg.control_path = os.args[i]
+			}
+			'--docker' {
+				i++
+				if i >= os.args.len {
+					return error('--docker needs a path')
+				}
+				cfg.docker_path = os.args[i]
 			}
 			'--poll' {
 				i++
@@ -108,9 +121,10 @@ fn print_help() {
 	println('  --mock           use generated data instead of a socket')
 	println('  --headless       print the report instead of opening a window')
 	println('  --once           print one report and exit')
-	println('  --socket PATH    control socket (default ${default_socket})')
+	println('  --control PATH   capybara control socket (default ~/.capybara/control.sock)')
+	println('  --docker  PATH   docker socket inside capybara (default ~/.capybara/docker.sock)')
 	println('  --poll MS        refresh interval, ${min_poll_ms} or more (default 1000)')
 	println('  --help           this text')
 	println('')
-	println('env: CAPYBARA_SOCKET, CAPYBARA_POLL_MS, CAPYBARA_MOCK=1')
+	println('env: CAPYBARA_CONTROL, CAPYBARA_DOCKER, CAPYBARA_POLL_MS, CAPYBARA_MOCK=1')
 }

@@ -86,6 +86,18 @@ pub fn (mut c Client) stats() !StatsPage {
 	return page
 }
 
+pub fn (mut c Client) images() ![]ImageInfo {
+	return error('capybara-gui: image listing needs the live backend')
+}
+
+pub fn (mut c Client) remove_container(name string) ! {
+	return error('capybara-gui: delete needs the live backend')
+}
+
+pub fn (mut c Client) remove_image(id string) ! {
+	return error('capybara-gui: delete needs the live backend')
+}
+
 pub fn (mut c Client) command(op OpCode, name string) ! {
 	if !c.open {
 		return error('not connected')

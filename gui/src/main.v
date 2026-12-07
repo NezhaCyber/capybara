@@ -14,8 +14,7 @@ fn main() {
 		return
 	}
 	mut backend, mock_used := gui_backend(cfg)
-	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, mock_used, !cfg.mock && mock_used, cfg.theme,
-		cfg.lang, app_version)
+	ui.run(mut backend, cfg.control_path, cfg.poll_ms, mock_used, cfg.theme, cfg.lang, app_version)
 }
 
 // The window opens even when the daemon is not there: it falls back to the
@@ -27,7 +26,7 @@ fn gui_backend(cfg Config) (ipc.Backend, bool) {
 		if cfg.mock {
 			return ipc.new_mock(), true
 		}
-		mut client := ipc.new_client(cfg.socket_path)
+		mut client := ipc.new_real(cfg.control_path, cfg.docker_path)
 		client.connect() or { return ipc.new_mock(), true }
 		return client, false
 	}
@@ -40,13 +39,13 @@ fn report_backend(cfg Config) ipc.Backend {
 		if cfg.mock {
 			return ipc.new_mock()
 		}
-		return ipc.new_client(cfg.socket_path)
+		return ipc.new_real(cfg.control_path, cfg.docker_path)
 	}
 }
 
 fn run_report(cfg Config, mut backend ipc.Backend) {
 	backend.connect() or {
-		eprintln('capybara-gui: cannot reach ${cfg.socket_path}: ${err.msg()}')
+		eprintln('capybara-gui: cannot reach ${cfg.control_path}: ${err.msg()}')
 		eprintln('capybara-gui: is the daemon running? try `capybara start` or --mock')
 		if !cfg.mock {
 			exit(1)
@@ -84,7 +83,8 @@ fn render(store &state.Store, cfg Config) {
 	}
 	out << 'wire     : ${ipc.header_size} B header + ${ipc.info_size} B per container'
 	if cfg.once {
-		out << 'socket   : ${cfg.socket_path}'
+		out << 'control  : ${cfg.control_path}'
+		out << 'docker   : ${cfg.docker_path}'
 	}
 	out << ''
 	out << '${pad('name', 14)}${pad('image', 20)}${pad('state', 10)}${pad('cpu', 8)}${pad('mem', 9)}${pad('ports', 12)}id'
