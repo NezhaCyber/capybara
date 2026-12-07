@@ -1,6 +1,6 @@
 module docker
 
-import json2
+import x.json2
 
 pub struct Port {
 pub:

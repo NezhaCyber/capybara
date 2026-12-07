@@ -36,5 +36,6 @@ fn system_prefers_dark_native() bool {
 	if val == 0 {
 		return false
 	}
-	return macos.msg_bool_id(val, 'isEqualToString:', macos.nsstring('Dark'))
+	// AppleInterfaceStyle only exists while the system is dark.
+	return val != 0
 }
