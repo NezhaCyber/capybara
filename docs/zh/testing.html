@@ -64,6 +64,7 @@
         <a href="usage.html">使用与命令行</a>
         <a href="compose.html">Docker 与 Compose</a>
         <a href="troubleshooting.html">故障排查</a>
+        <a href="gui.html">桌面客户端</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">背景与对比</span>
@@ -114,6 +115,11 @@ make mcp-test    # 针对 build/capybara-mcp 运行 tests/mcp.sh</code></pre>
 <p>同时校验 <code>bytes_a</code> 与 <code>bytes_b</code> 计数器是否与传输字节数一致。两个远端描述符均设为 <code>O_NONBLOCK</code>，防止数据泵故障时卡死在 <code>read()</code>。由于 6 字节负载远小于 32 KiB 环形缓冲区，自检不会触发 <code>kqueue</code> 背压逻辑。</p>
 <h2 id="mcp-服务器测试make-mcp-test">MCP 服务器测试（<code>make mcp-test</code>）</h2>
 <p><code>tests/mcp.sh</code> 启动 <code>build/capybara-mcp</code> 并通过 stdin/stdout 发送脚本化 JSON-RPC 2.0 会话，使用 Python <code>json</code> 模块逐条校验返回结果，覆盖 <code>initialize</code>、<code>tools/list</code>、<code>prompts/list</code>、<code>resources/list</code>、成功与失败的 <code>tools/call</code>、错误码、字符串请求 ID 以及通知消息不产生回复的行为。</p>
+<h2 id="桌面客户端测试">桌面客户端测试</h2>
+<p>V 客户端有独立的测试套件：</p>
+<pre><code class="language-sh">make gui-build
+make gui-test</code></pre>
+<p><code>v test gui/src</code> 会校验打包结构体尺寸与标签映射，并覆盖 mock 后端的容器与镜像 删除流程；<code>make gui-build</code> 编译二进制，<code>make gui-app</code> 组装应用包。这些测试在 CI 的 <code>build-gui</code> 任务中于 macOS 上运行，不需要启动访客机或 Docker 守护进程。</p>
 <h2 id="自动化套件未覆盖部分">自动化套件未覆盖部分</h2>
 <div class="table-wrap"><table><thead><tr><th>领域</th><th>原因</th><th>手工验证方式</th></tr></thead><tbody><tr><td>访客机内核引导</td><td>依赖已下载的内核与 initramfs</td><td><code>capybara start --foreground</code> 并查看 <code>capybara.log</code></td></tr><tr><td>vsock 连接与引擎等待</td><td>依赖运行中的访客虚拟机</td><td><code>capybara start</code> 后执行 <code>docker version</code></td></tr><tr><td>Docker Compose 工作流</td><td>依赖访客机内的 <code>dockerd</code></td><td>运行 <code>docker compose up -d</code>（参见<a href="../video/demo.gif">演示</a>）</td></tr><tr><td>虚拟化授权签名</td><td>依赖 <code>make sign</code></td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>访客机 ELF 链接</td><td>依赖 <code>ld.lld</code></td><td><code>make guest-obj</code> 验证汇编语法</td></tr></tbody></table></div>
 <p><code>make test</code> 完全在宿主机侧运行，无需下载访客机镜像或启动虚拟机。<code>guest/init.s</code> 在 CI 中通过 <code>make guest-obj</code> 验证汇编，并在构建与运行发布版访客机镜像时进行端到端验证。</p>
@@ -128,7 +134,7 @@ check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p><code>tools/capture.sh</code> 固定 <code>LANG=en_US.UTF-8</code> 运行二进制，清除 ANSI 转义序列并将纯文本输出写入 <code>docs/captures/*.txt</code>，随后由 <code>tools/render_terminal.py</code> 渲染为 <code>docs/images/*.png</code>。文本捕获文件与 PNG 图片一并提交，以便在代码评审中直接对比 CLI 输出变更。</p>
 <nav class="pager" aria-label="翻页"><a class="pager-link prev" href="building.html"><span>上一页</span><strong>构建与发布</strong></a><a class="pager-link next" href="benchmarks.html"><span>下一页</span><strong>性能数据</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#覆盖范围">覆盖范围</a></li><li class="toc-l2"><a href="#代理自检capybara-selftest">代理自检（capybara selftest）</a></li><li class="toc-l2"><a href="#mcp-服务器测试make-mcp-test">MCP 服务器测试（make mcp-test）</a></li><li class="toc-l2"><a href="#自动化套件未覆盖部分">自动化套件未覆盖部分</a></li><li class="toc-l2"><a href="#新增集成测试">新增集成测试</a></li><li class="toc-l2"><a href="#重新生成终端截图">重新生成终端截图</a></li></ul></nav>
+      <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#覆盖范围">覆盖范围</a></li><li class="toc-l2"><a href="#代理自检capybara-selftest">代理自检（capybara selftest）</a></li><li class="toc-l2"><a href="#mcp-服务器测试make-mcp-test">MCP 服务器测试（make mcp-test）</a></li><li class="toc-l2"><a href="#桌面客户端测试">桌面客户端测试</a></li><li class="toc-l2"><a href="#自动化套件未覆盖部分">自动化套件未覆盖部分</a></li><li class="toc-l2"><a href="#新增集成测试">新增集成测试</a></li><li class="toc-l2"><a href="#重新生成终端截图">重新生成终端截图</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

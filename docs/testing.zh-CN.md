@@ -39,6 +39,19 @@ make mcp-test    # 针对 build/capybara-mcp 运行 tests/mcp.sh
 
 `tests/mcp.sh` 启动 `build/capybara-mcp` 并通过 stdin/stdout 发送脚本化 JSON-RPC 2.0 会话，使用 Python `json` 模块逐条校验返回结果，覆盖 `initialize`、`tools/list`、`prompts/list`、`resources/list`、成功与失败的 `tools/call`、错误码、字符串请求 ID 以及通知消息不产生回复的行为。
 
+## 桌面客户端测试
+
+V 客户端有独立的测试套件：
+
+```sh
+make gui-build
+make gui-test
+```
+
+`v test gui/src` 会校验打包结构体尺寸与标签映射，并覆盖 mock 后端的容器与镜像
+删除流程；`make gui-build` 编译二进制，`make gui-app` 组装应用包。这些测试在
+CI 的 `build-gui` 任务中于 macOS 上运行，不需要启动访客机或 Docker 守护进程。
+
 ## 自动化套件未覆盖部分
 
 | 领域 | 原因 | 手工验证方式 |

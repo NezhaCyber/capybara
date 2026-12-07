@@ -12,6 +12,7 @@ capybara is a lightweight local container runtime host for macOS, Linux, Termux 
 - [Usage & CLI](usage.md): commands, startup options, guest sizing, Docker contexts, logs, locale rules, and SSH remote access.
 - [Docker & Compose](compose.md): first-run initialization, engine startup wait, published ports, bind mounts, and limits.
 - [Troubleshooting](troubleshooting.md): `capybara doctor`, Buildx configuration, out-of-memory builds, connection timeouts, and log inspection.
+- [Desktop Client](gui.md): the native V window, containers and images, the details drawer, delete actions, themes, and languages.
 
 ## Background
 

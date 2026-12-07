@@ -39,6 +39,20 @@ It also asserts that `bytes_a` and `bytes_b` match the transferred payload sizes
 
 `tests/mcp.sh` launches `build/capybara-mcp` and feeds a scripted JSON-RPC 2.0 session over stdin/stdout, validating each response with Python's `json` module. It covers `initialize`, `tools/list`, `prompts/list`, `resources/list`, successful and failing `tools/call` invocations, JSON-RPC error codes, string request IDs, and verifying that notifications produce no output.
 
+## Desktop Client Tests
+
+The V client has its own suite:
+
+```sh
+make gui-build
+make gui-test
+```
+
+`v test gui/src` asserts the packed ABI sizes and label mappings and exercises
+the mock backend's container and image deletion; `make gui-build` compiles the
+binary and `make gui-app` assembles the bundle. These run on macOS in the
+`build-gui` CI job and do not boot a guest or need a Docker daemon.
+
 ## Scope Not Covered by Automated Suites
 
 | Area | Reason | Manual verification |

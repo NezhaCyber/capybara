@@ -64,6 +64,7 @@
         <a href="usage.html">Usage &amp; CLI</a>
         <a href="compose.html">Docker &amp; Compose</a>
         <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="gui.html">Desktop Client</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Background</span>
@@ -114,6 +115,11 @@ peer(guest)  -&gt; [slot 0: ring B] -&gt; peer(client)    "pong!"</code></pre>
 <p>It also asserts that <code>bytes_a</code> and <code>bytes_b</code> match the transferred payload sizes. Both far ends are set <code>O_NONBLOCK</code> so a stalled transfer fails rather than blocking on <code>read()</code>. Note that <code>selftest</code> does not exercise <code>kqueue</code> backpressure because the 6-byte payloads fit comfortably within the 32 KiB rings.</p>
 <h2 id="mcp-server-tests-make-mcp-test">MCP Server Tests (<code>make mcp-test</code>)</h2>
 <p><code>tests/mcp.sh</code> launches <code>build/capybara-mcp</code> and feeds a scripted JSON-RPC 2.0 session over stdin/stdout, validating each response with Python's <code>json</code> module. It covers <code>initialize</code>, <code>tools/list</code>, <code>prompts/list</code>, <code>resources/list</code>, successful and failing <code>tools/call</code> invocations, JSON-RPC error codes, string request IDs, and verifying that notifications produce no output.</p>
+<h2 id="desktop-client-tests">Desktop Client Tests</h2>
+<p>The V client has its own suite:</p>
+<pre><code class="language-sh">make gui-build
+make gui-test</code></pre>
+<p><code>v test gui/src</code> asserts the packed ABI sizes and label mappings and exercises the mock backend's container and image deletion; <code>make gui-build</code> compiles the binary and <code>make gui-app</code> assembles the bundle. These run on macOS in the <code>build-gui</code> CI job and do not boot a guest or need a Docker daemon.</p>
 <h2 id="scope-not-covered-by-automated-suites">Scope Not Covered by Automated Suites</h2>
 <div class="table-wrap"><table><thead><tr><th>Area</th><th>Reason</th><th>Manual verification</th></tr></thead><tbody><tr><td>Guest kernel boot</td><td>Requires downloaded kernel and initramfs</td><td><code>capybara start --foreground</code> and inspect <code>capybara.log</code></td></tr><tr><td>Vsock dial and engine wait</td><td>Requires running guest VM</td><td><code>capybara start</code>, then <code>docker version</code></td></tr><tr><td>Docker Compose workflow</td><td>Requires guest <code>dockerd</code></td><td>Run <code>docker compose up -d</code> (as in <a href="video/demo.gif">demo</a>)</td></tr><tr><td>Code signing entitlement</td><td>Requires <code>make sign</code></td><td><code>codesign --display --entitlements - build/capybara</code></td></tr><tr><td>Guest ELF linking</td><td>Requires <code>ld.lld</code></td><td><code>make guest-obj</code> verifies assembly syntax</td></tr></tbody></table></div>
 <p><code>make test</code> runs entirely on the host without downloading a guest image or booting a VM. <code>guest/init.s</code> is assembled in CI (<code>make guest-obj</code>) and verified end-to-end when building and running release guest images.</p>
@@ -128,7 +134,7 @@ check_grep '^pid *:' "status reports a pid" /tmp/capy-test-out</code></pre>
 <p><code>tools/capture.sh</code> runs the binary with <code>LANG=en_US.UTF-8</code>, strips ANSI escape sequences, and writes plain-text transcripts to <code>docs/captures/*.txt</code>. <code>tools/render_terminal.py</code> then renders those transcripts into <code>docs/images/*.png</code>. Both the text captures and PNG images are committed so CLI output changes are visible in plain-text diffs.</p>
 <nav class="pager" aria-label="Pages"><a class="pager-link prev" href="building.html"><span>Previous</span><strong>Building &amp; Releasing</strong></a><a class="pager-link next" href="benchmarks.html"><span>Next</span><strong>Benchmarks</strong></a></nav>
       </article>
-      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#test-coverage">Test Coverage</a></li><li class="toc-l2"><a href="#proxy-self-test-capybara-selftest">Proxy Self-Test (capybara selftest)</a></li><li class="toc-l2"><a href="#mcp-server-tests-make-mcp-test">MCP Server Tests (make mcp-test)</a></li><li class="toc-l2"><a href="#scope-not-covered-by-automated-suites">Scope Not Covered by Automated Suites</a></li><li class="toc-l2"><a href="#adding-integration-checks">Adding Integration Checks</a></li><li class="toc-l2"><a href="#regenerating-terminal-screenshots">Regenerating Terminal Screenshots</a></li></ul></nav>
+      <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#test-coverage">Test Coverage</a></li><li class="toc-l2"><a href="#proxy-self-test-capybara-selftest">Proxy Self-Test (capybara selftest)</a></li><li class="toc-l2"><a href="#mcp-server-tests-make-mcp-test">MCP Server Tests (make mcp-test)</a></li><li class="toc-l2"><a href="#desktop-client-tests">Desktop Client Tests</a></li><li class="toc-l2"><a href="#scope-not-covered-by-automated-suites">Scope Not Covered by Automated Suites</a></li><li class="toc-l2"><a href="#adding-integration-checks">Adding Integration Checks</a></li><li class="toc-l2"><a href="#regenerating-terminal-screenshots">Regenerating Terminal Screenshots</a></li></ul></nav>
     </div>
     <footer>
       <span>capybara v0.2.3 · MIT</span>

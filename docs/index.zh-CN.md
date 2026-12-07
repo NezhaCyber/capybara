@@ -12,6 +12,7 @@ capybara 是面向 macOS、Linux、Termux（Android）与 Windows 的轻量本�
 - [使用与命令行](usage.zh-CN.md)：子命令参考、启动选项、虚拟机资源配置、Docker 上下文、日志、多语言规则与 SSH 远程访问。
 - [Docker 与 Compose](compose.zh-CN.md)：首次运行初始化、引擎就绪等待、端口访问、目录共享与已知限制。
 - [故障排查](troubleshooting.zh-CN.md)：`capybara doctor`、Buildx 插件配置、构建内存不足、连接超时与日志定位。
+- [桌面客户端](gui.zh-CN.md)：原生 V 窗口、容器与镜像、详情抽屉、删除操作、主题与语言。
 
 ## 背景与对比
 

@@ -130,9 +130,15 @@ make mcp-test   # 运行 capybara-mcp 的 JSON-RPC 会话测试
 make gui        # 打开 V 桌面客户端（需要 vlang）
 ```
 
-`gui/` 里的桌面客户端用 **V** 编写（<https://github.com/vlang/v>），绘制用 `gg`，窗口是原生的。它有自己的图标（`gui/assets/logo.png`）：橙底白色的水豚，由 `tools/gen_gui_logo.py` 生成，打包进 `build/Capybara.app` 的 `.icns`。
-
 访客机镜像制作、CI 配置与性能测量见[构建与发布](docs/building.zh-CN.md)和[测试](docs/testing.zh-CN.md)。
+
+### 桌面客户端
+
+`gui/` 里的客户端是原生 macOS 窗口，用 **V** 编写（<https://github.com/vlang/v>），绘制用 `gg`。没有 Electron，也没有 web view。它可以列出容器与镜像、选中后打开详情抽屉，并支持启动、停止、结束或删除容器以及删除镜像；窗口跟随 macOS 外观，支持中英文切换。
+
+![已打开详情抽屉的 capybara 桌面客户端](docs/images/gui-light.png)
+
+它有自己的图标（`gui/assets/logo.png`）：橙底白色的水豚，由 `tools/gen_gui_logo.py` 生成，打包进 `build/Capybara.app` 的 `.icns`。详见[桌面客户端文档](docs/gui.zh-CN.md)与[客户端说明](gui/README.zh-CN.md)。
 
 ## 文档
 
@@ -143,6 +149,7 @@ make gui        # 打开 V 桌面客户端（需要 vlang）
 - [使用与命令行](docs/usage.zh-CN.md)：子命令、启动参数、资源配置、Docker 上下文、日志与 SSH 远程访问
 - [Docker 与 Compose](docs/compose.zh-CN.md)：首次初始化、引擎等待机制、端口访问与目录共享
 - [故障排查](docs/troubleshooting.zh-CN.md)：`capybara doctor`、Buildx 配置、构建 OOM、超时与日志排查
+- [桌面客户端](docs/gui.zh-CN.md)：原生 V 窗口、容器与镜像、详情抽屉、删除操作、主题与语言
 
 ### 背景与对比
 - [设计动机](docs/why.zh-CN.md)：仅限本地开发的定位、无状态设计与宿主机/访客机开销分析

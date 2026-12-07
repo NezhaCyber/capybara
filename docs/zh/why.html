@@ -64,6 +64,7 @@
         <a href="usage.html">使用与命令行</a>
         <a href="compose.html">Docker 与 Compose</a>
         <a href="troubleshooting.html">故障排查</a>
+        <a href="gui.html">桌面客户端</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">背景与对比</span>
@@ -122,7 +123,7 @@
 <ul><li><strong>宿主机无托管运行时</strong>：直接链接 <code>libSystem</code>、<code>libobjc</code>、<code>Foundation</code> 与 <code>Virtualization.framework</code>，不引入 Go 运行时和垃圾回收器。</li><li><strong>数据路径静态内存</strong>：1 MiB 环形缓冲池、1 KiB 连接表与 4 KiB 事件批次全部静态分配在 <code>.bss</code> 段，代理转发过程中不调用 <code>malloc</code>。</li><li><strong>单线程事件循环</strong>：连接表只由单个 <code>kqueue</code> 线程修改；<code>Virtualization.framework</code> 的完成回调运行在串行 libdispatch 队列上，通过 <code>EVFILT_USER</code> 唤醒事件循环，数据路径无需加锁。</li><li><strong>低延迟控制面</strong>：<code>capybara start</code> 在绑定控制与数据套接字后即返回（约 100 ms），访客机在后台异步启动。</li></ul>
 <h2 id="capybara-没有改变什么">capybara 没有改变什么</h2>
 <ul><li><strong>镜像解压与容器运行</strong>：仍由访客机内的 <code>dockerd</code> 和 <code>runc</code> 完成，受限于访客机磁盘性能。</li><li><strong>访客机内核启动</strong>：启动速度来自精简的设备配置与 Alpine initramfs，并非自定义内核。</li><li><strong>VirtioFS 跨界开销</strong>：共享 <code>$HOME</code> 目录在大目录树场景下仍受 VirtioFS 本身性能限制。</li><li><strong>性能数据范围</strong>：<a href="benchmarks.html">性能数据</a>记录的是宿主机二进制体积、空闲 RSS、守护进程启动时间与代理吞吐，不包含 <code>docker pull</code>、层解压或镜像构建的耗时。</li></ul>
-<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="troubleshooting.html"><span>上一页</span><strong>故障排查</strong></a><a class="pager-link next" href="platforms.html"><span>下一页</span><strong>平台支持与远程访问</strong></a></nav>
+<nav class="pager" aria-label="翻页"><a class="pager-link prev" href="gui.html"><span>上一页</span><strong>桌面客户端</strong></a><a class="pager-link next" href="platforms.html"><span>下一页</span><strong>平台支持与远程访问</strong></a></nav>
       </article>
       <nav class="toc" aria-label="本页目录"><div class="toc-title">本页目录</div><ul><li class="toc-l2"><a href="#本地机器与无界面服务器的差异">本地机器与无界面服务器的差异</a></li><li class="toc-l2"><a href="#目标用户与项目边界">目标用户与项目边界</a></li><li class="toc-l2"><a href="#刻意设计的无状态架构为何严禁用于生产">刻意设计的无状态架构（为何严禁用于生产）</a></li><li class="toc-l2"><a href="#宿主机与访客机开销来源">宿主机与访客机开销来源</a></li><li class="toc-l2"><a href="#capybara-改变了什么">capybara 改变了什么</a></li><li class="toc-l2"><a href="#capybara-没有改变什么">capybara 没有改变什么</a></li></ul></nav>
     </div>

@@ -69,6 +69,12 @@ PAGE_SET = [
         "zh": ("docs/troubleshooting.zh-CN.md", "zh/troubleshooting.html", "故障排查"),
     },
     {
+        "key": "gui",
+        "group": "Start",
+        "en": ("docs/gui.md", "gui.html", "Desktop Client"),
+        "zh": ("docs/gui.zh-CN.md", "zh/gui.html", "桌面客户端"),
+    },
+    {
         "key": "why",
         "group": "Background",
         "en": ("docs/why.md", "why.html", "Motivation"),

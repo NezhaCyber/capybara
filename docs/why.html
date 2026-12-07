@@ -64,6 +64,7 @@
         <a href="usage.html">Usage &amp; CLI</a>
         <a href="compose.html">Docker &amp; Compose</a>
         <a href="troubleshooting.html">Troubleshooting</a>
+        <a href="gui.html">Desktop Client</a>
         </div>
         <div class="nav-group">
         <span class="nav-title">Background</span>
@@ -122,7 +123,7 @@
 <ul><li><strong>No managed runtime on the host</strong>: Links directly against <code>libSystem</code>, <code>libobjc</code>, <code>Foundation</code>, and <code>Virtualization.framework</code> with no Go runtime or garbage collector.</li><li><strong>Static data-path memory</strong>: Allocates a 1 MiB ring pool, 1 KiB connection table, and 4 KiB event batch statically in <code>.bss</code>. Active proxy transfers do not call <code>malloc</code>.</li><li><strong>Single-threaded event loop</strong>: One <code>kqueue</code> thread owns the connection table. <code>Virtualization.framework</code> completion handlers run on a serial libdispatch queue and notify the loop via <code>EVFILT_USER</code>, avoiding mutexes on the data path.</li><li><strong>Fast control plane</strong>: <code>capybara start</code> forks, execs the daemon, binds both Unix sockets, and returns in ~100 ms while the guest continues booting asynchronously.</li></ul>
 <h2 id="what-capybara-does-not-change">What capybara Does Not Change</h2>
 <ul><li><strong>Image layer unpacking and container execution</strong>: Still performed by <code>dockerd</code> and <code>runc</code> inside the guest at guest disk speed.</li><li><strong>Guest Linux boot</strong>: Boot time depends on the minimal device set and Alpine initramfs, not a custom kernel.</li><li><strong>VirtioFS throughput</strong>: File sharing across <code>$HOME</code> has standard VirtioFS boundary overhead on large directory trees.</li><li><strong>Benchmark scope</strong>: Figures in <a href="benchmarks.html">Benchmarks</a> measure host binary size, idle host RSS, daemon startup, and proxy ring throughput. They do not benchmark <code>docker pull</code>, layer unpacking, or container builds.</li></ul>
-<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="troubleshooting.html"><span>Previous</span><strong>Troubleshooting</strong></a><a class="pager-link next" href="platforms.html"><span>Next</span><strong>Platforms &amp; Remote</strong></a></nav>
+<nav class="pager" aria-label="Pages"><a class="pager-link prev" href="gui.html"><span>Previous</span><strong>Desktop Client</strong></a><a class="pager-link next" href="platforms.html"><span>Next</span><strong>Platforms &amp; Remote</strong></a></nav>
       </article>
       <nav class="toc" aria-label="On this page"><div class="toc-title">On this page</div><ul><li class="toc-l2"><a href="#local-machines-vs-headless-servers">Local Machines vs. Headless Servers</a></li><li class="toc-l2"><a href="#who-capybara-is-built-for">Who capybara Is Built For</a></li><li class="toc-l2"><a href="#stateless-by-design-why-not-production">Stateless by Design (Why Not Production)</a></li><li class="toc-l2"><a href="#host-vs-guest-overhead">Host vs. Guest Overhead</a></li><li class="toc-l2"><a href="#what-capybara-changes">What capybara Changes</a></li><li class="toc-l2"><a href="#what-capybara-does-not-change">What capybara Does Not Change</a></li></ul></nav>
     </div>
