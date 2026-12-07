@@ -6,8 +6,9 @@
 - Xcode 命令行工具（`clang`、`as`、`ld`、`codesign`）
 - 可选：`ld.lld`（仅 `make guest` 链接访客机 ELF 二进制时需要）
 - 可选：Python 3（用于 `make site`、`make site-check`、`make mcp-test`、`tools/mkinitramfs.py`）与 Pillow（用于 `make shots`）
+- 可选：V 编译器 0.5.x 与 clang，用于桌面客户端（`make gui-build`、`make gui-app`、`make gui-test`、`make gui`）
 
-整个构建系统仅使用 `make`，不依赖第三方包管理器，包含 23 个宿主机汇编文件（`src/*/*.s`，不含 `src/mcp/`）、3 个 MCP 服务器汇编文件（`src/mcp/*.s`）以及 1 个访客机 init 文件（`guest/init.s`）。
+整个构建系统仅使用 `make`，不依赖第三方包管理器，包含 23 个宿主机汇编文件（`src/*/*.s`，不含 `src/mcp/`）、3 个 MCP 服务器汇编文件（`src/mcp/*.s`）以及 1 个访客机 init 文件（`guest/init.s`）。在 Linux、Termux（Android）与 Windows 上，便携 C11 宿主机通过 `make PLAT=linux|termux|windows` 构建；本页其余内容介绍 macOS arm64 汇编构建。
 
 ## Make 目标
 
@@ -27,6 +28,9 @@ make site-check # 校验已提交的 HTML 与 Markdown 同步且无失效链接
 make shots      # 重新生成 docs/captures/*.txt 与 docs/images/*.png
 make dist       # 打包 build/dist/capybara-<version>-arm64.tar.gz 与 SHA256SUMS
 make install    # 安装 capybara 与 capybara-mcp 至 $(DESTDIR)/usr/local/bin
+make gui-build  # 构建 V 桌面客户端至 build/capybara-gui
+make gui-app    # 由客户端二进制与图标组装 build/Capybara.app
+make gui-test   # 运行客户端的 ABI、标签与 mock 删除测试
 ```
 
 ## 链接的框架与符号
@@ -57,7 +61,7 @@ codesign --force --sign - --entitlements capybara.entitlements build/capybara
 The process doesn't have the "com.apple.security.virtualization" entitlement.
 ```
 
-每次重新编译都会覆盖原二进制并清除签名，因此重新构建后必须再次运行 `make sign`。未签名二进制为 118 KiB，ad-hoc 签名额外增加约 19 KiB（磁盘上共 137 KiB）。
+每次重新编译都会覆盖原二进制并清除签名，因此重新构建后必须再次运行 `make sign`。未签名二进制为 142 KiB，ad-hoc 签名额外增加约 18 KiB（磁盘上共 160 KiB）。
 
 ## 内核镜像校验
 

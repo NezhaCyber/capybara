@@ -6,8 +6,9 @@
 - Xcode Command Line Tools (`clang`, `as`, `ld`, `codesign`)
 - Optional: `ld.lld` (only for linking `guest/init.s` into an ELF binary via `make guest`)
 - Optional: Python 3 (for `make site`, `make site-check`, `make mcp-test`, `tools/mkinitramfs.py`) and Pillow (for `make shots`)
+- Optional: V compiler 0.5.x and clang for the desktop client (`make gui-build`, `make gui-app`, `make gui-test`, `make gui`)
 
-The build uses `make` directly with no external package managers: 23 host assembly files (`src/*/*.s` excluding `src/mcp/`), 3 MCP server assembly files (`src/mcp/*.s`), and 1 guest init file (`guest/init.s`).
+The build uses `make` directly with no external package managers: 23 host assembly files (`src/*/*.s` excluding `src/mcp/`), 3 MCP server assembly files (`src/mcp/*.s`), and 1 guest init file (`guest/init.s`). On Linux, Termux (Android), and Windows the portable C11 host builds with `make PLAT=linux|termux|windows`; the rest of this page covers the macOS arm64 assembly build.
 
 ## Make Targets
 
@@ -27,6 +28,9 @@ make site-check # verify committed HTML matches markdown sources and has no brok
 make shots      # regenerate docs/captures/*.txt and docs/images/*.png
 make dist       # package build/dist/capybara-<version>-arm64.tar.gz and SHA256SUMS
 make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bin
+make gui-build  # build the V desktop client to build/capybara-gui
+make gui-app    # assemble build/Capybara.app from the client binary and icon
+make gui-test   # run the client's ABI, label and mock-delete tests
 ```
 
 ## Linked Frameworks and Symbols
@@ -57,7 +61,7 @@ Without signing, VM configuration passes `validateWithError:` but VM startup fai
 The process doesn't have the "com.apple.security.virtualization" entitlement.
 ```
 
-Re-run `make sign` after every rebuild, as linking removes the previous signature. The unsigned binary is 118 KiB; the ad-hoc code signature adds ~19 KiB (137 KiB total).
+Re-run `make sign` after every rebuild, as linking removes the previous signature. The unsigned binary is 142 KiB; the ad-hoc code signature adds ~18 KiB (160 KiB total).
 
 ## Kernel Image
 

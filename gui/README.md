@@ -83,9 +83,10 @@ English and Chinese, with the same precedence the CLI uses: `LC_ALL`, then
 non-Chinese locale wins, so a Chinese Mac running with `LANG=C` stays English.
 The sidebar `ZH` / `EN` control switches live; `--lang en|zh` pins it.
 
-Three themes. `auto` follows the system appearance (`AppleInterfaceStyle`,
-polled every few seconds so a switch in System Settings shows up without a
-restart), `light` and `dark` pin one. The sidebar `Theme` control cycles
+Three themes. `auto` follows the system appearance (`AppleInterfaceStyle` read
+in-process from `NSUserDefaults` and polled every few seconds, so a switch in
+System Settings shows up without a restart and no helper process is spawned),
+`light` and `dark` pin one. The sidebar `Theme` control cycles
 auto → light → dark; `--theme auto|light|dark` starts on one. The macOS window
 appearance is synced to the chosen theme, so the titlebar is dark in dark mode.
 

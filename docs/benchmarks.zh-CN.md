@@ -4,17 +4,17 @@
 
 ## 实测记录
 
-测试环境：Apple M2，macOS 26.7.2（arm64）：
+测试环境：Apple M2，macOS 26.7.2（arm64），2026-12-08 使用 `make qa` 实测：
 
 | 指标 | 实测结果 |
 | --- | --- |
-| 已签名二进制（`build/capybara`） | 137 KiB |
-| 未签名二进制 | 118 KiB（ad-hoc 签名约占 19 KiB） |
-| 静态内存预留（`.bss`） | 1,078 KiB |
+| 已签名二进制（`build/capybara`） | 160 KiB |
+| 未签名二进制 | 142 KiB（ad-hoc 签名约占 18 KiB） |
+| 静态内存预留（`.bss`） | 1,082 KiB |
 | 守护进程空闲 RSS（`--no-vm`） | 约 8 MiB |
-| `capybara start` 至控制套接字就绪 | 115 ms |
-| `capybara status` 往返耗时（含进程启动） | 10.5 ms |
-| 代理环形路径吞吐（`capybara bench`） | 约 585–868 MiB/s |
+| `capybara start` 至控制套接字就绪 | 58 ms |
+| `capybara status` 往返耗时（含进程启动） | 9.3 ms |
+| 代理环形路径吞吐（`capybara bench`） | 约 846 MiB/s |
 
 ## 吞吐测试说明
 
@@ -35,9 +35,9 @@ write() -> A 环 -> write()
 
 ## 内存组成说明
 
-- **`.bss`（1,078 KiB）**：包含静态环形缓冲池（`2 * 16 * 32 KiB = 1 MiB`）、1 KiB 连接表、`kevent` 批次缓冲及控制/临时缓冲区。加载时预留虚拟地址空间，按需缺页分配物理页。
+- **`.bss`（1,082 KiB）**：包含静态环形缓冲池（`2 * 16 * 32 KiB = 1 MiB`）、1 KiB 连接表、`kevent` 批次缓冲及控制/临时缓冲区。加载时预留虚拟地址空间，按需缺页分配物理页。
 - **空闲 RSS（`--no-vm` 下约 8 MiB）**：主要来自进程加载时映射的系统框架（`Foundation`、`Virtualization.framework`、`libobjc`）。实际运行虚拟机时，总内存还会加上通过 `--memory` 分配给访客机的内存。
-- **磁盘体积（137 KiB）**：118 KiB Mach-O 代码与数据，加上约 19 KiB 的 ad-hoc 签名代码目录与分页哈希。
+- **磁盘体积（160 KiB）**：142 KiB Mach-O 代码与数据，加上约 18 KiB 的 ad-hoc 签名代码目录与分页哈希。
 
 ## 未纳入压测的访客机指标
 

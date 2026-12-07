@@ -74,8 +74,9 @@ CJK 字体（fontstash 没有字体回退链），等宽数字使用 SF Mono。
 `LANG=C` 时仍保持英文。侧边栏的 `ZH` / `EN` 控件可实时切换；`--lang en|zh`
 可固定语言。
 
-三种主题：`auto` 跟随系统外观（读取 `AppleInterfaceStyle`，每隔几秒检查一次，
-因此在系统设置中切换无需重启），`light` 与 `dark` 固定主题。侧边栏的
+三种主题：`auto` 跟随系统外观（通过 `NSUserDefaults` 在进程内读取
+`AppleInterfaceStyle`，每隔几秒检查一次，因此在系统设置中切换无需重启，
+也不会启动额外进程），`light` 与 `dark` 固定主题。侧边栏的
 `主题` 控件在 auto → light → dark 之间循环；`--theme auto|light|dark` 可指定
 初始值。macOS 窗口外观会同步到所选主题，因此深色模式下标题栏也是深色的。
 

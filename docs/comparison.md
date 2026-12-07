@@ -33,7 +33,7 @@
 | Metric | Colima | capybara |
 | --- | --- | --- |
 | Host stack | Go binary + Lima + QEMU/VZ | Single AArch64 assembly binary calling `Virtualization.framework` directly |
-| Host binary size | Tens of MiB (Colima + Lima) | 137 KiB signed (118 KiB unsigned) |
+| Host binary size | Tens of MiB (Colima + Lima) | 160 KiB signed (142 KiB unsigned) |
 | Idle host memory (`--no-vm`) | Go runtime + supervisor heap | ~8 MiB RSS (mostly mapped Apple frameworks) |
 | Data-path heap allocation | Go runtime | None after startup (static `.bss` rings) |
 | `start` command return time | Seconds | ~100 ms (guest boots asynchronously) |

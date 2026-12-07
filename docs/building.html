@@ -103,8 +103,8 @@
 
 <h1 id="building-releasing">Building &amp; Releasing</h1>
 <h2 id="build-requirements">Build Requirements</h2>
-<ul><li>Apple Silicon Mac running macOS 13 or newer</li><li>Xcode Command Line Tools (<code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code>)</li><li>Optional: <code>ld.lld</code> (only for linking <code>guest/init.s</code> into an ELF binary via <code>make guest</code>)</li><li>Optional: Python 3 (for <code>make site</code>, <code>make site-check</code>, <code>make mcp-test</code>, <code>tools/mkinitramfs.py</code>) and Pillow (for <code>make shots</code>)</li></ul>
-<p>The build uses <code>make</code> directly with no external package managers: 23 host assembly files (<code>src/*/*.s</code> excluding <code>src/mcp/</code>), 3 MCP server assembly files (<code>src/mcp/*.s</code>), and 1 guest init file (<code>guest/init.s</code>).</p>
+<ul><li>Apple Silicon Mac running macOS 13 or newer</li><li>Xcode Command Line Tools (<code>clang</code>, <code>as</code>, <code>ld</code>, <code>codesign</code>)</li><li>Optional: <code>ld.lld</code> (only for linking <code>guest/init.s</code> into an ELF binary via <code>make guest</code>)</li><li>Optional: Python 3 (for <code>make site</code>, <code>make site-check</code>, <code>make mcp-test</code>, <code>tools/mkinitramfs.py</code>) and Pillow (for <code>make shots</code>)</li><li>Optional: V compiler 0.5.x and clang for the desktop client (<code>make gui-build</code>, <code>make gui-app</code>, <code>make gui-test</code>, <code>make gui</code>)</li></ul>
+<p>The build uses <code>make</code> directly with no external package managers: 23 host assembly files (<code>src/*/*.s</code> excluding <code>src/mcp/</code>), 3 MCP server assembly files (<code>src/mcp/*.s</code>), and 1 guest init file (<code>guest/init.s</code>). On Linux, Termux (Android), and Windows the portable C11 host builds with <code>make PLAT=linux|termux|windows</code>; the rest of this page covers the macOS arm64 assembly build.</p>
 <h2 id="make-targets">Make Targets</h2>
 <pre><code class="language-text">make            # print the target list
 make all        # build build/capybara and build/capybara-mcp
@@ -120,7 +120,10 @@ make site       # generate docs/*.html, docs/zh/*.html, and docs/assets/style.cs
 make site-check # verify committed HTML matches markdown sources and has no broken links
 make shots      # regenerate docs/captures/*.txt and docs/images/*.png
 make dist       # package build/dist/capybara-&lt;version&gt;-arm64.tar.gz and SHA256SUMS
-make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bin</code></pre>
+make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bin
+make gui-build  # build the V desktop client to build/capybara-gui
+make gui-app    # assemble build/Capybara.app from the client binary and icon
+make gui-test   # run the client's ABI, label and mock-delete tests</code></pre>
 <h2 id="linked-frameworks-and-symbols">Linked Frameworks and Symbols</h2>
 <div class="table-wrap"><table><thead><tr><th>Symbol(s)</th><th>Library / Framework</th><th>Purpose</th></tr></thead><tbody><tr><td><code>_objc_msgSend</code>, <code>_sel_registerName</code></td><td><code>libobjc</code></td><td>Calling <code>Virtualization.framework</code> and Foundation methods</td></tr><tr><td><code>_NSSetUncaughtExceptionHandler</code></td><td><code>Foundation</code></td><td>Logging uncaught Objective-C exceptions</td></tr><tr><td><code>_dispatch_queue_create</code></td><td><code>libSystem</code> (<code>libdispatch</code>)</td><td>Serial VM dispatch queue</td></tr><tr><td><code>__NSConcreteGlobalBlock</code></td><td><code>libsystem_blocks</code></td><td><code>isa</code> pointer for static global Objective-C blocks</td></tr><tr><td><code>VZ*</code> classes</td><td><code>Virtualization.framework</code></td><td>VM configuration and lifecycle</td></tr></tbody></table></div>
 <p><code>__NSConcreteGlobalBlock</code> is imported data from another dylib and must be loaded via <code>@GOTPAGE</code> / <code>@GOTPAGEOFF</code> rather than <code>adrp</code>/<code>add</code> (see <a href="abi-notes.html#imported-data-needs-the-got">ARM64 ABI Notes</a>).</p>
@@ -130,7 +133,7 @@ make install    # install capybara and capybara-mcp into $(DESTDIR)/usr/local/bi
 <pre><code class="language-sh">codesign --force --sign - --entitlements capybara.entitlements build/capybara</code></pre>
 <p>Without signing, VM configuration passes <code>validateWithError:</code> but VM startup fails with:</p>
 <pre><code class="language-text">The process doesn't have the "com.apple.security.virtualization" entitlement.</code></pre>
-<p>Re-run <code>make sign</code> after every rebuild, as linking removes the previous signature. The unsigned binary is 118 KiB; the ad-hoc code signature adds ~19 KiB (137 KiB total).</p>
+<p>Re-run <code>make sign</code> after every rebuild, as linking removes the previous signature. The unsigned binary is 142 KiB; the ad-hoc code signature adds ~18 KiB (160 KiB total).</p>
 <h2 id="kernel-image">Kernel Image</h2>
 <p><code>capybara start</code> looks for an arm64 Linux kernel at <code>~/.capybara/vmlinuz</code> (or the <code>--kernel</code> path). On first run without <code>--kernel</code>, it downloads the release kernel and initramfs automatically.</p>
 <p>Before forking the daemon, <code>capybara start</code> inspects the first 64 bytes of the kernel file:</p>

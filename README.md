@@ -13,7 +13,7 @@ A lightweight local container runtime host for macOS, Linux, Termux (Android), a
 
 capybara runs a lightweight Linux VM (or bridges to a local/WSL2 engine) and exposes `dockerd` over a local Unix socket (`~/.capybara/docker.sock`). On Apple Silicon macOS, the host controller, `kqueue` socket proxy, CLI, and guest PID 1 init are written in AArch64 assembly, linking only against `libSystem`, `libobjc`, `Foundation`, and `Virtualization.framework`. On Linux, Termux (Android), and Windows, a zero-dependency portable C11 host mirrors the exact same static ring-buffer proxy (`epoll` on Linux/Termux, `WSAPoll` + native `AF_UNIX` on Windows) with QEMU/KVM, QEMU/TCG, QEMU/WHPX, WSL2, and native Docker socket backends.
 
-Inside the VM, standard `dockerd` and `containerd` handle image pulls, builds, and container execution. capybara replaces only the host-side VM manager and socket proxy with a ~80–137 KiB binary that uses static ring buffers and performs no heap allocations on the data path.
+Inside the VM, standard `dockerd` and `containerd` handle image pulls, builds, and container execution. capybara replaces only the host-side VM manager and socket proxy with a ~80–160 KiB binary that uses static ring buffers and performs no heap allocations on the data path.
 
 ```text
 macOS host (arm64)                              Linux guest (arm64)
@@ -110,7 +110,7 @@ See [Usage & CLI](docs/usage.md), [Docker & Compose](docs/compose.md), and [Trou
 
 ## Key Features
 
-- **Minimal host footprint**: ~80–137 KiB binary; idle daemon RSS is ~1–8 MiB (`--no-vm`); static 1 MiB `.bss` ring buffers with zero per-request allocations.
+- **Minimal host footprint**: ~80–160 KiB binary; idle daemon RSS is ~1–8 MiB (`--no-vm`); static 1 MiB `.bss` ring buffers with zero per-request allocations.
 - **Native per-platform backends**: Direct `Virtualization.framework` + `kqueue` on macOS, `epoll` + QEMU/KVM (or `--backend native`) on Linux, `epoll` + QEMU on Termux, and `WSAPoll` + `AF_UNIX` + QEMU/WHPX or `--backend wsl` on Windows.
 - **MCP server**: Includes `capybara-mcp` (`capybara mcp`) for driving capybara from MCP clients over stdio JSON-RPC on all supported platforms. See [MCP Server](docs/mcp.md).
 - **Desktop client**: A native V/`gg` window with container and image management, a details drawer, deletion, themes, and English/Chinese UI. See [Desktop Client](docs/gui.md).
@@ -129,6 +129,7 @@ make sign       # macOS only: ad-hoc sign with com.apple.security.virtualization
 make test       # 36 unit checks + 48 integration checks
 make mcp-test   # JSON-RPC session tests for capybara-mcp
 make gui        # open the V desktop client (needs vlang)
+make gui-test   # ABI, label and mock-delete tests for the client
 ```
 
 See [Building & Releasing](docs/building.md) and [Testing](docs/testing.md) for guest builds, CI details, and benchmarks.

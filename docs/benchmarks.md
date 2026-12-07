@@ -4,17 +4,17 @@ All measurements on this page are produced by `make qa` (`tools/qa.sh`).
 
 ## Sample Run
 
-Measured on an Apple M2 running macOS 26.7.2 (arm64):
+Measured on an Apple M2 running macOS 26.7.2 (arm64) with `make qa` on 2026-12-08:
 
 | Metric | Result |
 | --- | --- |
-| Signed binary (`build/capybara`) | 137 KiB |
-| Unsigned binary | 118 KiB (~19 KiB added by ad-hoc signature) |
-| Static memory (`.bss`) | 1,078 KiB |
+| Signed binary (`build/capybara`) | 160 KiB |
+| Unsigned binary | 142 KiB (~18 KiB added by ad-hoc signature) |
+| Static memory (`.bss`) | 1,082 KiB |
 | Idle daemon RSS (`--no-vm`) | ~8 MiB |
-| `capybara start` to control socket ready | 115 ms |
-| `capybara status` round-trip (including process spawn) | 10.5 ms |
-| Proxy ring throughput (`capybara bench`) | ~585–868 MiB/s |
+| `capybara start` to control socket ready | 58 ms |
+| `capybara status` round-trip (including process spawn) | 9.3 ms |
+| Proxy ring throughput (`capybara bench`) | ~846 MiB/s |
 
 ## Throughput Methodology
 
@@ -35,9 +35,9 @@ This benchmark measures only the host proxy ring path. It does not measure:
 
 ## Memory Breakdown
 
-- **`.bss` (1,078 KiB)**: Static ring buffer pool (`2 * 16 * 32 KiB = 1 MiB`), 1 KiB connection table, `kevent` batch buffer, and control/scratch buffers. Reserved at load time and faulted in on demand.
+- **`.bss` (1,082 KiB)**: Static ring buffer pool (`2 * 16 * 32 KiB = 1 MiB`), 1 KiB connection table, `kevent` batch buffer, and control/scratch buffers. Reserved at load time and faulted in on demand.
 - **Idle RSS (~8 MiB with `--no-vm`)**: Mostly reflects macOS system frameworks (`Foundation`, `Virtualization.framework`, `libobjc`) mapped at process startup. When a VM is active, total memory also includes the guest RAM configured via `--memory`.
-- **Disk size (137 KiB)**: 118 KiB of Mach-O code and data plus ~19 KiB of ad-hoc code directory and page hashes.
+- **Disk size (160 KiB)**: 142 KiB of Mach-O code and data plus ~18 KiB of ad-hoc code directory and page hashes.
 
 ## Unmeasured Guest Workloads
 

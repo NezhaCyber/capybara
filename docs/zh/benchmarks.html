@@ -104,8 +104,8 @@
 <h1 id="性能数据">性能数据</h1>
 <p>本页所有数据均由 <code>make qa</code>（<code>tools/qa.sh</code>）实测生成。</p>
 <h2 id="实测记录">实测记录</h2>
-<p>测试环境：Apple M2，macOS 26.7.2（arm64）：</p>
-<div class="table-wrap"><table><thead><tr><th>指标</th><th>实测结果</th></tr></thead><tbody><tr><td>已签名二进制（<code>build/capybara</code>）</td><td>137 KiB</td></tr><tr><td>未签名二进制</td><td>118 KiB（ad-hoc 签名约占 19 KiB）</td></tr><tr><td>静态内存预留（<code>.bss</code>）</td><td>1,078 KiB</td></tr><tr><td>守护进程空闲 RSS（<code>--no-vm</code>）</td><td>约 8 MiB</td></tr><tr><td><code>capybara start</code> 至控制套接字就绪</td><td>115 ms</td></tr><tr><td><code>capybara status</code> 往返耗时（含进程启动）</td><td>10.5 ms</td></tr><tr><td>代理环形路径吞吐（<code>capybara bench</code>）</td><td>约 585–868 MiB/s</td></tr></tbody></table></div>
+<p>测试环境：Apple M2，macOS 26.7.2（arm64），2026-12-08 使用 <code>make qa</code> 实测：</p>
+<div class="table-wrap"><table><thead><tr><th>指标</th><th>实测结果</th></tr></thead><tbody><tr><td>已签名二进制（<code>build/capybara</code>）</td><td>160 KiB</td></tr><tr><td>未签名二进制</td><td>142 KiB（ad-hoc 签名约占 18 KiB）</td></tr><tr><td>静态内存预留（<code>.bss</code>）</td><td>1,082 KiB</td></tr><tr><td>守护进程空闲 RSS（<code>--no-vm</code>）</td><td>约 8 MiB</td></tr><tr><td><code>capybara start</code> 至控制套接字就绪</td><td>58 ms</td></tr><tr><td><code>capybara status</code> 往返耗时（含进程启动）</td><td>9.3 ms</td></tr><tr><td>代理环形路径吞吐（<code>capybara bench</code>）</td><td>约 846 MiB/s</td></tr></tbody></table></div>
 <h2 id="吞吐测试说明">吞吐测试说明</h2>
 <p><code>capybara bench</code> 向本地 socketpair 写入 16 MiB 数据，经由真实代理的 <code>capy_fill</code> 与 <code>capy_flush</code> 穿过 32 KiB 环形缓冲区，并在另一端读回：</p>
 <pre><code class="language-text">write() -&gt; A 环 -&gt; write()</code></pre>
@@ -113,7 +113,7 @@
 <p>该指标仅反映宿主机代理环形缓冲路径本身，不包含：</p>
 <ul><li><code>dockerd</code> 解压镜像层的速度</li><li>VirtioFS 文件传输速度</li><li>访客机内核或 <code>dockerd</code> 启动时间</li><li>Docker HTTP 协议处理开销</li></ul>
 <h2 id="内存组成说明">内存组成说明</h2>
-<ul><li><strong><code>.bss</code>（1,078 KiB）</strong>：包含静态环形缓冲池（<code>2 * 16 * 32 KiB = 1 MiB</code>）、1 KiB 连接表、<code>kevent</code> 批次缓冲及控制/临时缓冲区。加载时预留虚拟地址空间，按需缺页分配物理页。</li><li><strong>空闲 RSS（<code>--no-vm</code> 下约 8 MiB）</strong>：主要来自进程加载时映射的系统框架（<code>Foundation</code>、<code>Virtualization.framework</code>、<code>libobjc</code>）。实际运行虚拟机时，总内存还会加上通过 <code>--memory</code> 分配给访客机的内存。</li><li><strong>磁盘体积（137 KiB）</strong>：118 KiB Mach-O 代码与数据，加上约 19 KiB 的 ad-hoc 签名代码目录与分页哈希。</li></ul>
+<ul><li><strong><code>.bss</code>（1,082 KiB）</strong>：包含静态环形缓冲池（<code>2 * 16 * 32 KiB = 1 MiB</code>）、1 KiB 连接表、<code>kevent</code> 批次缓冲及控制/临时缓冲区。加载时预留虚拟地址空间，按需缺页分配物理页。</li><li><strong>空闲 RSS（<code>--no-vm</code> 下约 8 MiB）</strong>：主要来自进程加载时映射的系统框架（<code>Foundation</code>、<code>Virtualization.framework</code>、<code>libobjc</code>）。实际运行虚拟机时，总内存还会加上通过 <code>--memory</code> 分配给访客机的内存。</li><li><strong>磁盘体积（160 KiB）</strong>：142 KiB Mach-O 代码与数据，加上约 18 KiB 的 ad-hoc 签名代码目录与分页哈希。</li></ul>
 <h2 id="未纳入压测的访客机指标">未纳入压测的访客机指标</h2>
 <p>访客机启动至 <code>engine-ready</code>（已初始化磁盘上通常约 15–20 秒，首次格式化 <code>disk.img</code> 时更长）、镜像拉取、容器启动与 Compose 构建强烈依赖网络、磁盘与镜像本身，因此未包含在 <code>make qa</code> 中。</p>
 <h2 id="本地复现">本地复现</h2>

@@ -33,7 +33,7 @@
 | 对比项 | Colima | capybara |
 | --- | --- | --- |
 | 宿主机技术栈 | Go 二进制 + Lima + QEMU/VZ | 单个 AArch64 汇编二进制，直接调用 `Virtualization.framework` |
-| 宿主机二进制体积 | 数十 MiB（Colima + Lima） | 137 KiB（已签名）/ 118 KiB（未签名） |
+| 宿主机二进制体积 | 数十 MiB（Colima + Lima） | 160 KiB（已签名）/ 142 KiB（未签名） |
 | 宿主机空闲内存（`--no-vm`） | Go 运行时与管理进程堆内存 | 约 8 MiB RSS（主要为映射的 Apple 系统框架） |
 | 数据路径堆分配 | Go 运行时分配 | 启动后零分配（`.bss` 静态环形缓冲区） |
 | `start` 命令返回耗时 | 数秒 | 约 100 ms（访客机在后台异步启动） |
