@@ -1,0 +1,86 @@
+import os
+
+const app_version = '0.1.0'
+const default_socket = '/tmp/capybara.sock'
+const min_poll_ms = 50
+
+struct Config {
+pub mut:
+	socket_path string = default_socket
+	poll_ms     int    = 1000
+	mock        bool
+	once        bool
+}
+
+fn config_from_env() Config {
+	mut cfg := Config{}
+	if v := os.getenv_opt('CAPYBARA_SOCKET') {
+		cfg.socket_path = v
+	}
+	if v := os.getenv_opt('CAPYBARA_POLL_MS') {
+		ms := v.int()
+		if ms >= min_poll_ms {
+			cfg.poll_ms = ms
+		}
+	}
+	if os.getenv('CAPYBARA_MOCK') == '1' {
+		cfg.mock = true
+	}
+	return cfg
+}
+
+fn parse_args() !Config {
+	mut cfg := config_from_env()
+	mut i := 1
+	for i < os.args.len {
+		arg := os.args[i]
+		match arg {
+			'--mock' { cfg.mock = true }
+			'--once' { cfg.once = true }
+			'--socket' {
+				i++
+				if i >= os.args.len {
+					return error('--socket needs a path')
+				}
+				cfg.socket_path = os.args[i]
+			}
+			'--poll' {
+				i++
+				if i >= os.args.len {
+					return error('--poll needs a value in milliseconds')
+				}
+				ms := os.args[i].int()
+				if ms == 0 {
+					return error('--poll wants a number')
+				}
+				if ms < min_poll_ms {
+					return error('--poll must be at least ${min_poll_ms}')
+				}
+				cfg.poll_ms = ms
+			}
+			'--help', '-h' {
+				print_help()
+				exit(0)
+			}
+			else {
+				return error('unknown option ${arg}, try --help')
+			}
+		}
+		i++
+	}
+	return cfg
+}
+
+fn print_help() {
+	println('capybara-gui ${app_version} -- client for the capybara container runtime')
+	println('')
+	println('usage: capybara-gui [options]')
+	println('')
+	println('  --mock           use generated data instead of a socket')
+	println('  --once           print one report and exit')
+	println('  --socket PATH    control socket (default ${default_socket})')
+	println('  --poll MS        refresh interval, ${min_poll_ms} or more (default 1000)')
+	println('  --help           this text')
+	println('')
+	println('env: CAPYBARA_SOCKET, CAPYBARA_POLL_MS, CAPYBARA_MOCK=1')
+}
