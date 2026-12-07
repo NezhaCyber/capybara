@@ -82,10 +82,10 @@ fn (mut b RealBackend) cached(id string) ?docker.Sample {
 
 fn (mut b RealBackend) info_for(c docker.Container) ContainerInfo {
 	mut info := ContainerInfo{}
-	put_fixed(mut info.id[..], c.id)
+	put_fixed(&info.id[0], info.id.len, c.id)
 	name := if c.names.len > 0 { c.names[0].trim_left('/') } else { c.id }
-	put_fixed(mut info.name[..], name)
-	put_fixed(mut info.image[..], c.image)
+	put_fixed(&info.name[0], info.name.len, name)
+	put_fixed(&info.image[0], info.image.len, c.image)
 	info.state = docker_state(c.state)
 	if c.state == 'running' && c.created > 0 {
 		secs := time.now().unix() - c.created
@@ -141,10 +141,13 @@ pub fn (mut b RealBackend) command(op OpCode, name string) ! {
 	docker.containers_state(b.docker, name, action)!
 }
 
-fn put_fixed(mut buf []u8, s string) {
-	n := if s.len < buf.len { s.len } else { buf.len }
-	for i in 0 .. buf.len {
-		buf[i] = if i < n { s[i] } else { u8(0) }
+// put_fixed copies into a fixed wire field, zeroing the tail. Like put_z in
+// mock.v it takes a pointer: a `mut` slice of a fixed array is a copy in
+// V 0.5.2, so writes through the slice would be lost.
+fn put_fixed(dst &u8, size int, s string) {
+	n := if s.len < size { s.len } else { size }
+	for i in 0 .. size {
+		unsafe { dst[i] = if i < n { s[i] } else { u8(0) } }
 	}
 }
 

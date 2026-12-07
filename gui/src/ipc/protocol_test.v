@@ -36,3 +36,18 @@ fn test_container_labels() {
 	c.mem_kib = 2048
 	assert c.mem_mib() == 2.0
 }
+
+fn test_put_fixed_writes_the_field_and_zeroes_the_tail() {
+	mut field := [16]u8{}
+	put_fixed(&field[0], field.len, 'api-srv')
+	assert cstr(field[..]) == 'api-srv'
+	put_fixed(&field[0], field.len, 'x')
+	assert cstr(field[..]) == 'x'
+	assert field[2] == 0
+}
+
+fn test_put_fixed_stops_at_the_field_size() {
+	mut field := [8]u8{}
+	put_fixed(&field[0], field.len, 'longer-than-eight')
+	assert cstr(field[..]) == 'longer-t'
+}

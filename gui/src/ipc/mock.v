@@ -52,8 +52,8 @@ fn (mut m MockClient) add(name string, image string, state u8, host_port u16, gu
 	for i in 0 .. 16 {
 		c.id[i] = u8(0x40 + (m.count * 7 + i) % 26)
 	}
-	put_z(mut c.name[..], name)
-	put_z(mut c.image[..], image)
+	put_z(&c.name[0], c.name.len, name)
+	put_z(&c.image[0], c.image.len, image)
 	c.state = state
 	c.cpu_permil = u16(20 + m.count * 37)
 	c.mem_kib = u64(8_192 + m.count * 4_096)
@@ -66,11 +66,14 @@ fn (mut m MockClient) add(name string, image string, state u8, host_port u16, gu
 	m.count++
 }
 
-// put_z copies into a fixed wire field and keeps the tail zeroed.
-fn put_z(mut dst []u8, s string) {
-	n := if s.len < dst.len { s.len } else { dst.len - 1 }
-	for i in 0 .. dst.len {
-		dst[i] = if i < n { s[i] } else { u8(0) }
+// put_z copies into a fixed wire field and keeps the tail zeroed. The field is
+// passed as a pointer rather than `mut c.name[..]`: slicing a fixed array is a
+// copy in V 0.5.2, so the bytes written through the slice would not land in the
+// struct.
+fn put_z(dst &u8, size int, s string) {
+	n := if s.len < size { s.len } else { size - 1 }
+	for i in 0 .. size {
+		unsafe { dst[i] = if i < n { s[i] } else { u8(0) } }
 	}
 }
 
