@@ -6,14 +6,26 @@ off a Unix socket and draws them.
 
 ## Build
 
-Needs the V compiler (0.5.x) and clang.
+Needs the V compiler (0.5.x) and clang. `make` on its own prints the targets:
+
+```
+$ make
+capybara-gui · make
+──────────────────────────────────────────────────
+
+usage  make <target>
+
+  build        build/capybara-gui, production, arm64
+  mock         build/capybara-gui-mock with -d mock
+  ...
+```
 
 ```
 make build      # build/capybara-gui
 make mock       # build/capybara-gui-mock, -d mock
 make run        # one mock report, no socket needed
-make vet        # v vet src
 make test       # ABI and label tests
+make vet        # v vet src
 ```
 
 Sources live in `src/`, so the compiler is pointed at that directory: `v -o
