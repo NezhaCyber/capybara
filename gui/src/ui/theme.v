@@ -1,26 +1,89 @@
 module ui
 
 import gg
+import os
 
-// One palette, one scale. Everything the window draws comes from here so the
-// views stay layout-only.
-pub const c_bg = gg.rgb(15, 17, 21)
-pub const c_panel = gg.rgb(21, 24, 30)
-pub const c_raised = gg.rgb(28, 32, 40)
-pub const c_line = gg.rgb(37, 42, 51)
-pub const c_text = gg.rgb(230, 233, 239)
-pub const c_dim = gg.rgb(139, 147, 163)
-pub const c_faint = gg.rgb(92, 100, 115)
-pub const c_accent = gg.rgb(76, 141, 255)
-pub const c_green = gg.rgb(61, 196, 122)
-pub const c_amber = gg.rgb(242, 184, 75)
-pub const c_red = gg.rgb(240, 90, 90)
+pub enum ThemeMode {
+	auto
+	light
+	dark
+}
+
+pub struct Palette {
+pub:
+	bg     gg.Color
+	panel  gg.Color
+	raised gg.Color
+	line   gg.Color
+	text   gg.Color
+	dim    gg.Color
+	faint  gg.Color
+	accent gg.Color
+	green  gg.Color
+	amber  gg.Color
+	red    gg.Color
+	sel    gg.Color
+}
 
 pub const pad = 16
 pub const radius = 8
 pub const fs_body = 14
 pub const fs_small = 12
 pub const fs_title = 19
+
+fn dark_palette() Palette {
+	return Palette{
+		bg:     gg.rgb(15, 17, 21)
+		panel:  gg.rgb(21, 24, 30)
+		raised: gg.rgb(28, 32, 40)
+		line:   gg.rgb(37, 42, 51)
+		text:   gg.rgb(230, 233, 239)
+		dim:    gg.rgb(139, 147, 163)
+		faint:  gg.rgb(92, 100, 115)
+		accent: gg.rgb(76, 141, 255)
+		green:  gg.rgb(61, 196, 122)
+		amber:  gg.rgb(242, 184, 75)
+		red:    gg.rgb(240, 90, 90)
+		sel:    gg.rgb(36, 44, 60)
+	}
+}
+
+fn light_palette() Palette {
+	return Palette{
+		bg:     gg.rgb(246, 247, 250)
+		panel:  gg.rgb(255, 255, 255)
+		raised: gg.rgb(236, 239, 244)
+		line:   gg.rgb(214, 220, 230)
+		text:   gg.rgb(26, 29, 36)
+		dim:    gg.rgb(92, 102, 117)
+		faint:  gg.rgb(132, 142, 158)
+		accent: gg.rgb(47, 111, 237)
+		green:  gg.rgb(28, 150, 92)
+		amber:  gg.rgb(176, 120, 0)
+		red:    gg.rgb(200, 60, 60)
+		sel:    gg.rgb(226, 236, 255)
+	}
+}
+
+fn palette_for(mode ThemeMode, system_dark bool) Palette {
+	dark := match mode {
+		.dark { true }
+		.light { false }
+		.auto { system_dark }
+	}
+	return if dark { dark_palette() } else { light_palette() }
+}
+
+// The system appearance is a LaunchServices default, and reading it is one
+// short-lived process every few seconds -- cheaper to live with than an
+// Objective-C bridge for a single boolean.
+fn system_prefers_dark() bool {
+	$if macos {
+		r := os.exec(['defaults', 'read', '-g', 'AppleInterfaceStyle'])
+		return r.exit_code == 0 && r.output.trim_space() == 'Dark'
+	}
+	return false
+}
 
 fn (app &App) label(x int, y int, s string, size int, color gg.Color) {
 	app.ctx.draw_text(x, y, s, gg.TextCfg{
@@ -61,8 +124,6 @@ fn (app &App) dot(x int, y int, c gg.Color) {
 	app.ctx.draw_circle_filled(f32(x), f32(y), 4, c)
 }
 
-// clip shortens a label to what fits a column, so long container names do not
-// bleed into the next column.
 fn (app &App) clip(s string, pixels int) string {
 	if app.ctx.text_width(s) <= pixels {
 		return s

@@ -41,6 +41,23 @@ inspector under it with Logs / Inspect / Stats / Terminal tabs, and the engine
 line at the bottom. Click a row to select it, `start`/`stop`/`kill` act on the
 selection, arrow keys move it, the wheel scrolls, Escape quits.
 
+## Languages and themes
+
+English and Chinese, with the same precedence the CLI uses: `LC_ALL`, then
+`LC_MESSAGES`, then `LANG`, then the device language, then English. An explicit
+non-Chinese locale wins, so a Chinese Mac running with `LANG=C` stays English.
+The sidebar pill switches live; `--lang en|zh` pins it.
+
+Three themes. `auto` follows the system appearance (`AppleInterfaceStyle`,
+polled every few seconds so a switch in System Settings shows up without a
+restart), `light` and `dark` pin one. The sidebar pill cycles auto → light →
+dark, `--theme auto|light|dark` starts on one.
+
+```
+gui/build/capybara-gui --mock --lang zh --theme light
+gui/build/capybara-gui --mock --theme dark
+```
+
 The Logs and Terminal tabs are honest placeholders: `stream_logs` has no reply
 in the binary protocol yet, and attach needs a TTY channel the stats socket
 does not carry.

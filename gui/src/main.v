@@ -14,7 +14,8 @@ fn main() {
 		return
 	}
 	mut backend, mock_used := gui_backend(cfg)
-	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, mock_used, !cfg.mock && mock_used)
+	ui.run(mut backend, cfg.socket_path, cfg.poll_ms, mock_used, !cfg.mock && mock_used,
+		cfg.theme, cfg.lang)
 }
 
 // The window opens even when the daemon is not there: it falls back to the

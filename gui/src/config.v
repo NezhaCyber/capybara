@@ -11,6 +11,8 @@ pub mut:
 	mock        bool
 	headless    bool
 	once        bool
+	theme       string = 'auto'
+	lang        string
 }
 
 fn config_from_env() Config {
@@ -37,6 +39,20 @@ fn parse_args() !Config {
 		arg := os.args[i]
 		match arg {
 			'--mock' { cfg.mock = true }
+			'--theme' {
+				i++
+				if i >= os.args.len {
+					return error('--theme needs auto, light or dark')
+				}
+				cfg.theme = os.args[i]
+			}
+			'--lang' {
+				i++
+				if i >= os.args.len {
+					return error('--lang needs en or zh')
+				}
+				cfg.lang = os.args[i]
+			}
 			'--headless' { cfg.headless = true }
 			'--once' {
 				cfg.headless = true
@@ -82,6 +98,8 @@ fn print_help() {
 	println('usage: capybara-gui [options]')
 	println('')
 	println('  (no options)     open the window')
+	println('  --theme  MODE    auto, light or dark (default auto, follows the system)')
+	println('  --lang   LANG    en or zh (default: the device language)')
 	println('  --mock           use generated data instead of a socket')
 	println('  --headless       print the report instead of opening a window')
 	println('  --once           print one report and exit')

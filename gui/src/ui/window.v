@@ -40,30 +40,48 @@ pub mut:
 	mock      bool
 	toast     string
 	toast_at  time.Time
+	pal       Palette
+	txt       Text
+	mode      ThemeMode
+	lang      Lang
+	dark      bool
+	seen_at   time.Time
 }
 
-pub fn run(mut backend ipc.Backend, socket string, poll_ms int, mock bool, fallback bool) {
+pub fn run(mut backend ipc.Backend, socket string, poll_ms int, mock bool, fallback bool, theme string, lang_flag string) {
+	mode := theme_from_flag(theme) or { ThemeMode.auto }
+	lang := if lang_flag != '' {
+		lang_from_flag(lang_flag) or { detect_lang() }
+	} else {
+		detect_lang()
+	}
 	mut app := &App{
 		backend:   backend
 		poll_ms:   poll_ms
 		socket:    socket
 		mock:      mock
+		mode:      mode
+		lang:      lang
 		last_poll: time.now()
 	}
+	app.dark = system_prefers_dark()
+	app.pal = palette_for(mode, app.dark)
+	app.txt = text_for(lang)
+	app.seen_at = time.now()
 	app.ctx = gg.new_context(
 		width:        win_w
 		height:       win_h
 		window_title: 'capybara'
-		bg_color:     c_bg
+		bg_color:     app.pal.bg
 		frame_fn:     frame_cb
 		event_fn:     event_cb
 		user_data:    voidptr(app)
 		min_width:    900
 		min_height:   560
 	)
-	backend.connect() or { app.note('cannot reach ${socket}: ${err.msg()}') }
+	backend.connect() or { app.note(app.txt.toast_unreachable(socket, err.msg())) }
 	if fallback {
-		app.note('no daemon at ${socket}, showing generated data')
+		app.note(app.txt.toast_fallback(socket))
 	}
 	app.ctx.run()
 }
@@ -93,6 +111,15 @@ fn (app &App) height() int {
 }
 
 fn (mut app App) poll() {
+	if app.mode == .auto && time.now() - app.seen_at > 3 * time.second {
+		app.seen_at = time.now()
+		dark := system_prefers_dark()
+		if dark != app.dark {
+			app.dark = dark
+			app.pal = palette_for(.auto, dark)
+			app.ctx.set_bg_color(app.pal.bg)
+		}
+	}
 	if time.now() - app.last_poll < time.millisecond * app.poll_ms {
 		return
 	}
@@ -120,62 +147,64 @@ fn (mut app App) draw() {
 }
 
 fn (mut app App) draw_header(w int) {
-	app.fill(0, 0, w, header_h, c_panel)
-	app.hline(0, header_h - 1, w, c_line)
-	app.strong(pad + 8, 18, 'capybara', fs_title, c_text)
-	app.label(pad + 8, 42, 'container runtime · arm64', fs_small, c_faint)
+	app.fill(0, 0, w, header_h, app.pal.panel)
+	app.hline(0, header_h - 1, w, app.pal.line)
+	app.strong(pad + 8, 18, 'capybara', fs_title, app.pal.text)
+	app.label(pad + 8, 42, app.txt.tagline, fs_small, app.pal.faint)
 
-	engine := app.store.engine_label()
-	engine_color := if app.store.connected && app.store.page.engine == .up {
-		c_green
-	} else if app.store.connected {
-		c_amber
+	connected := app.store.connected
+	engine := app.txt.engine_word(app.store.page.engine, connected)
+	engine_color := if connected && app.store.page.engine == .up {
+		app.pal.green
+	} else if connected {
+		app.pal.amber
 	} else {
-		c_red
+		app.pal.red
 	}
 	pill_w := 176
 	pill_x := w - pad - 8 - pill_w
-	app.box(pill_x, 16, pill_w, 32, 16, c_raised)
+	app.box(pill_x, 16, pill_w, 32, 16, app.pal.raised)
 	app.dot(pill_x + 16, 32, engine_color)
-	app.label(pill_x + 28, 24, 'engine ${engine}', fs_small, c_text)
-	app.right_label(w - pad - 8, 24, '${app.store.running()} running of ${app.store.count()}',
-		fs_small, c_faint)
+	app.label(pill_x + 28, 24, engine, fs_small, app.pal.text)
+	app.right_label(w - pad - 8, 24, app.txt.headline(app.store.count(), app.store.running()),
+		fs_small, app.pal.faint)
 
 	if app.mock {
-		badge_w := 52
+		badge_w := app.ctx.text_width(app.txt.mock_word) + 22
 		bx := pill_x - 12 - badge_w
-		app.box(bx, 16, badge_w, 32, 16, gg.rgb(36, 42, 54))
-		app.label(bx + 12, 24, 'mock', fs_small, c_amber)
+		app.box(bx, 16, badge_w, 32, 16, app.pal.raised)
+		app.label(bx + 11, 24, app.txt.mock_word, fs_small, app.pal.amber)
 	}
 }
 
 fn (mut app App) draw_footer(w int, h int) {
-	app.fill(0, h - footer_h, w, footer_h, c_panel)
-	app.hline(0, h - footer_h, w, c_line)
+	app.fill(0, h - footer_h, w, footer_h, app.pal.panel)
+	app.hline(0, h - footer_h, w, app.pal.line)
 	engine_color := if app.store.connected && app.store.page.engine == .up {
-		c_green
+		app.pal.green
 	} else if app.store.connected {
-		c_amber
+		app.pal.amber
 	} else {
-		c_red
+		app.pal.red
 	}
 	app.dot(pad + 8, h - footer_h / 2 - 1, engine_color)
 	text := if app.store.connected {
-		'engine ${app.store.engine_label()} · cpu ${app.store.engine_cpu_percent():.1f}% · mem ${app.store.engine_mem_mib():.0f} MiB · up ${app.store.engine_uptime_label()}'
+		app.txt.footer(app.txt.engine_word(app.store.page.engine, true),
+			app.store.engine_cpu_percent(), app.store.engine_mem_mib(), app.store.engine_uptime_label())
 	} else {
-		'engine unreachable · ${app.store.last_error}'
+		app.txt.footer_unreachable(app.store.last_error)
 	}
-	app.label(pad + 18, h - footer_h / 2 - 8, text, fs_small, c_dim)
-	app.right_label(w - pad - 8, h - footer_h / 2 - 8, 'socket ${app.socket} · poll ${app.poll_ms} ms',
-		fs_small, c_faint)
+	app.label(pad + 18, h - footer_h / 2 - 8, text, fs_small, app.pal.dim)
+	app.right_label(w - pad - 8, h - footer_h / 2 - 8, '${app.txt.socket_word} ${app.socket} · ${app.txt.poll_word} ${app.poll_ms} ms',
+		fs_small, app.pal.faint)
 }
 
 fn (mut app App) draw_toast(w int, h int) {
 	tw := app.ctx.text_width(app.toast) + 32
 	x := (w - tw) / 2
 	y := h - footer_h - 56
-	app.box(x, y, tw, 34, 17, c_raised)
-	app.label(x + 16, y + 9, app.toast, fs_small, c_text)
+	app.box(x, y, tw, 34, 17, app.pal.raised)
+	app.label(x + 16, y + 9, app.toast, fs_small, app.pal.text)
 }
 
 fn (mut app App) handle(e &gg.Event) {
@@ -258,4 +287,20 @@ fn (mut app App) on_key(k gg.KeyCode) {
 	if app.store.selected >= app.scroll + app.visible_rows() {
 		app.scroll = app.store.selected - app.visible_rows() + 1
 	}
+}
+
+fn (mut app App) cycle_theme() {
+	app.mode = match app.mode {
+		.auto { ThemeMode.light }
+		.light { ThemeMode.dark }
+		.dark { ThemeMode.auto }
+	}
+	app.dark = system_prefers_dark()
+	app.pal = palette_for(app.mode, app.dark)
+	app.ctx.set_bg_color(app.pal.bg)
+}
+
+fn (mut app App) toggle_lang() {
+	app.lang = if app.lang == .zh { Lang.en } else { Lang.zh }
+	app.txt = text_for(app.lang)
 }
