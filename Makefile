@@ -9,6 +9,38 @@
 # Guest initramfs half:
 #   guest   : clang -target aarch64-unknown-linux-gnu, linked with ld.lld
 
+# ---------------------------------------------------------------------------
+# Output styling
+#   make             quiet build, colourised CC/LD lines when on a terminal
+#   make VERBOSE=1   print the raw commands instead of the short labels
+#   NO_COLOR=1       turn the colours off (https://no-color.org)
+# ---------------------------------------------------------------------------
+
+ESC  := $(shell printf '\033' 2>/dev/null)
+RST  := $(if $(ESC),$(ESC)[0m)
+RED  := $(if $(ESC),$(ESC)[31m)
+GRN  := $(if $(ESC),$(ESC)[32m)
+YEL  := $(if $(ESC),$(ESC)[33m)
+BLU  := $(if $(ESC),$(ESC)[34m)
+MAG  := $(if $(ESC),$(ESC)[35m)
+CYA  := $(if $(ESC),$(ESC)[36m)
+
+VERBOSE ?= 0
+
+# true when the recipe's stdout is a terminal and NO_COLOR is unset
+TTY = [ -t 1 ] && [ -z "$$NO_COLOR" ]
+
+# $(call note,<colour>,<text>) -- informational line, plain when piped
+note = @if $(TTY); then printf '%b%s%b\n' '$(1)' '$(2)' '$(RST)'; else printf '%s\n' '$(2)'; fi
+
+# same as note but without the leading @, for use mid-command: a @ there
+# would reach the shell as a syntax error instead of silencing make
+note_inner = if $(TTY); then printf '%b%s%b\n' '$(1)' '$(2)' '$(RST)'; else printf '%s\n' '$(2)'; fi
+
+# $(call step,<command>,<colour>,<label>) -- print <label> in <colour>, then run
+# <command>; VERBOSE=1 prints the raw command instead of the label.
+step = @if [ "$(VERBOSE)" = "1" ]; then printf '%s\n' '$(1)'; elif $(TTY); then printf '%b%s%b\n' '$(2)' '$(3)' '$(RST)'; else printf '%s\n' '$(3)'; fi; $(1)
+
 UNAME_S   := $(shell uname -s 2>/dev/null || echo Windows_NT)
 UNAME_M   := $(shell uname -m 2>/dev/null || echo x86_64)
 UNAME_O   := $(shell uname -o 2>/dev/null || echo unknown)
@@ -57,7 +89,7 @@ else
   GUI_CFLAGS :=
 endif
 
-V_CHECK = @command -v $(V) >/dev/null 2>&1 || { echo "gui: no $(V) on PATH (brew install vlang)"; exit 1; }
+V_CHECK = @command -v $(V) >/dev/null 2>&1 || { $(call note_inner,$(RED),gui: no $(V) on PATH - brew install vlang); exit 1; }
 
 # Single source of truth for the version is the string the macOS binary reports;
 # the release workflow refuses to publish a tag that disagrees with it.
@@ -88,7 +120,7 @@ ifeq ($(PLAT),macos)
   MCP_SYS   := $(BUILD)/host/sys/mem.o $(BUILD)/host/sys/libc.o $(BUILD)/host/sys/i18n.o
   MCP_LIBS  := -framework CoreFoundation
   UNIT_OBJS := $(BUILD)/host/sys/mem.o $(BUILD)/host/net/ringbuf.o
-  UNIT_CFLAGS := -arch $(ARCH) -O1 -Wall -Wextra
+  UNIT_CFLAGS := -arch $(ARCH) -std=c11 -O1 -Wall -Wextra
   DIST_NAME := capybara-$(VERSION)-arm64
   INSTALL_PREFIX ?= /usr/local
 else
@@ -149,81 +181,84 @@ else
   MCP_OBJ   := $(patsubst src/portable/%.c,$(BUILD)/mcp/%.o,$(MCP_SRC))
 
   UNIT_OBJS := $(BUILD)/host/mem.o $(BUILD)/host/ringbuf.o
-  UNIT_CFLAGS := -O1 -Wall -Wextra
+  UNIT_CFLAGS := -std=c11 -O1 -Wall -Wextra
 endif
 
 BIN       := $(BUILD)/capybara$(EXE)
 MCP_BIN   := $(BUILD)/capybara-mcp$(EXE)
 UNIT      := $(BUILD)/unittest$(EXE)
 
-.PHONY: all help host mcp guest guest-obj sign test qa mcp-test shots site site-check clean install version dist platform \
+.PHONY: all help host mcp guest guest-obj sign unit test qa mcp-test shots site site-check clean install version dist platform \
         gui gui-build gui-app gui-open gui-run gui-mock gui-logo gui-test gui-fmt gui-vet gui-clean
 
 .DEFAULT_GOAL := help
 
 help:
-	@echo "capybara $(VERSION) · make"
-	@echo "──────────────────────────────────────────────────────────"
-	@echo "platform  $(PLAT) · $(UNAME_S) $(UNAME_M)"
-	@echo ""
-	@echo "usage  make <target>"
-	@echo ""
-	@echo "build"
-	@echo "  host         build/capybara for this platform"
-	@echo "  mcp          build/capybara-mcp"
-	@echo "  sign         ad-hoc sign with the virtualization entitlement (macos)"
-	@echo "  guest-obj    assemble guest/init.s to an arm64 object"
-	@echo "  guest        link the guest init (needs ld.lld)"
-	@echo "  dist         release tarball in build/dist"
-	@echo ""
-	@echo "check"
-	@echo "  test         unit and integration suites"
-	@echo "  mcp-test     scripted MCP session, checked as JSON"
-	@echo "  qa           tests plus measurements"
-	@echo ""
-	@echo "docs"
-	@echo "  site         regenerate docs/*.html"
-	@echo "  site-check   fail when the committed HTML is stale"
-	@echo "  shots        regenerate docs/images from the binary"
-	@echo ""
-	@echo "gui (V client, needs $(V))"
-	@echo "  gui          build and open the window"
-	@echo "  gui-build    build build/capybara-gui only"
-	@echo "  gui-app      build build/Capybara.app, double-clickable"
-	@echo "  gui-open     build the app bundle and open it"
-	@echo "  gui-run      same as gui"
-	@echo "  gui-mock     build the -d mock binary"
-	@echo "  gui-logo     redraw gui/assets/logo.png (needs Pillow)"
-	@echo "  gui-test     v test gui/src"
-	@echo "  gui-fmt      v fmt -w gui/src"
-	@echo "  gui-vet      v vet gui/src"
-	@echo ""
-	@echo "other"
-	@echo "  all          host and mcp, what a release needs"
-	@echo "  platform     print the detected toolchain settings"
-	@echo "  install      install into $(INSTALL_PREFIX)/bin"
-	@echo "  version      print the version the binary reports"
-	@echo "  clean        remove build/"
+	@c=''; $(TTY) && [ -n "$(ESC)" ] && c='$(ESC)['; \
+	r="$${c:+$${c}0m}"; b="$${c:+$${c}1m}"; d="$${c:+$${c}2m}"; \
+	gr="$${c:+$${c}32m}"; cy="$${c:+$${c}36m}"; \
+	sec() { printf '\n%b%s%b\n' "$$b$$gr" "$$1" "$$r"; }; \
+	tgt() { printf '  %b%-11s%b %s\n' "$$cy$$b" "$$1" "$$r" "$$2"; }; \
+	printf '%b%s%b\n' "$$b$$cy" 'capybara $(VERSION) · make' "$$r"; \
+	printf '%b%s%b\n' "$$d" '──────────────────────────────────────────────────────────' "$$r"; \
+	printf '  %bplatform%b   %s · %s %s\n' "$$b" "$$r" '$(PLAT)' '$(UNAME_S)' '$(UNAME_M)'; \
+	printf '\n  %busage%b     make <target> · VERBOSE=1 shows raw commands · NO_COLOR=1 disables colour\n' "$$b" "$$r"; \
+	sec 'build'; \
+	tgt host 'build/capybara for this platform'; \
+	tgt mcp 'build/capybara-mcp'; \
+	tgt sign 'ad-hoc sign with the virtualization entitlement (macos)'; \
+	tgt guest-obj 'assemble guest/init.s to an arm64 object'; \
+	tgt guest 'link the guest init (needs ld.lld)'; \
+	tgt dist 'release tarball in build/dist'; \
+	sec 'check'; \
+	tgt unit 'QA-verbose unit test suite (UNIT_ARGS=...)'; \
+	tgt test 'unit and integration suites'; \
+	tgt mcp-test 'scripted MCP session, checked as JSON'; \
+	tgt qa 'tests plus measurements'; \
+	sec 'docs'; \
+	tgt site 'regenerate docs/*.html'; \
+	tgt site-check 'fail when the committed HTML is stale'; \
+	tgt shots 'regenerate docs/images from the binary'; \
+	sec 'gui (V client, needs $(V))'; \
+	tgt gui 'build and open the window'; \
+	tgt gui-build 'build build/capybara-gui only'; \
+	tgt gui-app 'build build/Capybara.app, double-clickable'; \
+	tgt gui-open 'build the app bundle and open it'; \
+	tgt gui-run 'same as gui'; \
+	tgt gui-mock 'build the -d mock binary'; \
+	tgt gui-logo 'redraw gui/assets/logo.png (needs Pillow)'; \
+	tgt gui-test 'v test gui/src'; \
+	tgt gui-fmt 'v fmt -w gui/src'; \
+	tgt gui-vet 'v vet gui/src'; \
+	tgt gui-clean 'remove the gui build outputs'; \
+	sec 'other'; \
+	tgt all 'host and mcp, what a release needs'; \
+	tgt platform 'print the detected toolchain settings'; \
+	tgt install 'install into $(INSTALL_PREFIX)/bin'; \
+	tgt version 'print the version the binary reports'; \
+	tgt clean 'remove build/'; \
+	tgt print-VAR 'print any make variable, e.g. make print-VERSION'; \
+	printf '\n%bsee README.md and docs/building.md for the full walkthrough%b\n' "$$d" "$$r"
 
 all: host mcp
 
 platform:
-	@echo "PLAT=$(PLAT) ARCH=$(ARCH_NORM) CC=$(CC) VERSION=$(VERSION)"
+	$(call note,$(CYA),PLAT=$(PLAT) ARCH=$(ARCH_NORM) CC=$(CC) VERSION=$(VERSION))
 
 host: $(BIN)
 
 ifeq ($(PLAT),macos)
 $(BUILD)/host/%.o: src/%.s
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) $< -o $@
+	$(call step,$(CC) $(ASFLAGS) $< -o $@,$(CYA),CC   $<)
 
 $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
+	$(call step,$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS),$(MAG),LD   $(BIN))
 
 $(BUILD)/mcp/%.o: src/mcp/%.s
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) -Isrc/mcp $< -o $@
+	$(call step,$(CC) $(ASFLAGS) -Isrc/mcp $< -o $@,$(CYA),CC   $<)
 
 $(MCP_VER): src/cli/main.s
 	@mkdir -p $(dir $@)
@@ -231,27 +266,27 @@ $(MCP_VER): src/cli/main.s
 
 $(BUILD)/mcp/version.o: $(MCP_VER)
 	@mkdir -p $(dir $@)
-	$(CC) $(ASFLAGS) $< -o $@
+	$(call step,$(CC) $(ASFLAGS) $< -o $@,$(CYA),CC   $<)
 
 $(MCP_BIN): $(MCP_OBJ) $(BUILD)/mcp/version.o $(MCP_SYS)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $^ $(MCP_LIBS)
+	$(call step,$(CC) $(LDFLAGS) -o $@ $^ $(MCP_LIBS),$(MAG),LD   $(MCP_BIN))
 else
 $(BUILD)/host/%.o: src/portable/%.c src/portable/capy.h
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(call step,$(CC) $(CFLAGS) -c $< -o $@,$(CYA),CC   $<)
 
 $(BIN): $(HOST_OBJ)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS)
+	$(call step,$(CC) $(LDFLAGS) -o $@ $(HOST_OBJ) $(LIBS),$(MAG),LD   $(BIN))
 
 $(BUILD)/mcp/%.o: src/portable/%.c src/portable/capy.h src/portable/mcp_text.h
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(call step,$(CC) $(CFLAGS) -c $< -o $@,$(CYA),CC   $<)
 
 $(MCP_BIN): $(MCP_OBJ)
 	@mkdir -p $(dir $@)
-	$(CC) $(LDFLAGS) -o $@ $(MCP_OBJ) $(MCP_LIBS)
+	$(call step,$(CC) $(LDFLAGS) -o $@ $(MCP_OBJ) $(MCP_LIBS),$(MAG),LD   $(MCP_BIN))
 endif
 
 mcp: $(MCP_BIN)
@@ -261,57 +296,60 @@ guest-obj: $(GUEST_OBJ)
 
 $(BUILD)/guest/%.o: guest/%.s
 	@mkdir -p $(dir $@)
-	$(CC) -target $(GUEST_TARGET) -c -Wall $< -o $@
+	$(call step,$(CC) -target $(GUEST_TARGET) -c -Wall $< -o $@,$(CYA),CC   $<)
 
 guest: $(GUEST_BIN)
 
 ifneq ($(LD_LLD),)
 $(GUEST_BIN): $(GUEST_OBJ)
 	@mkdir -p $(dir $@)
-	$(LD_LLD) -static -nostdlib -e _start -o $@ $(GUEST_OBJ)
+	$(call step,$(LD_LLD) -static -nostdlib -e _start -o $@ $(GUEST_OBJ),$(MAG),LD   $(GUEST_BIN))
 else
 $(GUEST_BIN): $(GUEST_OBJ)
-	@echo "guest: no ld.lld on PATH, stopping at relocatable objects (make guest-obj)"
+	$(call note,$(YEL),guest: no ld.lld on PATH - stopping at relocatable objects [make guest-obj])
 	@true
 endif
 
 ifeq ($(PLAT),macos)
 sign: $(BIN)
-	codesign --force --sign - --entitlements capybara.entitlements $(BIN)
-	codesign --display --entitlements - $(BIN) 2>&1 | tail -6
+	$(call step,codesign --force --sign - --entitlements capybara.entitlements $(BIN),$(GRN),SIGN $(BIN))
+	@codesign --display --entitlements - $(BIN) 2>&1 | tail -6
 else
 sign: $(BIN)
-	@echo "sign: codesign is only required on macOS (skipped on $(PLAT))"
+	$(call note,$(YEL),sign: codesign is only required on macOS - skipped on $(PLAT))
 endif
 
 $(UNIT): tests/unit.c $(UNIT_OBJS)
 	@mkdir -p $(dir $@)
-	$(CC) $(UNIT_CFLAGS) -o $@ $^
+	$(call step,$(CC) $(UNIT_CFLAGS) -o $@ $^,$(CYA),CC   $<)
+
+unit: $(UNIT)
+	$(call step,$(UNIT) $(UNIT_ARGS),$(BLU),UNIT $(UNIT))
 
 qa: $(BIN) $(UNIT)
-	@sh tools/qa.sh
+	$(call step,QA_VERBOSE=$(VERBOSE) sh tools/qa.sh,$(BLU),QA   tools/qa.sh)
 
 ifeq ($(PLAT),windows)
 test: $(BIN) $(MCP_BIN) $(UNIT)
-	@$(UNIT)
-	@python3 tests/win_test.py
+	$(call step,$(UNIT),$(BLU),TEST $(UNIT))
+	$(call step,python3 tests/win_test.py,$(BLU),TEST tests/win_test.py)
 
 mcp-test: $(MCP_BIN) $(BIN)
-	@python3 tests/win_test.py --mcp-only
+	$(call step,python3 tests/win_test.py --mcp-only,$(BLU),MCP-TEST tests/win_test.py)
 else
 test: $(BIN) $(UNIT)
-	@$(UNIT)
-	@sh tests/run.sh
+	$(call step,$(UNIT),$(BLU),TEST $(UNIT))
+	$(call step,sh tests/run.sh,$(BLU),TEST tests/run.sh)
 
 mcp-test: $(MCP_BIN) $(BIN)
-	@sh tests/mcp.sh
+	$(call step,sh tests/mcp.sh,$(BLU),MCP-TEST tests/mcp.sh)
 endif
 
 site:
-	@python3 tools/build_site.py
+	$(call step,python3 tools/build_site.py,$(BLU),PY    tools/build_site.py)
 
 site-check:
-	@python3 tools/build_site.py --check
+	$(call step,python3 tools/build_site.py --check,$(BLU),PY    tools/build_site.py --check)
 
 shots: $(BIN)
 	@sh tools/capture.sh
@@ -326,16 +364,17 @@ gui: gui-build
 gui-build:
 	$(V_CHECK)
 	@mkdir -p $(BUILD)
-	$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src
-	@echo "built $(GUI_BIN)"
+	$(call step,$(V) -prod $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN) $(GUI_DIR)/src,$(MAG),V     $(GUI_DIR)/src)
+	$(call note,$(GRN),built $(GUI_BIN))
 
 gui-logo:
-	python3 tools/gen_gui_logo.py
+	$(call step,python3 tools/gen_gui_logo.py,$(BLU),PY    tools/gen_gui_logo.py)
 
 gui-mock:
 	$(V_CHECK)
 	@mkdir -p $(BUILD)
-	$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src
+	$(call step,$(V) -prod -d mock $(GUI_CC) $(GUI_CFLAGS) -o $(GUI_BIN)-mock $(GUI_DIR)/src,$(MAG),V     $(GUI_DIR)/src -d mock)
+	$(call note,$(GRN),built $(GUI_BIN)-mock)
 
 gui-app: gui-build
 	@mkdir -p $(GUI_APP)/Contents/MacOS
@@ -344,7 +383,7 @@ gui-app: gui-build
 	@mkdir -p $(GUI_APP)/Contents/Resources
 	@sh $(GUI_DIR)/platform/macos/make_icns.sh $(GUI_DIR)/assets/logo.png $(GUI_APP)/Contents/Resources/Capybara.icns
 	@codesign --force --sign - $(GUI_APP) 2>/dev/null || true
-	@echo "built $(GUI_APP)"
+	$(call note,$(GRN),built $(GUI_APP))
 
 gui-open: gui-app
 	open $(GUI_APP)
@@ -364,19 +403,26 @@ gui-vet:
 	$(V) vet $(GUI_DIR)/src
 
 gui-clean:
-	rm -f $(GUI_BIN) $(GUI_BIN)-mock
-	rm -rf $(GUI_APP)
+	@rm -f $(GUI_BIN) $(GUI_BIN)-mock
+	@rm -rf $(GUI_APP)
+	$(call note,$(YEL),removed the gui build outputs)
 
 clean:
-	rm -rf $(BUILD)
+	@rm -rf $(BUILD)
+	$(call note,$(YEL),removed $(BUILD)/)
 
 install: $(BIN) $(MCP_BIN)
-	install -d $(DESTDIR)$(INSTALL_PREFIX)/bin
-	install -m 0755 $(BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara$(EXE)
-	install -m 0755 $(MCP_BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara-mcp$(EXE)
+	@install -d $(DESTDIR)$(INSTALL_PREFIX)/bin
+	@install -m 0755 $(BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara$(EXE)
+	@install -m 0755 $(MCP_BIN) $(DESTDIR)$(INSTALL_PREFIX)/bin/capybara-mcp$(EXE)
+	$(call note,$(GRN),installed into $(DESTDIR)$(INSTALL_PREFIX)/bin)
 
 version:
 	@echo $(VERSION)
+
+# make print-VAR -- echo the value of any make variable, e.g. make print-VERSION
+print-%:
+	@printf '%s\n' '$($*)'
 
 ifeq ($(PLAT),windows)
 dist: $(BIN) $(MCP_BIN)

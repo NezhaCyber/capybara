@@ -1,11 +1,12 @@
 # Testing
 
 ```sh
-make test        # runs tests/unit.c (36 checks), then tests/run.sh (48 checks)
+make unit        # runs tests/unit.c alone (51 QA checks / 89,808 sub-assertions across 9 suites)
+make test        # runs tests/unit.c (51 checks), then tests/run.sh (48 checks)
 make mcp-test    # runs tests/mcp.sh against build/capybara-mcp
 ```
 
-`make test` runs 84 automated checks across two layers. Each integration test uses an isolated temporary `$HOME` under `/tmp/capy-test.*` so the suite never modifies `~/.capybara/`. Failed runs leave their temporary directory intact for inspection.
+`make test` runs 99 automated checks across two layers (including 89,808 fine-grained unit sub-assertions). `tests/unit.c` runs in QA-verbose mode by default with numbered test case IDs, per-check technical evidence, 64-byte redzone canary guards, per-suite timing, and a tabular summary (`--quiet`, `--list`, `--filter <substr>`, `--seed <u64>`, `--no-color`). Each integration test uses an isolated temporary `$HOME` under `/tmp/capy-test.*` so the suite never modifies `~/.capybara/`. Failed runs leave their temporary directory intact for inspection.
 
 ![test suite output: unit and integration checks](images/test-suite.png)
 
@@ -13,7 +14,7 @@ make mcp-test    # runs tests/mcp.sh against build/capybara-mcp
 
 | Suite / Group | Checks | Scope |
 | --- | --- | --- |
-| Unit (`tests/unit.c`) | 36 | Linked directly against `mem.o` and `ringbuf.o`: `memcpy` across lengths 0–100, `strlcpy` truncation and NUL termination, `utoa` vs. `snprintf` (including `UINT64_MAX`), `atou`, ring wraparound, span clamping, full-ring handling, and reset. |
+| Unit (`tests/unit.c`) | 51 | Linked directly against `mem.o` and `ringbuf.o` across 9 QA-verbose suites (89,808 sub-assertions): compile-time `struct ring` ABI/offset contracts, `cb_memset` NEON/scalar length sweep (0–260), 64×16 unaligned matrix, byte masking, dirty zero-scrub & 32 KiB bounds, `cb_memcpy` binary alphabet (0x00–0xFF), unique-pattern sweep, 16×16×13 dual-misalignment matrix & source immutability, `cb_strlen`/`cb_strcmp`/`cb_streq`/`cb_strncmp_n` unsigned byte ordering & NUL-clamping, `cb_strlcpy` cap=0..20 & `CAPY_HOME_MAX` truncation, `cb_utoa`/`cb_atou` powers of 10/2, strict 21B bounds, ASCII fences & 10k round-trip bijection, `cb_ring_*` cap=1..32768 sweep, dual-ring isolation, exhaustive 4,160-state span clamping, 256 KiB zero-copy stream, 32-bit monotonic wraparound (`0xFFFFFFFF` → `0`), and 60k deterministic differential fuzz ops. |
 | CLI surface (`tests/run.sh`) | 7 | `version`, `help`, unknown/missing verbs, socket path in usage output. |
 | Localization | 5 | `LANG=en` and `LANG=zh` help output, localized error strings, default device locale. |
 | State paths | 2 | `$HOME/.capybara` creation and `0700` permissions. |

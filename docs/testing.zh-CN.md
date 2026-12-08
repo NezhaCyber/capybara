@@ -1,11 +1,12 @@
 # 测试
 
 ```sh
-make test        # 先运行 tests/unit.c（36 项），再运行 tests/run.sh（48 项）
+make unit        # 单独运行 tests/unit.c（9 组共 51 项 QA 检查 / 89,808 次子断言）
+make test        # 先运行 tests/unit.c（51 项），再运行 tests/run.sh（48 项）
 make mcp-test    # 针对 build/capybara-mcp 运行 tests/mcp.sh
 ```
 
-`make test` 包含两层共 84 项自动化检查。每项集成测试均在独立的临时目录 `/tmp/capy-test.*` 下以该目录作为 `$HOME` 运行，不会读写宿主机真实的 `~/.capybara/`；失败用例会保留临时目录以便排查。
+`make test` 包含两层共 99 项自动化检查（其中单元测试执行 89,808 次细粒度子断言）。`tests/unit.c` 默认以 QA 详尽模式输出：包含用例编号、逐项技术证据、前后 64 字节越界哨兵校验、分套件耗时与汇总表，并支持 `--quiet`、`--list`、`--filter <子串>`、`--seed <u64>`、`--no-color` 参数。每项集成测试均在独立的临时目录 `/tmp/capy-test.*` 下以该目录作为 `$HOME` 运行，不会读写宿主机真实的 `~/.capybara/`；失败用例会保留临时目录以便排查。
 
 ![测试套件输出：单元测试与集成测试](images/test-suite.png)
 
@@ -13,7 +14,7 @@ make mcp-test    # 针对 build/capybara-mcp 运行 tests/mcp.sh
 
 | 套件 / 分组 | 数量 | 覆盖内容 |
 | --- | --- | --- |
-| 单元测试（`tests/unit.c`） | 36 | 直接链接真实目标文件 `mem.o` 与 `ringbuf.o`：覆盖 `memcpy` 0–100 全部长度、`strlcpy` 截断与 NUL 结尾、`utoa` 与 `snprintf` 对照（含 `UINT64_MAX`）、`atou`、环形缓冲区回绕、连续区间截断、写满保护与重置 |
+| 单元测试（`tests/unit.c`） | 51 | 直接链接真实目标文件 `mem.o` 与 `ringbuf.o`，分 9 组执行 89,808 次子断言：编译期 `struct ring` ABI 偏移校验、`cb_memset` 0–260 长度与 64×16 非对齐矩阵/掩码/32 KiB 越界哨兵、`cb_memcpy` 0x00–0xFF 二进制安全与 16×16×13 双非对齐矩阵及源缓冲不可变性、`cb_strlen`/`cb_strcmp`/`cb_streq`/`cb_strncmp_n` 无符号字节序与 NUL 截断、`cb_strlcpy` cap=0..20 与 `CAPY_HOME_MAX` 截断、`cb_utoa`/`cb_atou` 10/2 的幂边界与严格 21 字节边界及 10,000 次往返双射、`cb_ring_*` cap=1..32768 全容量与双环隔离、4,160 状态穷举区间截断、256 KiB 零拷贝流、32 位单调计数器回绕（`0xFFFFFFFF` → `0`）以及 60,000 次确定性差分模糊测试 |
 | CLI 界面（`tests/run.sh`） | 7 | `version`、`help`、未知/缺失子命令、帮助中的套接字路径 |
 | 多语言 | 5 | `LANG=en` 与 `LANG=zh` 帮助输出、本地化错误信息、未设置时回退到系统语言 |
 | 状态目录 | 2 | `$HOME/.capybara` 创建及 `0700` 权限校验 |

@@ -37,14 +37,47 @@ fi
 
 echo
 echo "tests"
-row "unit checks" "$("$(dirname "$BIN")/unittest" 2>/dev/null | tail -1)"
-row "integration checks" "$(sh tests/run.sh 2>&1 | tail -1)"
-row "proxy self-test" "$("./$BIN" selftest 2>&1 | grep -c '^ok') checks"
+QA_TMP=$(mktemp -d "${TMPDIR:-/tmp}/capy-qa-out.XXXXXX")
+QA_HOME=""
+trap 'rm -rf "$QA_TMP" ${QA_HOME:+"$QA_HOME"}' EXIT INT TERM
+UNIT_OUT="$QA_TMP/unit.txt"
+INT_OUT="$QA_TMP/int.txt"
+SELF_OUT="$QA_TMP/selftest.txt"
+
+unit_rc=0
+"$(dirname "$BIN")/unittest" --no-color >"$UNIT_OUT" 2>&1 || unit_rc=$?
+row "unit checks" "$(tail -1 "$UNIT_OUT")"
+if [ "$unit_rc" -ne 0 ]; then
+    echo "  unit test failures:"
+    grep -E 'FAIL|diagnostic:' "$UNIT_OUT" | sed 's/^/    /'
+fi
+
+echo
+echo "unit suites (QA breakdown)"
+awk '/^  Suite /,/^====/' "$UNIT_OUT" | grep -v '^====' | sed 's/^/  /'
+if [ "${QA_VERBOSE:-0}" = "1" ]; then
+    echo
+    echo "unit trace (verbose)"
+    sed 's/^/  /' "$UNIT_OUT"
+fi
+
+echo
+int_rc=0
+env -u LC_ALL -u LC_MESSAGES LANG=en_US.UTF-8 sh tests/run.sh >"$INT_OUT" 2>&1 || int_rc=$?
+row "integration checks" "$(tail -1 "$INT_OUT")"
+if [ "$int_rc" -ne 0 ]; then
+    echo "  integration failures:"
+    grep '^FAIL' "$INT_OUT" | sed 's/^/    /'
+fi
+
+self_rc=0
+"./$BIN" selftest >"$SELF_OUT" 2>&1 || self_rc=$?
+row "proxy self-test" "$(grep -c '^ok' "$SELF_OUT") checks"
 
 echo
 echo "runtime"
-export HOME=$(mktemp -d "${TMPDIR:-/tmp}/capy-qa.XXXXXX")
-trap 'rm -rf "$HOME"' EXIT INT TERM
+QA_HOME=$(mktemp -d "${TMPDIR:-/tmp}/capy-qa.XXXXXX")
+export HOME="$QA_HOME"
 mkdir -p "$HOME/.capybara"
 printf '\037\213\010\000' >"$HOME/.capybara/vmlinuz"
 
@@ -85,3 +118,7 @@ echo "data plane"
 echo
 echo "  The throughput figure is the proxy: write, pump through the rings, read."
 echo "  It is not a container pull and not a dockerd measurement."
+
+if [ "$unit_rc" -ne 0 ] || [ "$int_rc" -ne 0 ] || [ "$self_rc" -ne 0 ]; then
+    exit 1
+fi

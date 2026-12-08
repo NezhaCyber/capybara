@@ -55,7 +55,7 @@ check_status 0 "version exits 0" "$BIN" version
 check_grep '^capybara [0-9]' "version prints a version" "$OUT"
 
 check_status 0 "help exits 0" "$BIN" help
-"$BIN" help >"$OUT" 2>&1
+env -u LC_ALL -u LC_MESSAGES LANG=en_US.UTF-8 "$BIN" help >"$OUT" 2>&1
 check_grep 'capybara <command> \[options\]' "help shows usage" "$OUT"
 check_grep 'docker.sock' "help names the docker socket" "$OUT"
 
@@ -100,7 +100,7 @@ check_status 1 "stop without a daemon exits 1" "$BIN" stop
 
 echo "# start refuses a bad kernel"
 printf 'this is not a kernel' >"$HOME/.capybara/vmlinuz"
-"$BIN" start >"$OUT" 2>"$ERR"
+env -u LC_ALL -u LC_MESSAGES LANG=en_US.UTF-8 "$BIN" start >"$OUT" 2>"$ERR"
 [ $? -eq 1 ] && ok "start rejects a non-kernel file" || bad "start accepted a bogus kernel"
 check_grep 'no kernel image at' "error names the kernel path" "$ERR"
 
@@ -108,7 +108,7 @@ echo "# guest readiness"
 # the stub kernel satisfies the start-time check so the initramfs warning is
 # actually reached
 printf '\037\213\010\000' >"$HOME/.capybara/vmlinuz"
-LANG=en_US.UTF-8 "$BIN" start --no-vm >/dev/null 2>"$ERR"
+env -u LC_ALL -u LC_MESSAGES LANG=en_US.UTF-8 "$BIN" start --no-vm >/dev/null 2>"$ERR"
 check_grep 'no initramfs' "start says why the guest will panic" "$ERR"
 "$BIN" stop >/dev/null 2>&1
 sleep 1
